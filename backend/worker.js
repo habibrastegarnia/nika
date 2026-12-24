@@ -40,7 +40,7 @@ async function getManager(request, env) {
   let payload;
   try { payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[1]))); } catch { return null; }
   if (!payload.sub || payload.exp < Math.floor(Date.now() / 1000)) return null;
-  return await env.DB.prepare("SELECT id, full_name, phone, email, email_verified, created_at FROM managers WHERE id = ?").bind(payload.sub).first();
+  return await env.DB.prepare("SELECT id, full_name, phone, CASE WHEN email LIKE '%@no-email.invalid' THEN NULL ELSE email END AS email, email_verified, created_at FROM managers WHERE id = ?").bind(payload.sub).first();
 }
 async function bodyJson(request) {
   const length = Number(request.headers.get("content-length") || 0);
@@ -105,6 +105,23 @@ async function verifySignup(data, env) {
   const manager = { id: managerId, full_name: pending.full_name, phone: pending.phone, email: pending.email, email_verified: 1 };
   return json({ ok: true, token: await createToken(manager, env), manager });
 }
+async function registerManager(data, env) {
+  if (!env.JWT_SECRET) return json({ error: "SERVER_NOT_CONFIGURED" }, 503);
+  const fullName = String(data.fullName || "").trim();
+  const phone = String(data.phone || "").trim();
+  const password = String(data.password || "");
+  if (fullName.length < 3 || fullName.length > 120 || !validPhone(phone) || password.length < 8 || password.length > 128)
+    return json({ error: "INVALID_INPUT", message: "نام، شماره موبایل یا رمز عبور معتبر نیست." }, 400);
+  const existing = await env.DB.prepare("SELECT id FROM managers WHERE phone = ?").bind(phone).first();
+  if (existing) return json({ error: "ACCOUNT_EXISTS" }, 409);
+  const managerId = crypto.randomUUID();
+  const hashedPassword = await passwordHash(password);
+  const placeholderEmail = phone + "@no-email.invalid";
+  await env.DB.prepare("INSERT INTO managers (id,full_name,phone,email,password_hash,email_verified) VALUES (?,?,?,?,?,0)")
+    .bind(managerId, fullName, phone, placeholderEmail, hashedPassword).run();
+  const manager = { id: managerId, full_name: fullName, phone, email: null, email_verified: 0 };
+  return json({ ok: true, token: await createToken(manager, env), manager }, 201);
+}
 async function login(data, env) {
   const phone = String(data.phone || "").trim();
   const password = String(data.password || "");
@@ -167,7 +184,7 @@ export default {
     try {
       if (url.pathname === "/health" && request.method === "GET") {
         response = json({ ok: true, service: "building-app-api", database: !!env.DB, emailBinding: !!env.EMAIL, emailSenderConfigured: !!env.MAIL_FROM, tokenSecretConfigured: !!env.JWT_SECRET });
-      } else if (url.pathname === "/auth/register/request-otp" && request.method === "POST") {
+      } else if (url.pathname === "/auth/register" && request.method === "POST") {\n        response = await registerManager(await bodyJson(request), env);\n      } else if (url.pathname === "/auth/register/request-otp" && request.method === "POST") {
         response = await requestSignupOtp(await bodyJson(request), env);
       } else if (url.pathname === "/auth/register/verify-otp" && request.method === "POST") {
         response = await verifySignup(await bodyJson(request), env);
