@@ -184,14 +184,14 @@ async function saveUnits(data, manager, env) {
   const unitNumber = optInt(data.unitNumber), floorNumber = optInt(data.floorNumber), residents = optInt(data.residentCount);
   const area = data.areaM2 == null || String(data.areaM2).trim() === "" ? null : Number(normalizeDigits(data.areaM2));
   if ((unitNumber !== null && (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 10000)) || (floorNumber !== null && (!Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > building.residential_floors)) || (residents !== null && (!Number.isInteger(residents) || residents < 0 || residents > 100)) || (area !== null && (!Number.isFinite(area) || area <= 0 || area > 10000))) return json({ error: "INVALID_UNITS_DATA" }, 400);
-  if (unitNumber !== null && floorNumber !== null) {
-    const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1").bind(building.id, floorNumber, unitNumber).first();
-    if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
-  }
   const seed = await env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN area_m2 = 0 AND resident_count = 0 THEN 1 ELSE 0 END),0) AS empty_count FROM building_units WHERE building_id = ?").bind(building.id).first();
   const expected = await env.DB.prepare("SELECT COALESCE(SUM(units_count),0) AS count FROM building_floors WHERE building_id = ?").bind(building.id).first();
   if (Number(seed?.count || 0) > 0 && Number(seed.count) === Number(expected?.count || -1) && Number(seed.count) === Number(building.total_units || 0) && Number(seed.empty_count) === Number(seed.count)) {
     await env.DB.prepare("DELETE FROM building_units WHERE building_id = ?").bind(building.id).run();
+  }
+  if (unitNumber !== null && floorNumber !== null) {
+    const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1").bind(building.id, floorNumber, unitNumber).first();
+    if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
   }
   const id = crypto.randomUUID();
   await env.DB.batch([env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)").bind(id, building.id, floorNumber, unitNumber, residents, area), env.DB.prepare("UPDATE buildings SET total_units = (SELECT COUNT(*) FROM building_units WHERE building_id = ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(building.id, building.id)]);
