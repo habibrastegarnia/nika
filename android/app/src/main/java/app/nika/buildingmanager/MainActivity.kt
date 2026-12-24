@@ -208,6 +208,7 @@ private fun NikaApp() {
                     } else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
+            onDefineUsers = { screen = "users" },
             onLogout = {
                 prefs.edit().remove(TOKEN_KEY).apply()
                 token = null
@@ -231,13 +232,26 @@ private fun NikaApp() {
         "units" -> UnitDefinitionScreen(
             floorCount = floorCount, resetKey = unitFormReset, loading = loading, message = message,
             onSave = { number, floor, area, residents ->
-                val payload = JSONObject().put("unitNumber", number).put("floorNumber", floor)
-                    .put("areaM2", area).put("residentCount", residents)
+                val payload = JSONObject()
+                    .put("unitNumber", number ?: JSONObject.NULL)
+                    .put("floorNumber", floor ?: JSONObject.NULL)
+                    .put("areaM2", area ?: JSONObject.NULL)
+                    .put("residentCount", residents ?: JSONObject.NULL)
                 runRequest("/units", "POST", payload) { result, error ->
                     if (result?.status == 200) {
                         message = "واحد با موفقیت ثبت شد."
                         unitFormReset++
                     } else message = error?.localizedMessage ?: apiMessage(result)
+                }
+            },
+            onBack = { message = ""; screen = "settings" }
+        )
+        "users" -> UserDefinitionScreen(
+            loading = loading, message = message,
+            onSave = { payload ->
+                runRequest("/users", "POST", payload) { result, error ->
+                    if (result?.status == 200 || result?.status == 201) message = "کاربر با موفقیت ثبت شد."
+                    else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
             onBack = { message = ""; screen = "settings" }
@@ -318,7 +332,7 @@ private fun VerifyScreen(email: String, loading: Boolean, message: String, onVer
 }
 
 @Composable
-private fun SettingsScreen(onDefineBuilding: () -> Unit, onDefineUnits: () -> Unit, onLogout: () -> Unit) {
+private fun SettingsScreen(onDefineBuilding: () -> Unit, onDefineUnits: () -> Unit, onDefineUsers: () -> Unit, onLogout: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("تنظیمات اولیه", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(28.dp))
@@ -335,6 +349,14 @@ private fun SettingsScreen(onDefineBuilding: () -> Unit, onDefineUnits: () -> Un
                 Text("▦", style = MaterialTheme.typography.headlineLarge)
                 Spacer(Modifier.height(8.dp))
                 Text("تعریف واحدها", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Card(onClick = onDefineUsers, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("♙", style = MaterialTheme.typography.headlineLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("تعریف کاربران", style = MaterialTheme.typography.titleMedium)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -421,11 +443,11 @@ private fun UnitDefinitionScreen(
     resetKey: Int,
     loading: Boolean,
     message: String,
-    onSave: (Int, Int, Double, Int) -> Unit,
+    onSave: (String?, Int?, String?, String?) -> Unit,
     onBack: () -> Unit
 ) {
     var unitNumber by remember(resetKey) { mutableStateOf("") }
-    var selectedFloor by remember(resetKey) { mutableStateOf(1) }
+    var selectedFloor by remember(resetKey) { mutableStateOf<Int?>(null) }
     var area by remember(resetKey) { mutableStateOf("") }
     var residents by remember(resetKey) { mutableStateOf("") }
     var floorMenu by remember { mutableStateOf(false) }
@@ -440,7 +462,7 @@ private fun UnitDefinitionScreen(
         )
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
-                value = "طبقه $selectedFloor",
+                value = selectedFloor?.let { "طبقه $it" } ?: "انتخاب طبقه (اختیاری)",
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("طبقه") },
@@ -471,20 +493,42 @@ private fun UnitDefinitionScreen(
         )
         Button(
             onClick = {
-                val number = unitNumber.toIntOrNull() ?: return@Button
-                val areaValue = area.toDoubleOrNull() ?: return@Button
-                val residentValue = residents.toIntOrNull() ?: return@Button
-                onSave(number, selectedFloor, areaValue, residentValue)
+                onSave(unitNumber.takeIf { it.isNotBlank() }, selectedFloor,
+                    area.takeIf { it.isNotBlank() }, residents.takeIf { it.isNotBlank() })
             },
-            enabled = !loading && (unitNumber.toIntOrNull() ?: 0) > 0 &&
-                (area.toDoubleOrNull() ?: 0.0) > 0.0 &&
-                (residents.toIntOrNull() ?: -1) in 0..100,
+            enabled = !loading,
             modifier = Modifier.fillMaxWidth()
         ) { Text("ثبت واحد") }
         TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت به تنظیمات اولیه") }
     }
 }
 
+@Composable
+private fun UserDefinitionScreen(loading: Boolean, message: String, onSave: (JSONObject) -> Unit, onBack: () -> Unit) {
+    var gender by remember { mutableStateOf("") }
+    var genderMenu by remember { mutableStateOf(false) }
+    var fullName by remember { mutableStateOf("") }
+    var birthDate by remember { mutableStateOf("") }
+    var nationalId by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var emergencyPhone by remember { mutableStateOf("") }
+    FormPage("تعریف کاربران", loading, message) {
+        Box(Modifier.fillMaxWidth()) {
+            OutlinedTextField(gender, {}, label = { Text("جنسیت (اختیاری)") }, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { genderMenu = true })
+            DropdownMenu(expanded = genderMenu, onDismissRequest = { genderMenu = false }) {
+                listOf("مرد", "زن", "نامشخص").forEach { value -> DropdownMenuItem(text = { Text(value) }, onClick = { gender = value; genderMenu = false }) }
+                DropdownMenuItem(text = { Text("پاک کردن") }, onClick = { gender = ""; genderMenu = false })
+            }
+        }
+        OutlinedTextField(fullName, { fullName = it }, label = { Text("نام و نام خانوادگی (اختیاری)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(birthDate, { birthDate = it }, label = { Text("تاریخ تولد شمسی (اختیاری)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(nationalId, { nationalId = it.filter(Char::isDigit).take(20) }, label = { Text("کد ملی (اختیاری)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(16) }, label = { Text("شماره تلفن همراه (اختیاری)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(emergencyPhone, { emergencyPhone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(16) }, label = { Text("شماره تماس اضطراری (اختیاری)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+        Button(onClick = { onSave(JSONObject().put("gender", gender.ifBlank { JSONObject.NULL }).put("fullName", fullName.ifBlank { JSONObject.NULL }).put("birthDate", birthDate.ifBlank { JSONObject.NULL }).put("nationalId", nationalId.ifBlank { JSONObject.NULL }).put("phone", phone.ifBlank { JSONObject.NULL }).put("emergencyPhone", emergencyPhone.ifBlank { JSONObject.NULL })) }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("ثبت کاربر") }
+        TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت به تنظیمات اولیه") }
+    }
+}
 @Composable
 private fun BuildingSavedScreen(name: String, units: Int, onLogout: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
