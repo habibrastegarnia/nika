@@ -208,7 +208,7 @@ async function saveUser(data, manager, env) {
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const clean = (v, max) => { const s = String(v ?? "").trim(); return s ? s.slice(0, max) : null; };
   const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? ""), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
-  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
   const id = crypto.randomUUID();
   await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone) VALUES (?,?,?,?,?,?,?,?)").bind(id, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone).run();
   return json({ ok: true, id });
