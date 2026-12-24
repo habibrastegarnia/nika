@@ -112,7 +112,7 @@ async function verifySignup(data, env) {
 async function registerManager(data, env) {
   if (!env.JWT_SECRET) return json({ error: "SERVER_NOT_CONFIGURED" }, 503);
   const fullName = String(data.fullName || "").trim();
-  const phone = String(data.phone || "").trim();
+  const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
   if (fullName.length < 3 || fullName.length > 120 || !validPhone(phone) || password.length < 8 || password.length > 128)
     return json({ error: "INVALID_INPUT", message: "نام، شماره موبایل یا رمز عبور معتبر نیست." }, 400);
@@ -127,7 +127,7 @@ async function registerManager(data, env) {
   return json({ ok: true, token: await createToken(manager, env), manager }, 201);
 }
 async function login(data, env) {
-  const phone = String(data.phone || "").trim();
+  const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
   if (!validPhone(phone) || !password || password.length > 128) return json({ error: "INVALID_CREDENTIALS" }, 401);
   const manager = await env.DB.prepare("SELECT id,full_name,phone,email,email_verified,password_hash,created_at FROM managers WHERE phone = ? LIMIT 1").bind(phone).first();
