@@ -10,7 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "app.nika.buildingmanager"
-        minSdk = 26
+        // Android 7.0 (Nougat) and newer.
+        minSdk = 24
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
@@ -27,6 +28,21 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    buildTypes {
+        release {
+            // Optimized APK for the current testing phase.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Temporary test signing so the APK can be installed directly.
+            // Replace with the app's private release key before public launch.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 }
 
