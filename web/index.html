@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb"><meta name="description" content="نیکا؛ مدیریت ساختمان">
+<title>نیکا | مدیریت ساختمان</title>
+<style>
+:root{font-family:Tahoma,"Segoe UI",sans-serif;color:#17233b;background:#eef2f8;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#e0e9fb 0,transparent 30%),#eef2f8}
+button,input,textarea{font:inherit}button{cursor:pointer}
+.preview{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;background:#f8faff;position:relative;box-shadow:0 0 50px #263b5b16;overflow:hidden}
+.status{height:28px;padding:5px 20px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#60708c;background:#f8faff}
+.top{height:64px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e8edf5;background:#ffffffd9}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:#1b3156}.brandmark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#2c5eaa,#173b75);display:grid;place-items:center;color:white}
+.brandmark svg{width:22px;height:22px}.top small{color:#8794a9;font-size:11px}
+main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
+.page-head{margin:6px 0 24px}.eyebrow{font-size:11px;color:#4f75ae;font-weight:700;letter-spacing:.3px}.page-head h1{font-size:25px;margin:9px 0 7px;color:#182b4b}.page-head p{font-size:13px;color:#7a879b;line-height:1.9;margin:0}
+.panel{background:#fff;border:1px solid #e8edf5;border-radius:22px;padding:20px;box-shadow:0 10px 28px #27436b0a}
+.field{display:block;margin:0 0 15px}.field span{display:block;font-size:12px;font-weight:700;color:#4a5870;margin:0 0 8px}.field input,.field textarea{width:100%;border:1px solid #dfe6f0;background:#fbfcff;border-radius:12px;padding:13px 14px;outline:none;color:#17233b;transition:.2s}
+.field input:focus,.field textarea:focus{border-color:#5d83bd;box-shadow:0 0 0 3px #5d83bd19}.field textarea{min-height:88px;resize:vertical}
+.primary{border:0;border-radius:13px;padding:14px 18px;background:linear-gradient(120deg,#285a9e,#1b4179);color:white;font-weight:700;width:100%;box-shadow:0 7px 16px #214c8826}.primary:disabled{opacity:.55;cursor:not-allowed}.secondary{border:1px solid #dce5f1;background:#f6f8fc;color:#35527c;border-radius:12px;padding:12px 15px;width:100%;font-weight:700}
+.linkbtn{border:0;background:transparent;color:#3866a4;font-weight:700;padding:13px 8px;width:100%;font-size:13px}
+.note{font-size:12px;color:#77869c;line-height:1.9;text-align:center;margin:15px 4px 0}.alert{border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.8;margin:0 0 15px;background:#fff3e8;color:#9a571d;border:1px solid #f6dfc8}.alert.error{background:#fff0f0;color:#a33d3d;border-color:#f5d6d6}.alert.success{background:#edf8f1;color:#28734a;border-color:#d6efdf}
+.screen-icon{width:72px;height:72px;border-radius:22px;background:#eaf1fb;color:#2d5b9c;display:grid;place-items:center;margin:4px auto 18px}.screen-icon svg{width:36px;height:36px}
+.center{text-align:center}.center .page-head{margin-bottom:20px}
+.menu-card{display:flex;align-items:center;gap:16px;text-align:right;width:100%;border:1px solid #e5ebf4;background:#fff;border-radius:18px;padding:18px;box-shadow:0 8px 22px #27436b0a;color:#1b3156}
+.menu-card .tile{width:54px;height:54px;flex:none;border-radius:16px;background:#edf3fc;display:grid;place-items:center;color:#2c5c9e}.menu-card svg{width:27px;height:27px}.menu-card strong{display:block;font-size:15px}.menu-card small{display:block;color:#8a97aa;margin-top:6px;font-size:11px}
+.logout{border:0;background:transparent;color:#9b5960;font-size:12px;padding:18px;width:100%}
+.floor-list{display:grid;gap:10px;margin:8px 0 16px}.floor-row{display:flex;align-items:center;gap:12px}.floor-row .field{flex:1;margin:0}.floor-row .floor-tag{min-width:72px;color:#61718b;font-size:12px;font-weight:700}
+.upload{display:flex;align-items:center;gap:12px;border:1px dashed #c8d5e7;border-radius:14px;padding:13px;background:#fafcff}.upload input{display:none}.upload button{border:0;border-radius:10px;background:#eaf1fb;color:#315b94;padding:10px 12px;font-size:12px;font-weight:700}.upload span{font-size:11px;color:#8491a4}
+.total{background:#eef4fc;border:1px solid #dce8f7;border-radius:13px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;margin:14px 0 18px;font-size:13px;color:#425b7e}.total strong{font-size:19px;color:#234c83}
+.saved{padding:26px 20px;text-align:center}.saved .screen-icon{background:#e8f6ee;color:#2f8a5a}.saved h2{font-size:20px;margin:10px 0}.saved .building-name{font-size:18px;font-weight:800;color:#294f80;margin:18px 0 8px}.saved .unit-count{font-size:13px;color:#7b899d}
+.spinner{display:inline-block;width:17px;height:17px;border:2px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:7px}@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}.foot{padding:0 22px 24px;text-align:center;color:#a1acbc;font-size:10px}
+@media(min-width:600px){.preview{margin:26px auto;min-height:calc(100dvh - 52px);border-radius:28px}.status{border-radius:28px 28px 0 0}body{padding:1px}}
+</style>
+</head>
+<body>
+<div class="preview">
+ <div class="status"><span>نیکا</span><span>● ● ●　 ▰</span></div>
+ <header class="top"><div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg></div><span>نیکا</span></div><small>مدیریت ساختمان</small></header>
+ <main id="app"><div class="center" style="padding-top:30vh;color:#8290a4">در حال آماده‌سازی…</div></main>
+ <div class="foot">نسخهٔ آزمایشی وب نیکا</div>
+</div>
+<script>
+const API='https://building-app-api.habib-rastegarnia.workers.dev';
+const $=s=>document.querySelector(s);
+const state={token:localStorage.getItem('nika_web_token')||'',screen:'login',busy:false,pendingEmail:'',logoBase64:'',logoMime:'',building:null};
+const iconBuilding='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>';
+const iconCheck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>';
+function setScreen(name){state.screen=name;render()}
+function alertBox(msg,type='error'){return msg?'<div class="alert '+type+'">'+esc(msg)+'</div>':''}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function btn(label){return state.busy?'<span class="spinner"></span> لطفاً صبر کنید…':label}
+async function api(path,method='GET',body=null,auth=true){
+ const headers={};if(body){headers['Content-Type']='application/json'}if(auth&&state.token)headers.Authorization='Bearer '+state.token;
+ const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined});
+ let data={};try{data=await res.json()}catch{}
+ return {ok:res.ok,status:res.status,data};
+}
+function apiError(r){
+ const e=r?.data?.error;
+ const messages={EMAIL_SENDING_NOT_CONFIGURED:'ارسال ایمیل هنوز روی سرور راه‌اندازی نشده است. در حال حاضر ثبت‌نام با تأیید ایمیل ممکن نیست.',EMAIL_DELIVERY_FAILED:'ارسال کد تأیید ناموفق بود.',ACCOUNT_EXISTS:'این شماره موبایل یا ایمیل قبلاً ثبت شده است.',INVALID_OTP:'کد تأیید اشتباه است.',OTP_EXPIRED_OR_MISSING:'کد تأیید منقضی شده یا وجود ندارد.',OTP_ATTEMPTS_EXCEEDED:'تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است.',BUILDING_ALREADY_EXISTS:'برای این حساب قبلاً ساختمان ثبت شده است.',INVALID_BUILDING_DATA:'اطلاعات ساختمان را بررسی کنید.',LOGO_TOO_LARGE:'حجم لوگو باید کمتر از ۲۰۰ کیلوبایت باشد.',INVALID_LOGO_TYPE:'فرمت لوگو باید PNG، JPG یا WebP باشد.',UNAUTHORIZED:'نشست شما معتبر نیست؛ دوباره وارد شوید.',INVALID_CREDENTIALS:'شماره موبایل یا رمز عبور صحیح نیست.'};
+ return messages[e]||('درخواست انجام نشد. کد خطا: '+(r?.status||'ارتباط با سرور برقرار نشد'));
+}
+async function run(action){
+ if(state.busy)return;state.busy=true;render();
+ try{await action()}catch(e){state.message='ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.'}
+ state.busy=false;render();
+}
+function shell(head,sub,content,eyebrow='نسخهٔ اول نیکا'){return '<div class="page-head"><div class="eyebrow">'+eyebrow+'</div><h1>'+head+'</h1><p>'+sub+'</p></div>'+content}
+function field(label,name,type='text',placeholder=''){return '<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" placeholder="'+placeholder+'" autocomplete="off"></label>'}
+function render(){
+ const app=$('#app');const msg=state.message||'';
+ if(state.screen==='login'){
+ app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
+ '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
+ $('#login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;localStorage.setItem('nika_web_token',state.token);await loadBuilding()})};
+ $('#go-register').onclick=()=>{state.message='';setScreen('register')};
+ }else if(state.screen==='register'){
+ app.innerHTML=shell('ثبت‌نام مدیر','اطلاعات حساب خود را وارد کنید. ایمیل فقط برای تأیید هویت استفاده می‌شود.',
+ '<section class="panel">'+alertBox(msg)+field('نام و نام خانوادگی','fullName','text','نام کامل')+field('شماره موبایل','phone','tel','شماره موبایل')+field('ایمیل برای تأیید','email','email','name@example.com')+field('رمز عبور (حداقل ۸ کاراکتر)','password','password','حداقل ۸ کاراکتر')+'<button class="primary" id="register" '+(state.busy?'disabled':'')+'>'+btn('ارسال کد تأیید')+'</button><button class="linkbtn" id="back-login">بازگشت به ورود</button></section>');
+ $('#register').onclick=()=>{const fullName=$('[name=fullName]').value.trim(),phone=$('[name=phone]').value.trim(),email=$('[name=email]').value.trim(),password=$('[name=password]').value;if(!fullName||!phone||!email||password.length<8){state.message='همهٔ فیلدها را کامل کنید و رمز حداقل ۸ کاراکتر باشد.';return render()}run(async()=>{state.message='';const r=await api('/auth/register/request-otp','POST',{fullName,phone,email,password},false);if(!r.ok){state.message=apiError(r);return}state.pendingEmail=email;setScreen('verify')})};
+ $('#back-login').onclick=()=>{state.message='';setScreen('login')};
+ }else if(state.screen==='verify'){
+ app.innerHTML=shell('تأیید ایمیل','کد شش‌رقمی ارسال‌شده به '+esc(state.pendingEmail)+' را وارد کنید.',
+ '<section class="panel">'+alertBox(msg)+field('کد تأیید','code','text','۶ رقم')+'<button class="primary" id="verify" '+(state.busy?'disabled':'')+'>'+btn('تأیید و ادامه')+'</button><button class="linkbtn" id="back-register">بازگشت</button></section>');
+ $('#verify').onclick=()=>{const code=$('[name=code]').value.trim();if(!/^\d{6}$/.test(code)){state.message='کد باید شش رقم باشد.';return render()}run(async()=>{const r=await api('/auth/register/verify-otp','POST',{email:state.pendingEmail,code},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;localStorage.setItem('nika_web_token',state.token);await loadBuilding()})};
+ $('#back-register').onclick=()=>setScreen('register');
+ }else if(state.screen==='settings'){
+ app.innerHTML='<div class="center"><div class="page-head"><div class="eyebrow">حساب مدیر</div><h1>تنظیمات اولیه</h1><p>برای شروع، اطلاعات ساختمان خود را ثبت کنید.</p></div><button class="menu-card" id="define"><span class="tile">'+iconBuilding+'</span><span><strong>تعریف ساختمان</strong><small>ثبت مشخصات و ساختار ساختمان</small></span></button><button class="logout" id="logout">خروج از حساب</button></div>';
+ $('#define').onclick=()=>{state.message='';setScreen('building')};$('#logout').onclick=logout;
+ }else if(state.screen==='building'){
+ app.innerHTML=shell('تعریف ساختمان','مشخصات ساختمان را وارد کنید. تعداد کل واحدها به‌صورت خودکار محاسبه می‌شود.',
+ '<section class="panel">'+alertBox(msg)+field('نام ساختمان','buildingName','text','نام ساختمان')+'<label class="field"><span>آدرس کامل</span><textarea name="address" placeholder="نشانی کامل ساختمان"></textarea></label>'+field('تعداد طبقات مسکونی','floors','number','مثلاً ۴')+'<div class="field"><span>تعداد واحدهای هر طبقه</span><div class="floor-list" id="floor-list"></div></div>'+field('تعداد طبقات پارکینگ','parking','number','۰')+'<div class="upload"><label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" id="choose-logo">انتخاب لوگوی ساختمان</button></label><span id="logo-label">لوگویی انتخاب نشده است (حداکثر ۲۰۰ کیلوبایت).</span></div><div class="total"><span>تعداد کل واحدها</span><strong id="total">۰</strong></div><button class="primary" id="save" '+(state.busy?'disabled':'')+'>'+btn('ذخیره اطلاعات ساختمان')+'</button><button class="linkbtn" id="back-settings">بازگشت</button></section>');
+ const floors=$('[name=floors]');floors.min=1;floors.max=20;floors.value=window._floors||1;
+ const list=$('#floor-list');
+ function updateFloors(){let n=Math.max(1,Math.min(20,parseInt(floors.value)||1));window._floors=n;const old=[...list.querySelectorAll('input')].map(x=>x.value);list.innerHTML=Array.from({length:n},(_,i)=>'<div class="floor-row"><span class="floor-tag">طبقه '+(i+1)+'</span><label class="field"><input class="unit-count" type="number" min="1" max="100" placeholder="تعداد واحد" value="'+(old[i]||'')+'"></label></div>').join('');list.querySelectorAll('input').forEach(x=>x.oninput=calcTotal);calcTotal()}
+ function calcTotal(){const total=[...list.querySelectorAll('input')].reduce((a,x)=>a+(parseInt(x.value)||0),0);$('#total').textContent=total.toLocaleString('fa-IR')}
+ floors.oninput=updateFloors;updateFloors();
+ $('#choose-logo').onclick=()=>$('#logo').click();
+ $('#logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>200000){state.logoBase64='';$('#logo-label').textContent='حجم فایل بیشتر از ۲۰۰ کیلوبایت است.';return}if(!['image/png','image/jpeg','image/webp'].includes(f.type)){state.logoBase64='';$('#logo-label').textContent='فرمت فایل پشتیبانی نمی‌شود.';return}state.logoBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]);rd.onerror=reject;rd.readAsDataURL(f)});state.logoMime=f.type;$('#logo-label').textContent='لوگو انتخاب شد: '+f.name};
+ $('#save').onclick=()=>{const name=$('[name=buildingName]').value.trim(),address=$('[name=address]').value.trim(),residentialFloors=parseInt(floors.value)||0,parkingFloors=parseInt($('[name=parking]').value)||0,unitsPerFloor=[...list.querySelectorAll('input')].map(x=>parseInt(x.value)||0);if(name.length<2||address.length<5||unitsPerFloor.some(n=>n<1)){state.message='نام، آدرس و تعداد واحدهای تمام طبقات را کامل کنید.';return render()}run(async()=>{const payload={name,address,residentialFloors,parkingFloors,unitsPerFloor};if(state.logoBase64){payload.logoBase64=state.logoBase64;payload.logoMime=state.logoMime}const r=await api('/building','POST',payload);if(!r.ok){state.message=apiError(r);return}state.building=r.data.building;state.message='';setScreen('saved')})};
+ $('#back-settings').onclick=()=>setScreen('settings');
+ }else if(state.screen==='saved'){
+ const b=state.building||{};
+ app.innerHTML='<section class="panel saved"><div class="screen-icon">'+iconCheck+'</div><div class="eyebrow">ثبت موفق</div><h2>اطلاعات ساختمان ذخیره شد</h2><div class="building-name">'+esc(b.name||'')+'</div><div class="unit-count">تعداد واحدها: '+Number(b.totalUnits||0).toLocaleString('fa-IR')+'</div><p class="note">اطلاعات در پایگاه داده ذخیره شده و پس از ورود مجدد در دسترس خواهد بود.</p><button class="logout" id="logout">خروج از حساب</button></section>';
+ $('#logout').onclick=logout;
+ }
+}
+async function loadBuilding(){
+ state.message='';const r=await api('/building');if(r.status===200){state.building=r.data.building;setScreen('saved')}else if(r.status===404){setScreen('settings')}else if(r.status===401){logout()}else{state.message=apiError(r);setScreen('settings')}
+}
+function logout(){state.token='';state.building=null;localStorage.removeItem('nika_web_token');state.message='';setScreen('login')}
+async function init(){if(!state.token){setScreen('login');return}try{const me=await api('/auth/me');if(me.ok)await loadBuilding();else logout()}catch{state.message='ارتباط با سرور برقرار نشد.';setScreen('login')}}
+init();
+</script>
+</body></html>
