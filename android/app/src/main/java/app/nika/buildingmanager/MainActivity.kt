@@ -23,6 +23,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -296,7 +298,7 @@ private fun SettingsScreen(onDefineBuilding: () -> Unit, onLogout: () -> Unit) {
         Spacer(Modifier.height(28.dp))
         Card(onClick = onDefineBuilding, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🏢", style = MaterialTheme.typography.displayMedium)
+                Image(painter = painterResource(id = R.drawable.ic_building_2), contentDescription = "تعریف ساختمان")
                 Spacer(Modifier.height(8.dp))
                 Text("تعریف ساختمان", style = MaterialTheme.typography.titleMedium)
             }
