@@ -158,7 +158,7 @@ async function saveBuilding(data, manager, env) {
     try { logoBytes = unb64(raw); } catch { return json({ error: "INVALID_LOGO" }, 400); }
     if (logoBytes.byteLength > 200000) return json({ error: "LOGO_TOO_LARGE" }, 413);
   }
-  const existing = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  const existing = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (existing) return json({ error: "BUILDING_ALREADY_EXISTS" }, 409);
   const buildingId = crypto.randomUUID();
   const statements = [env.DB.prepare("INSERT INTO buildings (id,manager_id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data) VALUES (?,?,?,?,?,?,?,?,?)").bind(buildingId, manager.id, name, address, floors, parking, total, logoMime, logoBytes)];
@@ -180,32 +180,33 @@ async function getUnits(manager, env) {
 async function saveUnits(data, manager, env) {
   const building = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
-  const unitNumber = Number(data.unitNumber);
-  const floorNumber = Number(data.floorNumber);
-  const residents = Number(data.residentCount);
-  const area = Number(data.areaM2);
-  if (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 10000 ||
-      !Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > building.residential_floors ||
-      !Number.isInteger(residents) || residents < 0 || residents > 100 ||
-      !Number.isFinite(area) || area <= 0 || area > 10000) {
-    return json({ error: "INVALID_UNITS_DATA" }, 400);
+  const optInt = v => v == null || String(v).trim() === "" ? null : Number(normalizeDigits(v));
+  const unitNumber = optInt(data.unitNumber), floorNumber = optInt(data.floorNumber), residents = optInt(data.residentCount);
+  const area = data.areaM2 == null || String(data.areaM2).trim() === "" ? null : Number(normalizeDigits(data.areaM2));
+  if ((unitNumber !== null && (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 10000)) || (floorNumber !== null && (!Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > building.residential_floors)) || (residents !== null && (!Number.isInteger(residents) || residents < 0 || residents > 100)) || (area !== null && (!Number.isFinite(area) || area <= 0 || area > 10000))) return json({ error: "INVALID_UNITS_DATA" }, 400);
+  if (unitNumber !== null && floorNumber !== null) {
+    const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1").bind(building.id, floorNumber, unitNumber).first();
+    if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
   }
-  const entered = await env.DB.prepare("SELECT COUNT(*) AS count FROM building_units WHERE building_id = ? AND (resident_count > 0 OR area_m2 > 0)")
-    .bind(building.id).first();
-  if (Number(entered?.count || 0) === 0) {
-    await env.DB.prepare("DELETE FROM building_units WHERE building_id = ? AND resident_count = 0 AND area_m2 = 0").bind(building.id).run();
-  }
-  const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1")
-    .bind(building.id, floorNumber, unitNumber).first();
-  if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
   const id = crypto.randomUUID();
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)")
-      .bind(id, building.id, floorNumber, unitNumber, residents, area),
-    env.DB.prepare("UPDATE buildings SET total_units = (SELECT COUNT(*) FROM building_units WHERE building_id = ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-      .bind(building.id, building.id)
-  ]);
+  await env.DB.batch([env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)").bind(id, building.id, floorNumber, unitNumber, residents, area), env.DB.prepare("UPDATE buildings SET total_units = (SELECT COUNT(*) FROM building_units WHERE building_id = ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(building.id, building.id)]);
   return json({ ok: true, id, unitNumber, floorNumber });
+}
+async function getUsers(manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const rows = await env.DB.prepare("SELECT id,gender,full_name,birth_date,national_id,phone,emergency_phone,created_at FROM building_users WHERE building_id = ? ORDER BY created_at DESC").bind(building.id).all();
+  return json({ users: rows.results || [] });
+}
+async function saveUser(data, manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const clean = (v, max) => { const s = String(v ?? "").trim(); return s ? s.slice(0, max) : null; };
+  const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? ""), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
+  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone) VALUES (?,?,?,?,?,?,?,?)").bind(id, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone).run();
+  return json({ ok: true, id });
 }
 async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
@@ -246,6 +247,12 @@ export default {
       } else if (url.pathname === "/units" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveUnits(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/users" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getUsers(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/users" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveUser(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else {
         response = json({ error: "NOT_FOUND" }, 404);
       }
