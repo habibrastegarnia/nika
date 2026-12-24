@@ -190,14 +190,14 @@ async function saveUnits(data, manager, env) {
       !Number.isFinite(area) || area <= 0 || area > 10000) {
     return json({ error: "INVALID_UNITS_DATA" }, 400);
   }
-  const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1")
-    .bind(building.id, floorNumber, unitNumber).first();
-  if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
   const entered = await env.DB.prepare("SELECT COUNT(*) AS count FROM building_units WHERE building_id = ? AND (resident_count > 0 OR area_m2 > 0)")
     .bind(building.id).first();
   if (Number(entered?.count || 0) === 0) {
     await env.DB.prepare("DELETE FROM building_units WHERE building_id = ? AND resident_count = 0 AND area_m2 = 0").bind(building.id).run();
   }
+  const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1")
+    .bind(building.id, floorNumber, unitNumber).first();
+  if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
   const id = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)")
