@@ -75,7 +75,7 @@ function render(){
  if(state.screen==='login'){
  app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
- $('#login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;localStorage.setItem('nika_web_token',state.token);await loadBuilding()})};
+ $('#login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;localStorage.setItem('nika_web_token',state.token);setScreen('settings')})};
  $('#go-register').onclick=()=>{state.message='';setScreen('register')};
  }else if(state.screen==='register'){
  app.innerHTML=shell('ثبت‌نام مدیر','برای ساخت حساب اولیه، نام، شماره موبایل و رمز عبور را وارد کنید. بخش ایمیل در طراحی حفظ شده و فعلاً غیرفعال است.',
@@ -100,7 +100,7 @@ function render(){
  floors.oninput=updateFloors;updateFloors();
  $('#choose-logo').onclick=()=>$('#logo').click();
  $('#logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>200000){state.logoBase64='';$('#logo-label').textContent='حجم فایل بیشتر از ۲۰۰ کیلوبایت است.';return}if(!['image/png','image/jpeg','image/webp'].includes(f.type)){state.logoBase64='';$('#logo-label').textContent='فرمت فایل پشتیبانی نمی‌شود.';return}state.logoBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]);rd.onerror=reject;rd.readAsDataURL(f)});state.logoMime=f.type;$('#logo-label').textContent='لوگو انتخاب شد: '+f.name};
- $('#save').onclick=()=>{const name=$('[name=buildingName]').value.trim(),address=$('[name=address]').value.trim(),residentialFloors=parseInt(floors.value)||0,parkingFloors=parseInt($('[name=parking]').value)||0,unitsPerFloor=[...list.querySelectorAll('input')].map(x=>parseInt(x.value)||0);if(name.length<2||address.length<5||unitsPerFloor.some(n=>n<1)){state.message='نام، آدرس و تعداد واحدهای تمام طبقات را کامل کنید.';return render()}run(async()=>{const payload={name,address,residentialFloors,parkingFloors,unitsPerFloor};if(state.logoBase64){payload.logoBase64=state.logoBase64;payload.logoMime=state.logoMime}const r=await api('/building','POST',payload);if(!r.ok){state.message=apiError(r);return}state.building=r.data.building;state.message='';setScreen('saved')})};
+ $('#save').onclick=()=>{const name=$('[name=buildingName]').value.trim(),address=$('[name=address]').value.trim(),residentialFloors=parseInt(floors.value)||0,parkingFloors=parseInt($('[name=parking]').value)||0,unitsPerFloor=[...list.querySelectorAll('input')].map(x=>parseInt(x.value)||0);if(name.length<2||address.length<5||unitsPerFloor.some(n=>n<1)){state.message='نام، آدرس و تعداد واحدهای تمام طبقات را کامل کنید.';return render()}run(async()=>{const payload={name,address,residentialFloors,parkingFloors,unitsPerFloor};if(state.logoBase64){payload.logoBase64=state.logoBase64;payload.logoMime=state.logoMime}const r=await api('/building','POST',payload);if(!r.ok){state.message=apiError(r);return}state.building=r.data.building;state.message='';setScreen('settings')})};
  $('#back-settings').onclick=()=>setScreen('settings');
  }else if(state.screen==='saved'){
  const b=state.building||{};
@@ -109,10 +109,10 @@ function render(){
  }
 }
 async function loadBuilding(){
- state.message='';const r=await api('/building');if(r.status===200){state.building=r.data.building;setScreen('saved')}else if(r.status===404){setScreen('settings')}else if(r.status===401){logout()}else{state.message=apiError(r);setScreen('settings')}
+ state.message='';const r=await api('/building');if(r.status===200){state.building=r.data.building;setScreen('settings')}else if(r.status===404){setScreen('settings')}else if(r.status===401){logout()}else{state.message=apiError(r);setScreen('settings')}
 }
 function logout(){state.token='';state.building=null;localStorage.removeItem('nika_web_token');state.message='';setScreen('login')}
-async function init(){if(!state.token){setScreen('login');return}try{const me=await api('/auth/me');if(me.ok)await loadBuilding();else logout()}catch{state.message='ارتباط با سرور برقرار نشد.';setScreen('login')}}
+async function init(){if(!state.token){setScreen('login');return}try{const me=await api('/auth/me');if(me.ok)setScreen('settings');else logout()}catch{state.message='ارتباط با سرور برقرار نشد.';setScreen('login')}}
 init();
 </script>
 <!-- web preview deployment -->
