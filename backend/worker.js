@@ -6,6 +6,8 @@ const unb64 = (value) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
 const b64url = (bytes) => b64(bytes).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 const fromB64url = (value) => unb64(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
 const hex = (bytes) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+const PBKDF2_ITERATIONS = 100000;
+const normalizeDigits = (value) => String(value).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 async function hmac(secret, value) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value)));
@@ -13,14 +15,16 @@ async function hmac(secret, value) {
 async function passwordHash(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, key, 256));
-  return "pbkdf2$210000$" + b64url(salt) + "$" + b64url(bits);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, key, 256));
+  return "pbkdf2$" + PBKDF2_ITERATIONS + "$" + b64url(salt) + "$" + b64url(bits);
 }
 async function passwordVerify(password, stored) {
   const parts = stored.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > PBKDF2_ITERATIONS) return false;
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromB64url(parts[2]), iterations: Number(parts[1]), hash: "SHA-256" }, key, 256));
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromB64url(parts[2]), iterations, hash: "SHA-256" }, key, 256));
   const a = b64url(bits), b = parts[3];
   return a.length === b.length && a === b;
 }
@@ -48,12 +52,12 @@ async function bodyJson(request) {
   return await request.json();
 }
 function validEmail(value) { return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254; }
-function validPhone(value) { return typeof value === "string" && /^\+?[0-9]{7,15}$/.test(value); }
+function validPhone(value) { return typeof value === "string" && /^\+?[0-9]{7,15}$/.test(normalizeDigits(value)); }
 async function requestSignupOtp(data, env) {
   if (!env.JWT_SECRET) return json({ error: "SERVER_NOT_CONFIGURED" }, 503);
   if (!env.EMAIL || !env.MAIL_FROM) return json({ error: "EMAIL_SENDING_NOT_CONFIGURED" }, 503);
   const fullName = String(data.fullName || "").trim();
-  const phone = String(data.phone || "").trim();
+  const phone = normalizeDigits(String(data.phone || "").trim());
   const email = String(data.email || "").trim().toLowerCase();
   const password = String(data.password || "");
   if (fullName.length < 3 || fullName.length > 120 || !validPhone(phone) || !validEmail(email) || password.length < 8 || password.length > 128)
@@ -204,6 +208,7 @@ export default {
         response = json({ error: "NOT_FOUND" }, 404);
       }
     } catch (error) {
+      console.error("building-app-api request failed", { path: url.pathname, method: request.method, name: error?.name, message: error?.message });
       response = json({ error: "INTERNAL_ERROR" }, 500);
     }
     const headers = new Headers(response.headers);
