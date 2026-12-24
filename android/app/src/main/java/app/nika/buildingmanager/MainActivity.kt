@@ -172,14 +172,12 @@ private fun NikaApp() {
         )
         "register" -> RegisterScreen(
             loading = loading, message = message,
-            onSubmit = { fullName, phone, email, password ->
-                runRequest("/auth/register/request-otp", "POST",
-                    JSONObject().put("fullName", fullName).put("phone", phone).put("email", email).put("password", password),
+            onSubmit = { fullName, phone, password ->
+                runRequest("/auth/register", "POST",
+                    JSONObject().put("fullName", fullName).put("phone", phone).put("password", password),
                     auth = null) { result, error ->
-                    if (result?.status == 200) {
-                        pendingEmail = email.trim()
-                        screen = "verify"
-                    } else message = error?.localizedMessage ?: apiMessage(result)
+                    if (result?.status == 201) acceptSession(result.data.getString("token"))
+                    else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
             onBack = { message = ""; screen = "login" }
@@ -233,7 +231,7 @@ private fun apiMessage(result: ApiResult?): String {
     return when (result?.data?.optString("error")) {
         "EMAIL_SENDING_NOT_CONFIGURED" -> "ارسال ایمیل هنوز روی سرور راه‌اندازی نشده است."
         "EMAIL_DELIVERY_FAILED" -> "ارسال کد تأیید ناموفق بود."
-        "ACCOUNT_EXISTS" -> "این شماره موبایل یا ایمیل قبلاً ثبت شده است."
+        "ACCOUNT_EXISTS" -> "این شماره موبایل قبلاً ثبت شده است."
         "INVALID_OTP" -> "کد تأیید اشتباه است."
         "OTP_EXPIRED_OR_MISSING" -> "کد تأیید منقضی شده یا وجود ندارد."
         "OTP_ATTEMPTS_EXCEEDED" -> "تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است."
@@ -265,17 +263,16 @@ private fun LoginScreen(loading: Boolean, message: String, onLogin: (String, Str
 }
 
 @Composable
-private fun RegisterScreen(loading: Boolean, message: String, onSubmit: (String, String, String, String) -> Unit, onBack: () -> Unit) {
+private fun RegisterScreen(loading: Boolean, message: String, onSubmit: (String, String, String) -> Unit, onBack: () -> Unit) {
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     FormPage("ثبت‌نام مدیر", loading, message) {
         OutlinedTextField(fullName, { fullName = it }, label = { Text("نام و نام خانوادگی") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(phone, { phone = it }, label = { Text("شماره موبایل") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(email, { email = it }, label = { Text("ایمیل برای تأیید") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = "فعلاً غیرفعال است", onValueChange = {}, enabled = false, label = { Text("ایمیل (در نسخهٔ بعد فعال می‌شود)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(password, { password = it }, label = { Text("رمز عبور (حداقل ۸ کاراکتر)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onSubmit(fullName.trim(), phone.trim(), email.trim(), password) }, enabled = !loading && fullName.isNotBlank() && phone.isNotBlank() && email.isNotBlank() && password.length >= 8, modifier = Modifier.fillMaxWidth()) { Text("ارسال کد تأیید") }
+        Button(onClick = { onSubmit(fullName.trim(), phone.trim(), password) }, enabled = !loading && fullName.isNotBlank() && phone.isNotBlank() && password.length >= 8, modifier = Modifier.fillMaxWidth()) { Text("ایجاد حساب مدیر و ورود") }
         TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت به ورود") }
     }
 }
