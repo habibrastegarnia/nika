@@ -128,7 +128,6 @@ async function login(data, env) {
   if (!validPhone(phone) || !password || password.length > 128) return json({ error: "INVALID_CREDENTIALS" }, 401);
   const manager = await env.DB.prepare("SELECT id,full_name,phone,email,email_verified,password_hash,created_at FROM managers WHERE phone = ? LIMIT 1").bind(phone).first();
   if (!manager || !(await passwordVerify(password, manager.password_hash))) return json({ error: "INVALID_CREDENTIALS" }, 401);
-  if (!manager.email_verified) return json({ error: "EMAIL_NOT_VERIFIED" }, 403);
   delete manager.password_hash;
   return json({ ok: true, token: await createToken(manager, env), manager });
 }
