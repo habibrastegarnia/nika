@@ -172,7 +172,7 @@ async function saveBuilding(data, manager, env) {
   return json({ ok: true, building: { id: buildingId, name, address, residentialFloors: floors, parkingFloors: parking, unitsPerFloor: perFloor, totalUnits: total, hasLogo: !!logoBytes } }, 201);
 }
 async function getUnits(manager, env) {
-  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  const building = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const rows = await env.DB.prepare("SELECT id,floor_number,unit_number,resident_count,area_m2 FROM building_units WHERE building_id = ? ORDER BY floor_number,unit_number").bind(building.id).all();
   return json({ floorCount: building.residential_floors, units: rows.results || [] });
