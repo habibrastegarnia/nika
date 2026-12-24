@@ -171,6 +171,33 @@ async function saveBuilding(data, manager, env) {
   await env.DB.batch(statements);
   return json({ ok: true, building: { id: buildingId, name, address, residentialFloors: floors, parkingFloors: parking, unitsPerFloor: perFloor, totalUnits: total, hasLogo: !!logoBytes } }, 201);
 }
+async function getUnits(manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const rows = await env.DB.prepare("SELECT id,floor_number,unit_number,resident_count,area_m2 FROM building_units WHERE building_id = ? ORDER BY floor_number,unit_number").bind(building.id).all();
+  return json({ units: rows.results || [] });
+}
+async function saveUnits(data, manager, env) {
+  const building = await env.DB.prepare("SELECT id,total_units FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  if (!Array.isArray(data.units) || data.units.length !== building.total_units) return json({ error: "INVALID_UNITS_DATA" }, 400);
+  const existing = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ?").bind(building.id).all();
+  const validIds = new Set((existing.results || []).map(x => x.id));
+  const seen = new Set();
+  const statements = [];
+  for (const unit of data.units) {
+    const id = String(unit.id || "");
+    const residents = Number(unit.residentCount);
+    const area = Number(unit.areaM2);
+    if (!validIds.has(id) || seen.has(id) || !Number.isInteger(residents) || residents < 0 || residents > 100 ||
+        !Number.isFinite(area) || area <= 0 || area > 10000) return json({ error: "INVALID_UNITS_DATA" }, 400);
+    seen.add(id);
+    statements.push(env.DB.prepare("UPDATE building_units SET resident_count = ?, area_m2 = ? WHERE id = ? AND building_id = ?").bind(residents, area, id, building.id));
+  }
+  if (seen.size !== validIds.size) return json({ error: "INVALID_UNITS_DATA" }, 400);
+  await env.DB.batch(statements);
+  return json({ ok: true, savedUnits: statements.length });
+}
 async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
@@ -204,6 +231,12 @@ export default {
       } else if (url.pathname === "/building" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/units" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getUnits(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/units" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveUnits(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else {
         response = json({ error: "NOT_FOUND" }, 404);
       }
