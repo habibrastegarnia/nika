@@ -184,7 +184,9 @@ export default {
     try {
       if (url.pathname === "/health" && request.method === "GET") {
         response = json({ ok: true, service: "building-app-api", database: !!env.DB, emailBinding: !!env.EMAIL, emailSenderConfigured: !!env.MAIL_FROM, tokenSecretConfigured: !!env.JWT_SECRET });
-      } else if (url.pathname === "/auth/register" && request.method === "POST") {\n        response = await registerManager(await bodyJson(request), env);\n      } else if (url.pathname === "/auth/register/request-otp" && request.method === "POST") {
+      } else if (url.pathname === "/auth/register" && request.method === "POST") {
+        response = await registerManager(await bodyJson(request), env);
+      } else if (url.pathname === "/auth/register/request-otp" && request.method === "POST") {
         response = await requestSignupOtp(await bodyJson(request), env);
       } else if (url.pathname === "/auth/register/verify-otp" && request.method === "POST") {
         response = await verifySignup(await bodyJson(request), env);
