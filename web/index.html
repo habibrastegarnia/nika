@@ -115,4 +115,5 @@ function logout(){state.token='';state.building=null;localStorage.removeItem('ni
 async function init(){if(!state.token){setScreen('login');return}try{const me=await api('/auth/me');if(me.ok)await loadBuilding();else logout()}catch{state.message='ارتباط با سرور برقرار نشد.';setScreen('login')}}
 init();
 </script>
+<!-- web preview deployment -->
 </body></html>
