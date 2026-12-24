@@ -64,6 +64,7 @@ private val main = Handler(Looper.getMainLooper())
 private val jsonType = "application/json; charset=utf-8".toMediaType()
 
 private data class ApiResult(val status: Int, val data: JSONObject)
+private data class UnitInfo(val id: String, val floor: Int, val number: Int, val residents: Int, val area: Double)
 
 private fun apiCall(path: String, method: String, body: JSONObject? = null, token: String? = null): ApiResult {
     val builder = Request.Builder().url(API_BASE + path)
@@ -106,6 +107,7 @@ private fun NikaApp() {
     var pendingEmail by remember { mutableStateOf("") }
     var buildingName by remember { mutableStateOf("") }
     var buildingUnits by remember { mutableStateOf(0) }
+    var unitRows by remember { mutableStateOf(listOf<UnitInfo>()) }
 
     fun runRequest(path: String, method: String, body: JSONObject? = null, auth: String? = token, done: (ApiResult?, Exception?) -> Unit) {
         loading = true
@@ -192,6 +194,18 @@ private fun NikaApp() {
         )
         "settings" -> SettingsScreen(
             onDefineBuilding = { message = ""; screen = "building" },
+            onDefineUnits = {
+                runRequest("/units", "GET") { result, error ->
+                    if (result?.status == 200) {
+                        val array = result.data.optJSONArray("units") ?: JSONArray()
+                        unitRows = (0 until array.length()).mapNotNull { i ->
+                            val u = array.optJSONObject(i) ?: return@mapNotNull null
+                            UnitInfo(u.optString("id"), u.optInt("floor_number"), u.optInt("unit_number"), u.optInt("resident_count"), u.optDouble("area_m2"))
+                        }
+                        screen = "units"
+                    } else message = error?.localizedMessage ?: apiMessage(result)
+                }
+            },
             onLogout = {
                 prefs.edit().remove(TOKEN_KEY).apply()
                 token = null
@@ -206,6 +220,27 @@ private fun NikaApp() {
                         val b = result.data.optJSONObject("building")
                         buildingName = b?.optString("name").orEmpty()
                         buildingUnits = b?.optInt("totalUnits") ?: 0
+                        screen = "settings"
+                    } else message = error?.localizedMessage ?: apiMessage(result)
+                }
+            },
+            onBack = { message = ""; screen = "settings" }
+        )
+        "units" -> UnitDefinitionScreen(
+            units = unitRows, loading = loading, message = message,
+            onChange = { index, residents, area ->
+                unitRows = unitRows.toMutableList().also { list ->
+                    val old = list[index]
+                    list[index] = old.copy(residents = residents.toIntOrNull() ?: -1, area = area.toDoubleOrNull() ?: 0.0)
+                }
+            },
+            onSave = {
+                val payload = JSONObject().put("units", JSONArray(unitRows.map { u ->
+                    JSONObject().put("id", u.id).put("residentCount", u.residents).put("areaM2", u.area)
+                }))
+                runRequest("/units", "POST", payload) { result, error ->
+                    if (result?.status == 200) {
+                        message = "اطلاعات واحدها ذخیره شد."
                         screen = "settings"
                     } else message = error?.localizedMessage ?: apiMessage(result)
                 }
@@ -286,7 +321,7 @@ private fun VerifyScreen(email: String, loading: Boolean, message: String, onVer
 }
 
 @Composable
-private fun SettingsScreen(onDefineBuilding: () -> Unit, onLogout: () -> Unit) {
+private fun SettingsScreen(onDefineBuilding: () -> Unit, onDefineUnits: () -> Unit, onLogout: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("تنظیمات اولیه", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(28.dp))
@@ -295,6 +330,14 @@ private fun SettingsScreen(onDefineBuilding: () -> Unit, onLogout: () -> Unit) {
                 Image(painter = painterResource(id = R.drawable.ic_building_2), contentDescription = "تعریف ساختمان")
                 Spacer(Modifier.height(8.dp))
                 Text("تعریف ساختمان", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Card(onClick = onDefineUnits, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("▦", style = MaterialTheme.typography.headlineLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("تعریف واحدها", style = MaterialTheme.typography.titleMedium)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -372,6 +415,45 @@ private fun BuildingScreen(loading: Boolean, message: String, onSave: (JSONObjec
             modifier = Modifier.fillMaxWidth()
         ) { Text("ذخیره اطلاعات ساختمان") }
         TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت") }
+    }
+}
+
+@Composable
+private fun UnitDefinitionScreen(
+    units: List<UnitInfo>,
+    loading: Boolean,
+    message: String,
+    onChange: (Int, String, String) -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit
+) {
+    FormPage("تعریف واحدها", loading, message) {
+        Text("برای هر واحد، تعداد ساکنان و متراژ را وارد کنید.")
+        units.forEachIndexed { index, unit ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("واحد " + unit.number + " ـ طبقه " + unit.floor, style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = if (unit.residents < 0) "" else unit.residents.toString(),
+                        onValueChange = { value -> onChange(index, value.filter(Char::isDigit), unit.area.toString()) },
+                        label = { Text("تعداد افراد ساکن") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = if (unit.area <= 0.0) "" else unit.area.toString(),
+                        onValueChange = { value -> onChange(index, if (unit.residents < 0) "" else unit.residents.toString(), value.filter { ch -> ch.isDigit() || ch == '.' }) },
+                        label = { Text("متراژ واحد (متر مربع)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+        Button(onClick = onSave, enabled = !loading && units.isNotEmpty() && units.all { it.residents >= 0 && it.area > 0.0 }, modifier = Modifier.fillMaxWidth()) {
+            Text("ذخیره اطلاعات واحدها")
+        }
+        TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت به تنظیمات اولیه") }
     }
 }
 
