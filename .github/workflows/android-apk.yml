@@ -1,4 +1,4 @@
-name: Android APK
+name: Android Release APK
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -30,14 +30,14 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Build debug APK
+      - name: Build optimized release APK
         working-directory: android
-        run: gradle :app:assembleDebug
+        run: gradle :app:assembleRelease
 
-      - name: Upload APK
+      - name: Upload optimized APK
         uses: actions/upload-artifact@v4
         with:
-          name: nika-building-manager-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: nika-building-manager-android7-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
