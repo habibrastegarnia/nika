@@ -120,9 +120,13 @@ private fun NikaApp() {
         }
     }
 
-    fun acceptSession(newToken: String) {
+    fun acceptSession(newToken: String, checkBuilding: Boolean = true) {
         token = newToken
         prefs.edit().putString(TOKEN_KEY, newToken).apply()
+        if (!checkBuilding) {
+            screen = "settings"
+            return
+        }
         runRequest("/building", "GET", auth = newToken) { result, _ ->
             if (result?.status == 200) {
                 val b = result.data.optJSONObject("building")
@@ -176,7 +180,7 @@ private fun NikaApp() {
                 runRequest("/auth/register", "POST",
                     JSONObject().put("fullName", fullName).put("phone", phone).put("password", password),
                     auth = null) { result, error ->
-                    if (result?.status == 201) acceptSession(result.data.getString("token"))
+                    if (result?.status == 201) acceptSession(result.data.getString("token"), checkBuilding = false)
                     else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
@@ -187,7 +191,7 @@ private fun NikaApp() {
             onVerify = { code ->
                 runRequest("/auth/register/verify-otp", "POST",
                     JSONObject().put("email", pendingEmail).put("code", code), auth = null) { result, error ->
-                    if (result?.status == 200) acceptSession(result.data.getString("token"))
+                    if (result?.status == 200) acceptSession(result.data.getString("token"), checkBuilding = false)
                     else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
