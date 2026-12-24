@@ -144,14 +144,7 @@ private fun NikaApp() {
         if (saved != null) {
             runRequest("/auth/me", "GET", auth = saved) { result, _ ->
                 if (result?.status == 200) {
-                    runRequest("/building", "GET", auth = saved) { building, _ ->
-                        if (building?.status == 200) {
-                            val b = building.data.optJSONObject("building")
-                            buildingName = b?.optString("name").orEmpty()
-                            buildingUnits = b?.optInt("totalUnits") ?: 0
-                            screen = "building_saved"
-                        } else screen = "settings"
-                    }
+                    screen = "settings"
                 } else {
                     prefs.edit().remove(TOKEN_KEY).apply()
                     token = null
@@ -168,7 +161,7 @@ private fun NikaApp() {
             onLogin = { phone, password ->
                 runRequest("/auth/login", "POST", JSONObject().put("phone", phone).put("password", password), auth = null) { result, error ->
                     if (result?.status == 200) {
-                        acceptSession(result.data.getString("token"))
+                        acceptSession(result.data.getString("token"), checkBuilding = false)
                     } else message = error?.localizedMessage ?: "شماره موبایل یا رمز عبور صحیح نیست."
                 }
             },
@@ -213,7 +206,7 @@ private fun NikaApp() {
                         val b = result.data.optJSONObject("building")
                         buildingName = b?.optString("name").orEmpty()
                         buildingUnits = b?.optInt("totalUnits") ?: 0
-                        screen = "building_saved"
+                        screen = "settings"
                     } else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
