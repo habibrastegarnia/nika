@@ -269,6 +269,7 @@ private fun apiMessage(result: ApiResult?): String {
         "OTP_ATTEMPTS_EXCEEDED" -> "تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است."
         "BUILDING_ALREADY_EXISTS" -> "برای این حساب قبلاً ساختمان ثبت شده است."
         "INVALID_BUILDING_DATA" -> "اطلاعات ساختمان را بررسی کنید."
+        "INVALID_UNITS_DATA" -> "اطلاعات واحدها را بررسی کنید."
         "LOGO_TOO_LARGE" -> "حجم لوگو باید کمتر از ۲۰۰ کیلوبایت باشد."
         "UNAUTHORIZED" -> "نشست شما معتبر نیست؛ دوباره وارد شوید."
         else -> if (result == null) "ارتباط با سرور برقرار نشد." else "درخواست انجام نشد. کد خطا: ${result.status}"
