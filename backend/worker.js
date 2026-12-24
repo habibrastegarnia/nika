@@ -178,7 +178,7 @@ async function getUnits(manager, env) {
   return json({ floorCount: building.residential_floors, units: rows.results || [] });
 }
 async function saveUnits(data, manager, env) {
-  const building = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  const building = await env.DB.prepare("SELECT id,residential_floors,total_units FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const optInt = v => v == null || String(v).trim() === "" ? null : Number(normalizeDigits(v));
   const unitNumber = optInt(data.unitNumber), floorNumber = optInt(data.floorNumber), residents = optInt(data.residentCount);
@@ -187,6 +187,11 @@ async function saveUnits(data, manager, env) {
   if (unitNumber !== null && floorNumber !== null) {
     const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1").bind(building.id, floorNumber, unitNumber).first();
     if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
+  }
+  const seed = await env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN area_m2 = 0 AND resident_count = 0 THEN 1 ELSE 0 END),0) AS empty_count FROM building_units WHERE building_id = ?").bind(building.id).first();
+  const expected = await env.DB.prepare("SELECT COALESCE(SUM(units_count),0) AS count FROM building_floors WHERE building_id = ?").bind(building.id).first();
+  if (Number(seed?.count || 0) > 0 && Number(seed.count) === Number(expected?.count || -1) && Number(seed.count) === Number(building.total_units || 0) && Number(seed.empty_count) === Number(seed.count)) {
+    await env.DB.prepare("DELETE FROM building_units WHERE building_id = ?").bind(building.id).run();
   }
   const id = crypto.randomUUID();
   await env.DB.batch([env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)").bind(id, building.id, floorNumber, unitNumber, residents, area), env.DB.prepare("UPDATE buildings SET total_units = (SELECT COUNT(*) FROM building_units WHERE building_id = ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(building.id, building.id)]);
