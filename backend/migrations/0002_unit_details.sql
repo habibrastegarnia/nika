@@ -1,0 +1,2 @@
+ALTER TABLE building_units ADD COLUMN resident_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE building_units ADD COLUMN area_m2 REAL NOT NULL DEFAULT 0;
