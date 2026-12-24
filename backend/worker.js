@@ -1,0 +1,195 @@
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type,Authorization", "Access-Control-Max-Age": "86400" };
+const enc = new TextEncoder();
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
+const unb64 = (value) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const b64url = (bytes) => b64(bytes).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+const fromB64url = (value) => unb64(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
+const hex = (bytes) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+async function hmac(secret, value) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value)));
+}
+async function passwordHash(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, key, 256));
+  return "pbkdf2$210000$" + b64url(salt) + "$" + b64url(bits);
+}
+async function passwordVerify(password, stored) {
+  const parts = stored.split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromB64url(parts[2]), iterations: Number(parts[1]), hash: "SHA-256" }, key, 256));
+  const a = b64url(bits), b = parts[3];
+  return a.length === b.length && a === b;
+}
+async function createToken(manager, env) {
+  const head = b64url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const body = b64url(enc.encode(JSON.stringify({ sub: manager.id, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 })));
+  const input = head + "." + body;
+  return input + "." + b64url(await hmac(env.JWT_SECRET, input));
+}
+async function getManager(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const parts = token.split(".");
+  if (parts.length !== 3 || !env.JWT_SECRET) return null;
+  const expected = b64url(await hmac(env.JWT_SECRET, parts[0] + "." + parts[1]));
+  if (expected !== parts[2]) return null;
+  let payload;
+  try { payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[1]))); } catch { return null; }
+  if (!payload.sub || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  return await env.DB.prepare("SELECT id, full_name, phone, email, email_verified, created_at FROM managers WHERE id = ?").bind(payload.sub).first();
+}
+async function bodyJson(request) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 1200000) throw new Error("REQUEST_TOO_LARGE");
+  return await request.json();
+}
+function validEmail(value) { return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254; }
+function validPhone(value) { return typeof value === "string" && /^\+?[0-9]{7,15}$/.test(value); }
+async function requestSignupOtp(data, env) {
+  if (!env.JWT_SECRET) return json({ error: "SERVER_NOT_CONFIGURED" }, 503);
+  if (!env.EMAIL || !env.MAIL_FROM) return json({ error: "EMAIL_SENDING_NOT_CONFIGURED" }, 503);
+  const fullName = String(data.fullName || "").trim();
+  const phone = String(data.phone || "").trim();
+  const email = String(data.email || "").trim().toLowerCase();
+  const password = String(data.password || "");
+  if (fullName.length < 3 || fullName.length > 120 || !validPhone(phone) || !validEmail(email) || password.length < 8 || password.length > 128)
+    return json({ error: "INVALID_INPUT", message: "نام، شماره موبایل، ایمیل یا رمز عبور معتبر نیست." }, 400);
+  const existing = await env.DB.prepare("SELECT id FROM managers WHERE phone = ? OR email = ? LIMIT 1").bind(phone, email).first();
+  if (existing) return json({ error: "ACCOUNT_EXISTS" }, 409);
+  const pendingId = crypto.randomUUID();
+  const otpId = crypto.randomUUID();
+  const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  const hashedPassword = await passwordHash(password);
+  const otpHash = hex(await hmac(env.JWT_SECRET, "signup:" + email + ":" + otp));
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM pending_registrations WHERE phone = ? OR email = ?").bind(phone, email),
+    env.DB.prepare("DELETE FROM email_otps WHERE email = ? AND purpose = 'signup'").bind(email),
+    env.DB.prepare("INSERT INTO pending_registrations (id,full_name,phone,email,password_hash,expires_at) VALUES (?,?,?,?,?,datetime('now','+10 minutes'))").bind(pendingId, fullName, phone, email, hashedPassword),
+    env.DB.prepare("INSERT INTO email_otps (id,manager_id,email,code_hash,purpose,expires_at) VALUES (?,NULL,?,?,'signup',datetime('now','+10 minutes'))").bind(otpId, email, otpHash)
+  ]);
+  try {
+    await env.EMAIL.send({ from: env.MAIL_FROM, to: email, subject: "کد تأیید ثبت‌نام نیکا", text: "کد تأیید شما: " + otp + "\nاین کد تا ۱۰ دقیقه معتبر است.", html: "<div dir='rtl' style='font-family:Arial'><h2>تأیید ایمیل نیکا</h2><p>کد تأیید شما:</p><h1 style='letter-spacing:6px'>" + otp + "</h1><p>این کد تا ۱۰ دقیقه معتبر است.</p></div>" });
+  } catch (e) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM pending_registrations WHERE id = ?").bind(pendingId),
+      env.DB.prepare("DELETE FROM email_otps WHERE id = ?").bind(otpId)
+    ]);
+    return json({ error: "EMAIL_DELIVERY_FAILED" }, 502);
+  }
+  return json({ ok: true, message: "کد تأیید ارسال شد." });
+}
+async function verifySignup(data, env) {
+  const email = String(data.email || "").trim().toLowerCase();
+  const code = String(data.code || "").trim();
+  if (!validEmail(email) || !/^[0-9]{6}$/.test(code)) return json({ error: "INVALID_INPUT" }, 400);
+  const otp = await env.DB.prepare("SELECT id,code_hash,attempts FROM email_otps WHERE email = ? AND purpose = 'signup' AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1").bind(email).first();
+  const pending = await env.DB.prepare("SELECT id,full_name,phone,email,password_hash FROM pending_registrations WHERE email = ? AND expires_at > CURRENT_TIMESTAMP").bind(email).first();
+  if (!otp || !pending) return json({ error: "OTP_EXPIRED_OR_MISSING" }, 400);
+  if (otp.attempts >= 5) return json({ error: "OTP_ATTEMPTS_EXCEEDED" }, 429);
+  const supplied = hex(await hmac(env.JWT_SECRET, "signup:" + email + ":" + code));
+  if (supplied !== otp.code_hash) {
+    await env.DB.prepare("UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?").bind(otp.id).run();
+    return json({ error: "INVALID_OTP" }, 400);
+  }
+  const managerId = crypto.randomUUID();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO managers (id,full_name,phone,email,password_hash,email_verified) VALUES (?,?,?,?,?,1)").bind(managerId, pending.full_name, pending.phone, pending.email, pending.password_hash),
+    env.DB.prepare("UPDATE email_otps SET consumed_at = CURRENT_TIMESTAMP WHERE id = ?").bind(otp.id),
+    env.DB.prepare("DELETE FROM pending_registrations WHERE id = ?").bind(pending.id),
+    env.DB.prepare("DELETE FROM email_otps WHERE email = ? AND purpose = 'signup' AND id != ?").bind(email, otp.id)
+  ]);
+  const manager = { id: managerId, full_name: pending.full_name, phone: pending.phone, email: pending.email, email_verified: 1 };
+  return json({ ok: true, token: await createToken(manager, env), manager });
+}
+async function login(data, env) {
+  const phone = String(data.phone || "").trim();
+  const password = String(data.password || "");
+  if (!validPhone(phone) || !password || password.length > 128) return json({ error: "INVALID_CREDENTIALS" }, 401);
+  const manager = await env.DB.prepare("SELECT id,full_name,phone,email,email_verified,password_hash,created_at FROM managers WHERE phone = ? LIMIT 1").bind(phone).first();
+  if (!manager || !(await passwordVerify(password, manager.password_hash))) return json({ error: "INVALID_CREDENTIALS" }, 401);
+  if (!manager.email_verified) return json({ error: "EMAIL_NOT_VERIFIED" }, 403);
+  delete manager.password_hash;
+  return json({ ok: true, token: await createToken(manager, env), manager });
+}
+async function saveBuilding(data, manager, env) {
+  const name = String(data.name || "").trim();
+  const address = String(data.address || "").trim();
+  const floors = Number(data.residentialFloors);
+  const parking = Number(data.parkingFloors ?? 0);
+  const perFloor = data.unitsPerFloor;
+  if (name.length < 2 || name.length > 160 || address.length < 5 || address.length > 1000 ||
+      !Number.isInteger(floors) || floors < 1 || floors > 100 || !Number.isInteger(parking) || parking < 0 || parking > 20 ||
+      !Array.isArray(perFloor) || perFloor.length !== floors || perFloor.some(n => !Number.isInteger(n) || n < 1 || n > 100)) {
+    return json({ error: "INVALID_BUILDING_DATA" }, 400);
+  }
+  const total = perFloor.reduce((a, b) => a + b, 0);
+  if (total > 1000) return json({ error: "TOO_MANY_UNITS" }, 400);
+  let logoBytes = null;
+  let logoMime = null;
+  if (data.logoBase64) {
+    logoMime = String(data.logoMime || "").toLowerCase();
+    if (!["image/png", "image/jpeg", "image/webp"].includes(logoMime)) return json({ error: "INVALID_LOGO_TYPE" }, 400);
+    const raw = String(data.logoBase64).replace(/^data:[^;]+;base64,/, "");
+    if (raw.length > 280000) return json({ error: "LOGO_TOO_LARGE" }, 413);
+    try { logoBytes = unb64(raw); } catch { return json({ error: "INVALID_LOGO" }, 400); }
+    if (logoBytes.byteLength > 200000) return json({ error: "LOGO_TOO_LARGE" }, 413);
+  }
+  const existing = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (existing) return json({ error: "BUILDING_ALREADY_EXISTS" }, 409);
+  const buildingId = crypto.randomUUID();
+  const statements = [env.DB.prepare("INSERT INTO buildings (id,manager_id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data) VALUES (?,?,?,?,?,?,?,?,?)").bind(buildingId, manager.id, name, address, floors, parking, total, logoMime, logoBytes)];
+  for (let i = 0; i < floors; i++) {
+    statements.push(env.DB.prepare("INSERT INTO building_floors (id,building_id,floor_number,units_count) VALUES (?,?,?,?)").bind(crypto.randomUUID(), buildingId, i + 1, perFloor[i]));
+    for (let unit = 1; unit <= perFloor[i]; unit++) {
+      statements.push(env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number) VALUES (?,?,?,?)").bind(crypto.randomUUID(), buildingId, i + 1, unit));
+    }
+  }
+  await env.DB.batch(statements);
+  return json({ ok: true, building: { id: buildingId, name, address, residentialFloors: floors, parkingFloors: parking, unitsPerFloor: perFloor, totalUnits: total, hasLogo: !!logoBytes } }, 201);
+}
+async function getBuilding(manager, env) {
+  const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const floors = await env.DB.prepare("SELECT floor_number,units_count FROM building_floors WHERE building_id = ? ORDER BY floor_number").bind(building.id).all();
+  const result = { id: building.id, name: building.name, address: building.address, residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
+  if (building.logo_data) result.logoBase64 = b64(new Uint8Array(building.logo_data));
+  return json({ building: result });
+}
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    let response;
+    try {
+      if (url.pathname === "/health" && request.method === "GET") {
+        response = json({ ok: true, service: "building-app-api", database: !!env.DB, emailBinding: !!env.EMAIL, emailSenderConfigured: !!env.MAIL_FROM, tokenSecretConfigured: !!env.JWT_SECRET });
+      } else if (url.pathname === "/auth/register/request-otp" && request.method === "POST") {
+        response = await requestSignupOtp(await bodyJson(request), env);
+      } else if (url.pathname === "/auth/register/verify-otp" && request.method === "POST") {
+        response = await verifySignup(await bodyJson(request), env);
+      } else if (url.pathname === "/auth/login" && request.method === "POST") {
+        response = await login(await bodyJson(request), env);
+      } else if (url.pathname === "/auth/me" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? json({ manager }) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/building" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getBuilding(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/building" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else {
+        response = json({ error: "NOT_FOUND" }, 404);
+      }
+    } catch (error) {
+      response = json({ error: "INTERNAL_ERROR" }, 500);
+    }
+    const headers = new Headers(response.headers);
+    for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+    return new Response(response.body, { status: response.status, headers });
+  }
+};
