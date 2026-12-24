@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -108,6 +112,8 @@ private fun NikaApp() {
     var buildingName by remember { mutableStateOf("") }
     var buildingUnits by remember { mutableStateOf(0) }
     var unitRows by remember { mutableStateOf(listOf<UnitInfo>()) }
+    var floorCount by remember { mutableStateOf(8) }
+    var unitFormReset by remember { mutableStateOf(0) }
 
     fun runRequest(path: String, method: String, body: JSONObject? = null, auth: String? = token, done: (ApiResult?, Exception?) -> Unit) {
         loading = true
@@ -197,11 +203,7 @@ private fun NikaApp() {
             onDefineUnits = {
                 runRequest("/units", "GET") { result, error ->
                     if (result?.status == 200) {
-                        val array = result.data.optJSONArray("units") ?: JSONArray()
-                        unitRows = (0 until array.length()).mapNotNull { i ->
-                            val u = array.optJSONObject(i) ?: return@mapNotNull null
-                            UnitInfo(u.optString("id"), u.optInt("floor_number"), u.optInt("unit_number"), u.optInt("resident_count"), u.optDouble("area_m2"))
-                        }
+                        floorCount = result.data.optInt("floorCount", 8).coerceIn(1, 100)
                         screen = "units"
                     } else message = error?.localizedMessage ?: apiMessage(result)
                 }
@@ -227,21 +229,14 @@ private fun NikaApp() {
             onBack = { message = ""; screen = "settings" }
         )
         "units" -> UnitDefinitionScreen(
-            units = unitRows, loading = loading, message = message,
-            onChange = { index, residents, area ->
-                unitRows = unitRows.toMutableList().also { list ->
-                    val old = list[index]
-                    list[index] = old.copy(residents = residents.toIntOrNull() ?: -1, area = area.toDoubleOrNull() ?: 0.0)
-                }
-            },
-            onSave = {
-                val payload = JSONObject().put("units", JSONArray(unitRows.map { u ->
-                    JSONObject().put("id", u.id).put("residentCount", u.residents).put("areaM2", u.area)
-                }))
+            floorCount = floorCount, resetKey = unitFormReset, loading = loading, message = message,
+            onSave = { number, floor, area, residents ->
+                val payload = JSONObject().put("unitNumber", number).put("floorNumber", floor)
+                    .put("areaM2", area).put("residentCount", residents)
                 runRequest("/units", "POST", payload) { result, error ->
                     if (result?.status == 200) {
-                        message = "اطلاعات واحدها ذخیره شد."
-                        screen = "settings"
+                        message = "واحد با موفقیت ثبت شد."
+                        unitFormReset++
                     } else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
@@ -269,7 +264,8 @@ private fun apiMessage(result: ApiResult?): String {
         "OTP_ATTEMPTS_EXCEEDED" -> "تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است."
         "BUILDING_ALREADY_EXISTS" -> "برای این حساب قبلاً ساختمان ثبت شده است."
         "INVALID_BUILDING_DATA" -> "اطلاعات ساختمان را بررسی کنید."
-        "INVALID_UNITS_DATA" -> "اطلاعات واحدها را بررسی کنید."
+        "INVALID_UNITS_DATA" -> "اطلاعات واحد را بررسی کنید."
+        "UNIT_ALREADY_EXISTS" -> "این شماره واحد قبلاً در این طبقه ثبت شده است."
         "LOGO_TOO_LARGE" -> "حجم لوگو باید کمتر از ۲۰۰ کیلوبایت باشد."
         "UNAUTHORIZED" -> "نشست شما معتبر نیست؛ دوباره وارد شوید."
         else -> if (result == null) "ارتباط با سرور برقرار نشد." else "درخواست انجام نشد. کد خطا: ${result.status}"
@@ -421,39 +417,70 @@ private fun BuildingScreen(loading: Boolean, message: String, onSave: (JSONObjec
 
 @Composable
 private fun UnitDefinitionScreen(
-    units: List<UnitInfo>,
+    floorCount: Int,
+    resetKey: Int,
     loading: Boolean,
     message: String,
-    onChange: (Int, String, String) -> Unit,
-    onSave: () -> Unit,
+    onSave: (Int, Int, Double, Int) -> Unit,
     onBack: () -> Unit
 ) {
+    var unitNumber by remember(resetKey) { mutableStateOf("") }
+    var selectedFloor by remember(resetKey) { mutableStateOf(1) }
+    var area by remember(resetKey) { mutableStateOf("") }
+    var residents by remember(resetKey) { mutableStateOf("") }
+    var floorMenu by remember { mutableStateOf(false) }
+
     FormPage("تعریف واحدها", loading, message) {
-        Text("برای هر واحد، تعداد ساکنان و متراژ را وارد کنید.")
-        units.forEachIndexed { index, unit ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("واحد " + unit.number + " ـ طبقه " + unit.floor, style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(
-                        value = if (unit.residents < 0) "" else unit.residents.toString(),
-                        onValueChange = { value -> onChange(index, value.filter(Char::isDigit), unit.area.toString()) },
-                        label = { Text("تعداد افراد ساکن") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = if (unit.area <= 0.0) "" else unit.area.toString(),
-                        onValueChange = { value -> onChange(index, if (unit.residents < 0) "" else unit.residents.toString(), value.filter { ch -> ch.isDigit() || ch == '.' }) },
-                        label = { Text("متراژ واحد (متر مربع)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth()
+        OutlinedTextField(
+            value = unitNumber,
+            onValueChange = { unitNumber = it.filter(Char::isDigit).take(5) },
+            label = { Text("شماره واحد") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = "طبقه $selectedFloor",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("طبقه") },
+                modifier = Modifier.fillMaxWidth().clickable { floorMenu = true }
+            )
+            DropdownMenu(expanded = floorMenu, onDismissRequest = { floorMenu = false }) {
+                (1..floorCount).forEach { floor ->
+                    DropdownMenuItem(
+                        text = { Text("طبقه $floor") },
+                        onClick = { selectedFloor = floor; floorMenu = false }
                     )
                 }
             }
         }
-        Button(onClick = onSave, enabled = !loading && units.isNotEmpty() && units.all { it.residents >= 0 && it.area > 0.0 }, modifier = Modifier.fillMaxWidth()) {
-            Text("ذخیره اطلاعات واحدها")
-        }
+        OutlinedTextField(
+            value = area,
+            onValueChange = { area = it.filter { ch -> ch.isDigit() || ch == '.' } },
+            label = { Text("متراژ (متر مربع)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = residents,
+            onValueChange = { residents = it.filter(Char::isDigit).take(3) },
+            label = { Text("تعداد ساکنان") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = {
+                val number = unitNumber.toIntOrNull() ?: return@Button
+                val areaValue = area.toDoubleOrNull() ?: return@Button
+                val residentValue = residents.toIntOrNull() ?: return@Button
+                onSave(number, selectedFloor, areaValue, residentValue)
+            },
+            enabled = !loading && (unitNumber.toIntOrNull() ?: 0) > 0 &&
+                (area.toDoubleOrNull() ?: 0.0) > 0.0 &&
+                (residents.toIntOrNull() ?: -1) in 0..100,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("ثبت واحد") }
         TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت به تنظیمات اولیه") }
     }
 }
