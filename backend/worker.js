@@ -175,28 +175,37 @@ async function getUnits(manager, env) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const rows = await env.DB.prepare("SELECT id,floor_number,unit_number,resident_count,area_m2 FROM building_units WHERE building_id = ? ORDER BY floor_number,unit_number").bind(building.id).all();
-  return json({ units: rows.results || [] });
+  return json({ floorCount: building.residential_floors, units: rows.results || [] });
 }
 async function saveUnits(data, manager, env) {
-  const building = await env.DB.prepare("SELECT id,total_units FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  const building = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
-  if (!Array.isArray(data.units) || data.units.length !== building.total_units) return json({ error: "INVALID_UNITS_DATA" }, 400);
-  const existing = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ?").bind(building.id).all();
-  const validIds = new Set((existing.results || []).map(x => x.id));
-  const seen = new Set();
-  const statements = [];
-  for (const unit of data.units) {
-    const id = String(unit.id || "");
-    const residents = Number(unit.residentCount);
-    const area = Number(unit.areaM2);
-    if (!validIds.has(id) || seen.has(id) || !Number.isInteger(residents) || residents < 0 || residents > 100 ||
-        !Number.isFinite(area) || area <= 0 || area > 10000) return json({ error: "INVALID_UNITS_DATA" }, 400);
-    seen.add(id);
-    statements.push(env.DB.prepare("UPDATE building_units SET resident_count = ?, area_m2 = ? WHERE id = ? AND building_id = ?").bind(residents, area, id, building.id));
+  const unitNumber = Number(data.unitNumber);
+  const floorNumber = Number(data.floorNumber);
+  const residents = Number(data.residentCount);
+  const area = Number(data.areaM2);
+  if (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 10000 ||
+      !Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > building.residential_floors ||
+      !Number.isInteger(residents) || residents < 0 || residents > 100 ||
+      !Number.isFinite(area) || area <= 0 || area > 10000) {
+    return json({ error: "INVALID_UNITS_DATA" }, 400);
   }
-  if (seen.size !== validIds.size) return json({ error: "INVALID_UNITS_DATA" }, 400);
-  await env.DB.batch(statements);
-  return json({ ok: true, savedUnits: statements.length });
+  const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1")
+    .bind(building.id, floorNumber, unitNumber).first();
+  if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
+  const entered = await env.DB.prepare("SELECT COUNT(*) AS count FROM building_units WHERE building_id = ? AND (resident_count > 0 OR area_m2 > 0)")
+    .bind(building.id).first();
+  if (Number(entered?.count || 0) === 0) {
+    await env.DB.prepare("DELETE FROM building_units WHERE building_id = ? AND resident_count = 0 AND area_m2 = 0").bind(building.id).run();
+  }
+  const id = crypto.randomUUID();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)")
+      .bind(id, building.id, floorNumber, unitNumber, residents, area),
+    env.DB.prepare("UPDATE buildings SET total_units = (SELECT COUNT(*) FROM building_units WHERE building_id = ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+      .bind(building.id, building.id)
+  ]);
+  return json({ ok: true, id, unitNumber, floorNumber });
 }
 async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
