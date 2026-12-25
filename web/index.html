@@ -33,7 +33,30 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
 .records{margin-top:20px}.records h2{font-size:16px;color:#243b60;margin:0 0 12px}.table-wrap{overflow-x:auto;border:1px solid #e5ebf4;border-radius:14px;background:#fff}.records table{width:100%;border-collapse:collapse;min-width:980px;font-size:12px}.records th,.records td{padding:11px 9px;border-bottom:1px solid #edf1f6;text-align:right;white-space:nowrap}.records th{background:#f5f8fc;color:#526681}.records tr:last-child td{border-bottom:0}.row-actions{display:flex;gap:6px}.row-actions button{border:1px solid #dce5f1;background:#f7f9fc;color:#315b94;border-radius:8px;padding:7px 9px;font-size:11px}.row-actions .danger{color:#a33d3d;border-color:#f0dada;background:#fff8f8}.empty-rows{padding:16px;text-align:center;color:#8a97aa;font-size:12px}.spinner{display:inline-block;width:17px;height:17px;border:2px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:7px}@keyframes spin{to{transform:rotate(360deg)}}
 .hidden{display:none!important}.foot{padding:0 22px 24px;text-align:center;color:#a1acbc;font-size:10px}
 @media(min-width:600px){.preview{margin:26px auto;min-height:calc(100dvh - 52px);border-radius:28px}.status{border-radius:28px 28px 0 0}body{padding:1px}}
-.relation-list{display:grid;gap:12px;margin:12px 0 16px}.relation-card{border:1px solid #e1e8f2;border-radius:14px;padding:13px;background:#fbfcff}.relation-card .field{margin-bottom:10px}.relation-card .field:last-child{margin-bottom:0}.relation-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#35527c;font-size:13px;font-weight:700}.relation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.date-overlay{position:fixed;inset:0;background:#15243b88;z-index:1000;display:grid;place-items:center;padding:18px}.date-dialog{width:min(390px,100%);background:#fff;border-radius:22px;padding:18px;box-shadow:0 20px 60px #10213b44}.date-dialog h3{margin:0;font-size:16px}.date-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.date-close{border:0;background:#f1f4f9;border-radius:10px;width:36px;height:36px;font-size:22px;color:#526681}.date-nav{display:grid;grid-template-columns:38px minmax(0,1fr) 78px 38px;gap:7px;align-items:center;margin-bottom:14px}.date-nav button{height:40px;border:1px solid #dce5f1;background:#f5f8fd;border-radius:11px;color:#315b94;font-size:22px}.date-nav select,.date-nav input{min-width:0;width:100%;height:40px;border:1px solid #dce5f1;border-radius:11px;background:#fbfcff;color:#253b5d;font-weight:700;padding:0 9px}.date-nav input{text-align:center}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.date-weekdays{margin-bottom:6px;text-align:center;color:#8a97aa;font-size:12px}.date-weekdays span{padding:7px 0}.date-days button,.date-empty{min-height:42px}.date-days button{border:1px solid #e6ecf4;background:#f8faff;border-radius:11px;padding:8px 0;color:#253b5d}.date-days button:active{transform:scale(.96)}.date-days button.selected{background:#285a9e;color:white;border-color:#285a9e}.date-actions{display:flex;gap:9px;margin-top:15px}.date-actions button{flex:1;border:1px solid #dce5f1;background:#f6f8fc;border-radius:11px;padding:11px;color:#315b94;font-weight:700}.field input[readonly]{background:#f8faff;cursor:pointer}</style>
+.relation-list{display:grid;gap:12px;margin:12px 0 16px}.relation-card{border:1px solid #e1e8f2;border-radius:14px;padding:13px;background:#fbfcff}.relation-card .field{margin-bottom:10px}.relation-card .field:last-child{margin-bottom:0}.relation-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#35527c;font-size:13px;font-weight:700}.relation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.date-overlay{position:fixed;inset:0;background:#15243b88;z-index:1000;display:grid;place-items:center;padding:18px}.date-dialog{width:min(390px,100%);background:#fff;border-radius:22px;padding:18px;box-shadow:0 20px 60px #10213b44}.date-dialog h3{margin:0;font-size:16px}.date-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.date-close{border:0;background:#f1f4f9;border-radius:10px;width:36px;height:36px;font-size:22px;color:#526681}.date-nav{display:grid;grid-template-columns:38px minmax(0,1fr) 78px 38px;gap:7px;align-items:center;margin-bottom:14px}.date-nav button{height:40px;border:1px solid #dce5f1;background:#f5f8fd;border-radius:11px;color:#315b94;font-size:22px}.date-nav select,.date-nav input{min-width:0;width:100%;height:40px;border:1px solid #dce5f1;border-radius:11px;background:#fbfcff;color:#253b5d;font-weight:700;padding:0 9px}.date-nav input{text-align:center}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.date-weekdays{margin-bottom:6px;text-align:center;color:#8a97aa;font-size:12px}.date-weekdays span{padding:7px 0}.date-days button,.date-empty{min-height:42px}.date-days button{border:1px solid #e6ecf4;background:#f8faff;border-radius:11px;padding:8px 0;color:#253b5d}.date-days button:active{transform:scale(.96)}.date-days button.selected{background:#285a9e;color:white;border-color:#285a9e}.date-actions{display:flex;gap:9px;margin-top:15px}.date-actions button{flex:1;border:1px solid #dce5f1;background:#f6f8fc;border-radius:11px;padding:11px;color:#315b94;font-weight:700}.field input[readonly]{background:#f8faff;cursor:pointer}
+/* Unit roster: one unit column with separate owner/resident subrows */
+.unit-roster{display:grid;gap:12px;padding:4px}
+.unit-record{display:grid;grid-template-columns:82px minmax(0,1fr);border:1px solid #e2e9f2;border-radius:15px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #29466b08}
+.unit-number{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:linear-gradient(180deg,#f1f5fb,#e9eff8);border-left:1px solid #dfe7f1;color:#657792;padding:10px 5px}
+.unit-number span{font-size:10px;font-weight:700}
+.unit-number strong{font-size:23px;line-height:1.2;color:#244a7d;font-variant-numeric:tabular-nums}
+.unit-people{min-width:0;display:grid}
+.unit-person{display:flex;align-items:center;gap:9px;padding:11px 12px;min-width:0}
+.unit-person+.unit-person{border-top:1px solid #e6ebf2}
+.unit-person.owner{background:#f1f6ff}
+.unit-person.resident{background:#f0f8f3}
+.role-tag{flex:none;min-width:42px;text-align:center;padding:5px 7px;border-radius:8px;font-size:10px;font-weight:800}
+.owner .role-tag{background:#dce9ff;color:#315f9d}
+.resident .role-tag{background:#dcefe2;color:#34764e}
+.person-main{min-width:0;flex:1;display:grid;gap:5px}
+.person-name{font-size:12px;color:#263b5b}
+.person-meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:#718099;font-size:10px;line-height:1.7}
+.person-actions{display:flex;flex:none;gap:5px}
+.person-actions button{border:1px solid #d6e2f2;background:#fff;color:#315b94;border-radius:8px;padding:6px 8px;font-size:10px;white-space:nowrap}
+.person-actions .danger{color:#a34b4b;border-color:#f0dada;background:#fffafa}
+@media(max-width:390px){.unit-record{grid-template-columns:66px minmax(0,1fr)}.unit-person{gap:6px;padding:9px 7px;flex-wrap:wrap}.person-actions{margin-right:48px}.person-meta{gap:2px 8px}}
+@media(prefers-color-scheme:dark){.unit-record{background:#172338;border-color:#30415b}.unit-number{background:linear-gradient(180deg,#263750,#202f46);border-left-color:#3a4b64}.unit-number strong{color:#d8e6ff}.unit-person.owner{background:#1b2b45}.unit-person.resident{background:#1d342c}.unit-person+.unit-person{border-top-color:#35445a}.person-name{color:#e2eaf5}.person-meta{color:#a5b3c8}.owner .role-tag{background:#2b466e;color:#c5dcff}.resident .role-tag{background:#28513d;color:#c8f0d6}.person-actions button{background:#24354e;border-color:#425775;color:#c9dcf7}.person-actions .danger{background:#3a282d;border-color:#69434a;color:#ffc6c6}}
+</style>
 </head>
 <body>
 <div class="preview">
@@ -75,7 +98,7 @@ function field(label,name,type='text',placeholder=''){return '<label class="fiel
 function unitTable(){const rows=state.units||[];if(!rows.length)return '<div class="empty-rows">هنوز واحدی ثبت نشده است.</div>';return '<table><thead><tr><th>طبقه</th><th>شماره واحد</th><th>متراژ</th><th>ساکنان</th><th>عملیات</th></tr></thead><tbody>'+rows.map(u=>'<tr><td>'+(u.floor_number??'—')+'</td><td>'+(u.unit_number??'—')+'</td><td>'+(u.area_m2??'—')+'</td><td>'+(u.resident_count??'—')+'</td><td><div class="row-actions"><button data-edit-unit="'+esc(u.id)+'">ویرایش</button><button class="danger" data-delete-unit="'+esc(u.id)+'">حذف</button></div></td></tr>').join('')+'</tbody></table>'}
 function userTable(){
  const users=state.users||[],units=state.units||[];
- if(!users.length)return '<div class="empty-rows">هنوز کاربری ثبت نشده است.</div>';
+ if(!units.length)return '<div class="empty-rows">هنوز واحدی ثبت نشده است.</div>';
  const grouped=new Map();
  function bucket(unitNumber){const key=String(unitNumber??'');if(!grouped.has(key))grouped.set(key,{owners:[],residents:[]});return grouped.get(key)}
  users.forEach(u=>(u.relations||[]).forEach(r=>{
@@ -87,13 +110,18 @@ function userTable(){
   if(type==='resident'||type==='both')b.residents.push({u,r});
  }));
  const ordered=[...units].sort((a,b)=>Number(a.unit_number)-Number(b.unit_number));
- const unitRows=ordered.map(unit=>({unitNumber:unit.unit_number,...(grouped.get(String(unit.unit_number))||{owners:[],residents:[]})}));
- function names(items){return items.length?items.map(x=>esc(x.u.full_name||'—')).join('<br>'):'—'}
- function values(items,key){return items.length?items.map(x=>esc(x.u[key]||'—')).join('<br>'):'—'}
- function dates(items){return items.length?items.map(({r})=>{const a=r.startDate||r.start_date||'',b=r.endDate||r.end_date||'';return esc(a||b?(a||'—')+' تا '+(b||'—'):'—')}).join('<br>'):'—'}
- function actions(items,role){return items.length?items.map(({u})=>'<div class="row-actions"><button data-edit-user="'+esc(u.id)+'">'+(role==='owner'?'ویرایش مالک':'ویرایش ساکن')+'</button><button class="danger" data-delete-user="'+esc(u.id)+'">حذف</button></div>').join('<br>'):'—'}
- if(!unitRows.length)return '<div class="empty-rows">هنوز واحدی ثبت نشده است.</div>';
- return '<table><thead><tr><th>شماره واحد</th><th>نام مالک</th><th>نام ساکن</th><th>تلفن مالک</th><th>تلفن ساکن</th><th>کد ملی مالک</th><th>کد ملی ساکن</th><th>تاریخ‌های مالکیت</th><th>تاریخ‌های سکونت</th><th>ویرایش مالک</th><th>ویرایش ساکن</th></tr></thead><tbody>'+unitRows.map(row=>'<tr><td>'+esc(row.unitNumber??'—')+'</td><td>'+names(row.owners)+'</td><td>'+names(row.residents)+'</td><td>'+values(row.owners,'phone')+'</td><td>'+values(row.residents,'phone')+'</td><td>'+values(row.owners,'national_id')+'</td><td>'+values(row.residents,'national_id')+'</td><td>'+dates(row.owners)+'</td><td>'+dates(row.residents)+'</td><td>'+actions(row.owners,'owner')+'</td><td>'+actions(row.residents,'resident')+'</td></tr>').join('')+'</tbody></table>';
+ function personRows(items,role){
+  if(!items.length)return '<div class="unit-person '+role+'"><span class="role-tag">'+(role==='owner'?'مالک':'ساکن')+'</span><div class="person-main"><strong class="person-name">—</strong><span class="person-meta">اطلاعاتی ثبت نشده است</span></div></div>';
+  return items.map(({u,r})=>{
+   const start=r.startDate||r.start_date||'',finish=r.endDate||r.end_date||'';
+   const dates=start||finish?((role==='owner'?'شروع مالکیت: ':'شروع سکونت: ')+(start||'—')+(finish?'　·　پایان: '+finish:'')):'تاریخ ثبت نشده';
+   return '<div class="unit-person '+role+'"><span class="role-tag">'+(role==='owner'?'مالک':'ساکن')+'</span><div class="person-main"><strong class="person-name">'+esc(u.full_name||'نام ثبت نشده')+'</strong><div class="person-meta"><span>☎ '+esc(u.phone||'—')+'</span><span>کد ملی: '+esc(u.national_id||'—')+'</span><span>'+esc(dates)+'</span></div></div><div class="person-actions"><button data-edit-user="'+esc(u.id)+'">✎ ویرایش</button><button class="danger" data-delete-user="'+esc(u.id)+'">حذف</button></div></div>';
+  }).join('');
+ }
+ return '<div class="unit-roster">'+ordered.map(unit=>{
+  const data=grouped.get(String(unit.unit_number))||{owners:[],residents:[]};
+  return '<section class="unit-record"><div class="unit-number"><span>واحد</span><strong>'+esc(unit.unit_number??'—')+'</strong></div><div class="unit-people">'+personRows(data.owners,'owner')+personRows(data.residents,'resident')+'</div></section>';
+ }).join('')+'</div>';
 }
 const jalaliMonths=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 function dateField(label,name,value=''){return '<label class="field"><span>'+label+'</span><input name="'+name+'" class="jalali-date" readonly value="'+esc(value||'')+'" placeholder="انتخاب تاریخ شمسی (اختیاری)"></label>'}
