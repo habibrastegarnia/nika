@@ -201,15 +201,15 @@ function userTable(){
   for(let i=0;i<pairCount;i++){
    const owner=data.owners[i]||null,resident=data.residents[i]||null;
    const unitCell=i===0?'<td class="compact-unit" rowspan="'+(pairCount*2)+'"><button type="button" data-unit-detail="'+esc(unit.id)+'">'+esc(unit.unit_number??'—')+'</button></td>':'';
-   body+='<tr class="compact-person-row">'+unitCell+personRow(owner,'owner',unit.id).replace(/^<tr[^>]*>|<\/tr>$/g,'')+'</tr>';
-   body+='<tr class="compact-person-row">'+personRow(resident,'resident',unit.id).replace(/^<tr[^>]*>|<\/tr>$/g,'')+'</tr>';
+   body+='<tr class="compact-person-row owner">'+unitCell+personRow(owner,'owner',unit.id).replace(/^<tr[^>]*>|<\/tr>$/g,'')+'</tr>';
+   body+='<tr class="compact-person-row resident">'+personRow(resident,'resident',unit.id).replace(/^<tr[^>]*>|<\/tr>$/g,'')+'</tr>';
   }
  });
  return '<div class="compact-roster-scroll"><table class="compact-roster"><thead><tr><th>واحد</th><th>مالکیت / سکونت</th><th>نام و نام خانوادگی</th><th aria-label="ویرایش"></th></tr></thead><tbody>'+body+'</tbody></table></div>';
 }
 function showUserDetailCard(title,people){
  const old=document.getElementById('user-detail-overlay');if(old)old.remove();
- const fields=[['شماره تماس','phone'],['تاریخ شروع','start'],['تاریخ پایان','end'],['کد ملی','national_id'],['تاریخ تولد','birth_date'],['تلفن اضطراری','emergency_phone']];
+ const fields=[['جنسیت','gender'],['شماره تماس','phone'],['تاریخ شروع','start'],['تاریخ پایان','end'],['کد ملی','national_id'],['تاریخ تولد','birth_date'],['تلفن اضطراری','emergency_phone']];
  const personCard=(p,role)=>'<section class="detail-person '+role+'"><div class="detail-person-head"><strong>'+ (role==='owner'?'مالک':'ساکن') +'</strong><b>'+esc(p.full_name||'—')+'</b></div><div class="detail-grid">'+fields.map(([label,key])=>'<div class="detail-field"><span>'+label+'</span><strong dir="'+(['phone','national_id','emergency_phone','start','end','birth_date'].includes(key)?'ltr':'rtl')+'">'+esc(p[key]||'—')+'</strong></div>').join('')+'</div></section>';
  const overlay=document.createElement('div');overlay.id='user-detail-overlay';overlay.className='user-detail-overlay';
  overlay.innerHTML='<div class="user-detail-dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="user-detail-heading"><h3>'+esc(title)+'</h3><button type="button" class="user-detail-close" aria-label="بستن">×</button></div>'+people.map(p=>personCard(p,p.role)).join('')+'</div>';
@@ -334,7 +334,7 @@ function render(){
   (state.users||[]).forEach(u=>(u.relations||[]).forEach(r=>{
    const id=r.unitId||r.unit_id||r.unit?.id;if(String(id)!==String(unit.id))return;
    const type=String(r.relationType||r.relation_type||'').toLowerCase();
-   const base={full_name:u.full_name,phone:u.phone,national_id:u.national_id,birth_date:u.birth_date,emergency_phone:u.emergency_phone};
+   const base={full_name:u.full_name,gender:u.gender,phone:u.phone,national_id:u.national_id,birth_date:u.birth_date,emergency_phone:u.emergency_phone};
    if(type==='owner'||type==='both')people.push({...base,role:'owner',start:r.startDate||r.start_date,end:r.endDate||r.end_date});
    if(type==='resident'||type==='both')people.push({...base,role:'resident',start:r.startDate||r.start_date,end:r.endDate||r.end_date});
   }));
@@ -344,7 +344,7 @@ function render(){
   const u=state.users.find(x=>String(x.id)===String(cell.dataset.personDetail));if(!u)return;
   const unitId=cell.dataset.detailUnit,role=cell.dataset.detailRole;
   const rel=(u.relations||[]).find(r=>String(r.unitId||r.unit_id||r.unit?.id)===String(unitId)&&String(r.relationType||r.relation_type||'').toLowerCase()===role);
-  const p={full_name:u.full_name,phone:u.phone,national_id:u.national_id,birth_date:u.birth_date,emergency_phone:u.emergency_phone,start:rel?.startDate||rel?.start_date,end:rel?.endDate||rel?.end_date,role};
+  const p={full_name:u.full_name,gender:u.gender,phone:u.phone,national_id:u.national_id,birth_date:u.birth_date,emergency_phone:u.emergency_phone,start:rel?.startDate||rel?.start_date,end:rel?.endDate||rel?.end_date,role};
   showUserDetailCard('اطلاعات '+(role==='owner'?'مالک':'ساکن'),[p]);
  });
  $('#back-user-form').onclick=()=>setScreen('users');
