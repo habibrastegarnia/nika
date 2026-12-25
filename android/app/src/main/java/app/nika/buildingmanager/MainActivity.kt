@@ -589,12 +589,12 @@ private fun UserDefinitionScreen(units: List<UnitInfo>, loading: Boolean, messag
                     var roleMenu by remember { mutableStateOf(false) }
                     Box(Modifier.fillMaxWidth()) {
                         OutlinedTextField(
-                            value = units.firstOrNull { it.id == relation.unitId }?.let { "واحد \${it.number} · طبقه \${it.floor}" } ?: "انتخاب واحد",
+                            value = units.firstOrNull { it.id == relation.unitId }?.let { "واحد " + it.number + " · طبقه " + it.floor + "" } ?: "انتخاب واحد",
                             onValueChange = {}, readOnly = true, label = { Text("واحد") },
                             modifier = Modifier.fillMaxWidth().clickable { unitMenu = true }
                         )
                         DropdownMenu(expanded = unitMenu, onDismissRequest = { unitMenu = false }) {
-                            units.forEach { unit -> DropdownMenuItem(text = { Text("واحد \${unit.number} · طبقه \${unit.floor}") }, onClick = { relations[index] = relation.copy(unitId = unit.id); unitMenu = false }) }
+                            units.forEach { unit -> DropdownMenuItem(text = { Text("واحد " + unit.number + " · طبقه " + unit.floor + "") }, onClick = { relations[index] = relation.copy(unitId = unit.id); unitMenu = false }) }
                         }
                     }
                     Box(Modifier.fillMaxWidth()) {
