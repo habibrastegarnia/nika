@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -69,6 +70,7 @@ private val jsonType = "application/json; charset=utf-8".toMediaType()
 
 private data class ApiResult(val status: Int, val data: JSONObject)
 private data class UnitInfo(val id: String, val floor: Int, val number: Int, val residents: Int, val area: Double)
+private data class RelationDraft(val unitId: String = "", val relationType: String = "owner", val startDate: String = "", val endDate: String = "")
 
 private fun apiCall(path: String, method: String, body: JSONObject? = null, token: String? = null): ApiResult {
     val builder = Request.Builder().url(API_BASE + path)
@@ -204,11 +206,21 @@ private fun NikaApp() {
                 runRequest("/units", "GET") { result, error ->
                     if (result?.status == 200) {
                         floorCount = result.data.optInt("floorCount", 8).coerceIn(1, 100)
+                        val arr = result.data.optJSONArray("units") ?: JSONArray()
+                        unitRows = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { UnitInfo(it.optString("id"), it.optInt("floor_number"), it.optInt("unit_number"), it.optInt("resident_count"), it.optDouble("area_m2")) } }
                         screen = "units"
                     } else message = error?.localizedMessage ?: apiMessage(result)
                 }
             },
-            onDefineUsers = { screen = "users" },
+            onDefineUsers = {
+                runRequest("/units", "GET") { result, error ->
+                    if (result?.status == 200) {
+                        val arr = result.data.optJSONArray("units") ?: JSONArray()
+                        unitRows = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { UnitInfo(it.optString("id"), it.optInt("floor_number"), it.optInt("unit_number"), it.optInt("resident_count"), it.optDouble("area_m2")) } }
+                        screen = "users"
+                    } else message = error?.localizedMessage ?: apiMessage(result)
+                }
+            },
             onLogout = {
                 prefs.edit().remove(TOKEN_KEY).apply()
                 token = null
@@ -247,7 +259,7 @@ private fun NikaApp() {
             onBack = { message = ""; screen = "settings" }
         )
         "users" -> UserDefinitionScreen(
-            loading = loading, message = message,
+            units = unitRows, loading = loading, message = message,
             onSave = { payload ->
                 runRequest("/users", "POST", payload) { result, error ->
                     if (result?.status == 200 || result?.status == 201) message = "کاربر با موفقیت ثبت شد."
@@ -504,7 +516,49 @@ private fun UnitDefinitionScreen(
 }
 
 @Composable
-private fun UserDefinitionScreen(loading: Boolean, message: String, onSave: (JSONObject) -> Unit, onBack: () -> Unit) {
+private fun JalaliDateField(label: String, value: String, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var year by remember(value) { mutableStateOf(value.substringBefore("/").toIntOrNull() ?: 1405) }
+    var month by remember(value) { mutableStateOf(value.split("/").getOrNull(1)?.toIntOrNull() ?: 1) }
+    var day by remember(value) { mutableStateOf(value.split("/").getOrNull(2)?.toIntOrNull() ?: 1) }
+    val months = listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+    val days = if (month <= 6) 31 else if (month <= 11) 30 else if (year % 33 in listOf(1,5,9,13,17,22,26,30)) 30 else 29
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedTextField(value = value, onValueChange = {}, readOnly = true, label = { Text(label) }, placeholder = { Text("انتخاب تاریخ شمسی (اختیاری)") }, modifier = Modifier.fillMaxWidth().clickable { open = true })
+        if (open) AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("انتخاب تاریخ شمسی") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { year-- }) { Text("−") }
+                        Text(year.toString())
+                        TextButton(onClick = { year++ }) { Text("+") }
+                    }
+                    var monthMenu by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(onClick = { monthMenu = true }) { Text(months[month - 1]) }
+                        DropdownMenu(expanded = monthMenu, onDismissRequest = { monthMenu = false }) {
+                            months.forEachIndexed { index, name -> DropdownMenuItem(text = { Text(name) }, onClick = { month = index + 1; day = day.coerceAtMost(if (month <= 6) 31 else if (month <= 11) 30 else 29); monthMenu = false }) }
+                        }
+                    }
+                    repeat((days + 6) / 7) { row ->
+                        Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                            (row * 7 + 1..minOf(row * 7 + 7, days)).forEach { number ->
+                                TextButton(onClick = { day = number }) { Text(if (day == number) "[$number]" else number.toString()) }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { onChange("%04d/%02d/%02d".format(year, month, day.coerceAtMost(days))); open = false }) { Text("انتخاب") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("انصراف") } }
+        )
+    }
+}
+
+@Composable
+private fun UserDefinitionScreen(units: List<UnitInfo>, loading: Boolean, message: String, onSave: (JSONObject) -> Unit, onBack: () -> Unit) {
     var gender by remember { mutableStateOf("") }
     var genderMenu by remember { mutableStateOf(false) }
     var fullName by remember { mutableStateOf("") }
@@ -512,6 +566,7 @@ private fun UserDefinitionScreen(loading: Boolean, message: String, onSave: (JSO
     var nationalId by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var emergencyPhone by remember { mutableStateOf("") }
+    val relations = remember { mutableStateListOf<RelationDraft>() }
     FormPage("تعریف کاربران", loading, message) {
         Box(Modifier.fillMaxWidth()) {
             OutlinedTextField(gender, {}, label = { Text("جنسیت (اختیاری)") }, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { genderMenu = true })
@@ -521,11 +576,53 @@ private fun UserDefinitionScreen(loading: Boolean, message: String, onSave: (JSO
             }
         }
         OutlinedTextField(fullName, { fullName = it }, label = { Text("نام و نام خانوادگی (اختیاری)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(birthDate, { birthDate = it }, label = { Text("تاریخ تولد شمسی (اختیاری)") }, modifier = Modifier.fillMaxWidth())
+        JalaliDateField("تاریخ تولد شمسی (اختیاری)", birthDate) { birthDate = it }
         OutlinedTextField(nationalId, { nationalId = it.filter(Char::isDigit).take(20) }, label = { Text("کد ملی (اختیاری)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(16) }, label = { Text("شماره تلفن همراه (اختیاری)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(emergencyPhone, { emergencyPhone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(16) }, label = { Text("شماره تماس اضطراری (اختیاری)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onSave(JSONObject().put("gender", gender.ifBlank { JSONObject.NULL }).put("fullName", fullName.ifBlank { JSONObject.NULL }).put("birthDate", birthDate.ifBlank { JSONObject.NULL }).put("nationalId", nationalId.ifBlank { JSONObject.NULL }).put("phone", phone.ifBlank { JSONObject.NULL }).put("emergencyPhone", emergencyPhone.ifBlank { JSONObject.NULL })) }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("ثبت کاربر") }
+        Text("ارتباط با واحدها", style = MaterialTheme.typography.titleMedium)
+        Text("برای مالکیت و سکونت هر واحد، یک ارتباط جداگانه اضافه کنید. همه تاریخ‌ها اختیاری هستند.")
+        relations.forEachIndexed { index, relation ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var unitMenu by remember { mutableStateOf(false) }
+                    var roleMenu by remember { mutableStateOf(false) }
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = units.firstOrNull { it.id == relation.unitId }?.let { "واحد \${it.number} · طبقه \${it.floor}" } ?: "انتخاب واحد",
+                            onValueChange = {}, readOnly = true, label = { Text("واحد") },
+                            modifier = Modifier.fillMaxWidth().clickable { unitMenu = true }
+                        )
+                        DropdownMenu(expanded = unitMenu, onDismissRequest = { unitMenu = false }) {
+                            units.forEach { unit -> DropdownMenuItem(text = { Text("واحد \${unit.number} · طبقه \${unit.floor}") }, onClick = { relations[index] = relation.copy(unitId = unit.id); unitMenu = false }) }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedTextField(value = if (relation.relationType == "owner") "مالک" else "ساکن", onValueChange = {}, readOnly = true, label = { Text("نوع ارتباط") }, modifier = Modifier.fillMaxWidth().clickable { roleMenu = true })
+                        DropdownMenu(expanded = roleMenu, onDismissRequest = { roleMenu = false }) {
+                            DropdownMenuItem(text = { Text("مالک") }, onClick = { relations[index] = relation.copy(relationType = "owner"); roleMenu = false })
+                            DropdownMenuItem(text = { Text("ساکن") }, onClick = { relations[index] = relation.copy(relationType = "resident"); roleMenu = false })
+                        }
+                    }
+                    JalaliDateField(if (relation.relationType == "owner") "تاریخ شروع مالکیت" else "تاریخ شروع قرارداد سکونت", relation.startDate) { relations[index] = relation.copy(startDate = it) }
+                    JalaliDateField(if (relation.relationType == "owner") "تاریخ پایان مالکیت" else "تاریخ پایان قرارداد سکونت", relation.endDate) { relations[index] = relation.copy(endDate = it) }
+                    TextButton(onClick = { relations.removeAt(index) }, enabled = !loading) { Text("حذف این ارتباط") }
+                }
+            }
+        }
+        Button(onClick = { relations.add(RelationDraft()) }, enabled = !loading && units.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("افزودن ارتباط با واحد") }
+        if (units.isEmpty()) Text("هنوز واحدی ثبت نشده است؛ می‌توانید کاربر را بدون ارتباط با واحد ثبت کنید.")
+        Button(onClick = {
+            val relationJson = JSONArray()
+            relations.filter { it.unitId.isNotBlank() }.forEach { relation ->
+                relationJson.put(JSONObject().put("unitId", relation.unitId).put("relationType", relation.relationType)
+                    .put("startDate", relation.startDate.ifBlank { JSONObject.NULL }).put("endDate", relation.endDate.ifBlank { JSONObject.NULL }))
+            }
+            onSave(JSONObject().put("gender", gender.ifBlank { JSONObject.NULL }).put("fullName", fullName.ifBlank { JSONObject.NULL })
+                .put("birthDate", birthDate.ifBlank { JSONObject.NULL }).put("nationalId", nationalId.ifBlank { JSONObject.NULL })
+                .put("phone", phone.ifBlank { JSONObject.NULL }).put("emergencyPhone", emergencyPhone.ifBlank { JSONObject.NULL })
+                .put("relations", relationJson))
+        }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("ثبت کاربر") }
         TextButton(onClick = onBack, enabled = !loading) { Text("بازگشت به تنظیمات اولیه") }
     }
 }
