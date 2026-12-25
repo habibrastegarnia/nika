@@ -295,7 +295,7 @@ function openJalaliPicker(input){
  document.body.appendChild(overlay);draw();
 }
 function render(){
- const app=$('#app');const msg=state.message||'';
+ const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');if(pageTitle)pageTitle.textContent='تنظیمات مدیر ساختمان';
  if(state.screen==='login'){
  app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
