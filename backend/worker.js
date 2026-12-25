@@ -177,7 +177,7 @@ async function getUnits(manager, env) {
   const rows = await env.DB.prepare("SELECT id,floor_number,unit_number,resident_count,area_m2 FROM building_units WHERE building_id = ? ORDER BY floor_number,unit_number").bind(building.id).all();
   return json({ floorCount: building.residential_floors, units: rows.results || [] });
 }
-async function saveUnits(data, manager, env) {
+async function saveUnits(data, manager, env, editId = null) {
   const building = await env.DB.prepare("SELECT id,residential_floors,total_units FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const optInt = v => v == null || String(v).trim() === "" ? null : Number(normalizeDigits(v));
@@ -186,33 +186,63 @@ async function saveUnits(data, manager, env) {
   if ((unitNumber !== null && (!Number.isInteger(unitNumber) || unitNumber < 1 || unitNumber > 10000)) || (floorNumber !== null && (!Number.isInteger(floorNumber) || floorNumber < 1 || floorNumber > building.residential_floors)) || (residents !== null && (!Number.isInteger(residents) || residents < 0 || residents > 100)) || (area !== null && (!Number.isFinite(area) || area <= 0 || area > 10000))) return json({ error: "INVALID_UNITS_DATA" }, 400);
   const seed = await env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN area_m2 = 0 AND resident_count = 0 THEN 1 ELSE 0 END),0) AS empty_count FROM building_units WHERE building_id = ?").bind(building.id).first();
   const expected = await env.DB.prepare("SELECT COALESCE(SUM(units_count),0) AS count FROM building_floors WHERE building_id = ?").bind(building.id).first();
-  if (Number(seed?.count || 0) > 0 && Number(seed.count) === Number(expected?.count || -1) && Number(seed.count) === Number(building.total_units || 0) && Number(seed.empty_count) === Number(seed.count)) {
+  if (!editId && Number(seed?.count || 0) > 0 && Number(seed.count) === Number(expected?.count || -1) && Number(seed.count) === Number(building.total_units || 0) && Number(seed.empty_count) === Number(seed.count)) {
     await env.DB.prepare("DELETE FROM building_units WHERE building_id = ?").bind(building.id).run();
   }
   if (unitNumber !== null && floorNumber !== null) {
-    const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? LIMIT 1").bind(building.id, floorNumber, unitNumber).first();
+    const duplicate = await env.DB.prepare("SELECT id FROM building_units WHERE building_id = ? AND floor_number = ? AND unit_number = ? AND (? IS NULL OR id != ?) LIMIT 1").bind(building.id, floorNumber, unitNumber, editId, editId).first();
     if (duplicate) return json({ error: "UNIT_ALREADY_EXISTS" }, 409);
+  }
+  if (editId) {
+    const existing = await env.DB.prepare("SELECT id FROM building_units WHERE id = ? AND building_id = ?").bind(editId, building.id).first();
+    if (!existing) return json({ error: "UNIT_NOT_FOUND" }, 404);
+    await env.DB.prepare("UPDATE building_units SET floor_number=?,unit_number=?,resident_count=?,area_m2=? WHERE id=? AND building_id=?").bind(floorNumber,unitNumber,residents,area,editId,building.id).run();
+    await env.DB.prepare("UPDATE buildings SET total_units=(SELECT COUNT(*) FROM building_units WHERE building_id=?),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(building.id,building.id).run();
+    return json({ok:true,id:editId,updated:true});
   }
   const id = crypto.randomUUID();
   await env.DB.batch([env.DB.prepare("INSERT INTO building_units (id,building_id,floor_number,unit_number,resident_count,area_m2) VALUES (?,?,?,?,?,?)").bind(id, building.id, floorNumber, unitNumber, residents, area), env.DB.prepare("UPDATE buildings SET total_units = (SELECT COUNT(*) FROM building_units WHERE building_id = ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(building.id, building.id)]);
   return json({ ok: true, id, unitNumber, floorNumber });
 }
+async function deleteUnit(id, manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({error:"BUILDING_NOT_FOUND"},404);
+  const result = await env.DB.prepare("DELETE FROM building_units WHERE id=? AND building_id=?").bind(id,building.id).run();
+  if (!result.meta?.changes) return json({error:"UNIT_NOT_FOUND"},404);
+  await env.DB.prepare("UPDATE buildings SET total_units=(SELECT COUNT(*) FROM building_units WHERE building_id=?),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(building.id,building.id).run();
+  return json({ok:true});
+}
+
 async function getUsers(manager, env) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const rows = await env.DB.prepare("SELECT id,gender,full_name,birth_date,national_id,phone,emergency_phone,created_at FROM building_users WHERE building_id = ? ORDER BY created_at DESC").bind(building.id).all();
   return json({ users: rows.results || [] });
 }
-async function saveUser(data, manager, env) {
+async function saveUser(data, manager, env, editId = null) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const clean = (v, max) => { const s = String(v ?? "").trim(); return s ? s.slice(0, max) : null; };
   const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? ""), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
-  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  if (editId) {
+    const existing = await env.DB.prepare("SELECT id FROM building_users WHERE id=? AND building_id=?").bind(editId,building.id).first();
+    if (!existing) return json({error:"USER_NOT_FOUND"},404);
+    await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,editId,building.id).run();
+    return json({ok:true,id:editId,updated:true});
+  }
   const id = crypto.randomUUID();
   await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone) VALUES (?,?,?,?,?,?,?,?)").bind(id, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone).run();
   return json({ ok: true, id });
 }
+async function deleteUser(id, manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({error:"BUILDING_NOT_FOUND"},404);
+  const result=await env.DB.prepare("DELETE FROM building_users WHERE id=? AND building_id=?").bind(id,building.id).run();
+  if (!result.meta?.changes) return json({error:"USER_NOT_FOUND"},404);
+  return json({ok:true});
+}
+
 async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
@@ -252,12 +282,24 @@ export default {
       } else if (url.pathname === "/units" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveUnits(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/units/") && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveUnits(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(7))) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/units/") && request.method === "DELETE") {
+        const manager = await getManager(request, env);
+        response = manager ? await deleteUnit(decodeURIComponent(url.pathname.slice(7)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/users" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getUsers(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/users" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveUser(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/users/") && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveUser(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(7))) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/users/") && request.method === "DELETE") {
+        const manager = await getManager(request, env);
+        response = manager ? await deleteUser(decodeURIComponent(url.pathname.slice(7)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else {
         response = json({ error: "NOT_FOUND" }, 404);
       }
