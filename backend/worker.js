@@ -217,23 +217,53 @@ async function getUsers(manager, env) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const rows = await env.DB.prepare("SELECT id,gender,full_name,birth_date,national_id,phone,emergency_phone,created_at FROM building_users WHERE building_id = ? ORDER BY created_at DESC").bind(building.id).all();
-  return json({ users: rows.results || [] });
+  const relations = await env.DB.prepare("SELECT r.id,r.user_id,r.unit_id,r.relation_type,r.start_date,r.end_date,u.floor_number,u.unit_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? ORDER BY u.floor_number,u.unit_number,r.created_at").bind(building.id).all();
+  const byUser = new Map();
+  for (const relation of relations.results || []) {
+    const item = { id: relation.id, unitId: relation.unit_id, relationType: relation.relation_type, startDate: relation.start_date, endDate: relation.end_date, floorNumber: relation.floor_number, unitNumber: relation.unit_number };
+    if (!byUser.has(relation.user_id)) byUser.set(relation.user_id, []);
+    byUser.get(relation.user_id).push(item);
+  }
+  return json({ users: (rows.results || []).map(user => ({ ...user, relations: byUser.get(user.id) || [] })) });
 }
 async function saveUser(data, manager, env, editId = null) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const clean = (v, max) => { const s = String(v ?? "").trim(); return s ? s.slice(0, max) : null; };
-  const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? ""), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
-  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? "" ), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
+  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  let userId = editId;
   if (editId) {
     const existing = await env.DB.prepare("SELECT id FROM building_users WHERE id=? AND building_id=?").bind(editId,building.id).first();
     if (!existing) return json({error:"USER_NOT_FOUND"},404);
     await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,editId,building.id).run();
-    return json({ok:true,id:editId,updated:true});
+  } else {
+    userId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone) VALUES (?,?,?,?,?,?,?,?)").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone).run();
   }
-  const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone) VALUES (?,?,?,?,?,?,?,?)").bind(id, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone).run();
-  return json({ ok: true, id });
+  if (Array.isArray(data.relations)) {
+    if (data.relations.length > 100) return json({error:"INVALID_USER_RELATIONS"},400);
+    for (const relation of data.relations) {
+      const unitId = clean(relation.unitId, 80);
+      const type = clean(relation.relationType, 20);
+      const startDate = clean(normalizeDigits(relation.startDate ?? ""), 10);
+      const endDate = clean(normalizeDigits(relation.endDate ?? ""), 10);
+      if (!unitId || !["owner","resident"].includes(type) ||
+          (startDate && !/^\\d{4}\\/\\d{2}\\/\\d{2}$/.test(startDate)) ||
+          (endDate && !/^\\d{4}\\/\\d{2}\\/\\d{2}$/.test(endDate)) ||
+          (startDate && endDate && endDate < startDate)) return json({error:"INVALID_USER_RELATIONS"},400);
+      const unit = await env.DB.prepare("SELECT id FROM building_units WHERE id=? AND building_id=?").bind(unitId,building.id).first();
+      if (!unit) return json({error:"INVALID_USER_RELATIONS"},400);
+      if (relation.id) {
+        const existingRelation = await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE id=? AND building_id=? AND user_id=?").bind(String(relation.id),building.id,userId).first();
+        if (!existingRelation) return json({error:"INVALID_USER_RELATIONS"},400);
+        await env.DB.prepare("UPDATE building_user_unit_relations SET unit_id=?,relation_type=?,start_date=?,end_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(unitId,type,startDate,endDate,existingRelation.id).run();
+      } else {
+        await env.DB.prepare("INSERT INTO building_user_unit_relations (id,building_id,user_id,unit_id,relation_type,start_date,end_date) VALUES (?,?,?,?,?,?,?)").bind(crypto.randomUUID(),building.id,userId,unitId,type,startDate,endDate).run();
+      }
+    }
+  }
+  return json({ ok: true, id: userId, updated: !!editId });
 }
 async function deleteUser(id, manager, env) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
