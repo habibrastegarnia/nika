@@ -194,8 +194,9 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
 .expense-group{overflow:hidden;border:1px solid #dce5f1;border-radius:17px;background:#fff;box-shadow:0 5px 16px #28466d08}
 .expense-parent{display:flex;align-items:center;gap:9px;padding:13px 12px;min-height:58px;background:#f0f5fc}
 .expense-toggle{display:flex;align-items:center;gap:9px;min-width:0;flex:1;border:0;background:transparent;color:#24466f;text-align:right;font-weight:800;font-size:13px;padding:0}
-.expense-toggle .chevron{width:17px;height:17px;flex:none;transition:transform .18s ease}
-.expense-toggle[aria-expanded="false"] .chevron{transform:rotate(90deg)}
+.expense-toggle .chevron{width:17px;height:17px;flex:none;transform:rotate(90deg);transition:transform .18s ease}
+.expense-toggle[aria-expanded="false"] .chevron{transform:rotate(0deg)}
+.expense-children[hidden]{display:none}
 .expense-parent-actions,.expense-child-actions{display:flex;align-items:center;gap:4px;flex:none}
 .expense-icon-btn{width:31px;height:31px;display:grid;place-items:center;border:1px solid #dce5f1;border-radius:9px;background:#fff;color:#54708f;padding:0}
 .expense-icon-btn svg{width:15px;height:15px}
