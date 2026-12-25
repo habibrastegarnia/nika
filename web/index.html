@@ -31,6 +31,43 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
 .total{background:#eef4fc;border:1px solid #dce8f7;border-radius:13px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;margin:14px 0 18px;font-size:13px;color:#425b7e}.total strong{font-size:19px;color:#234c83}
 .saved{padding:26px 20px;text-align:center}.saved .screen-icon{background:#e8f6ee;color:#2f8a5a}.saved h2{font-size:20px;margin:10px 0}.saved .building-name{font-size:18px;font-weight:800;color:#294f80;margin:18px 0 8px}.saved .unit-count{font-size:13px;color:#7b899d}
 .records{margin-top:20px}.records h2{font-size:16px;color:#243b60;margin:0 0 12px}.table-wrap{overflow-x:auto;border:1px solid #e5ebf4;border-radius:14px;background:#fff}.records table{width:100%;border-collapse:collapse;min-width:980px;font-size:12px}.records th,.records td{padding:11px 9px;border-bottom:1px solid #edf1f6;text-align:right;white-space:nowrap}.records th{background:#f5f8fc;color:#526681}.records tr:last-child td{border-bottom:0}.row-actions{display:flex;gap:6px}.row-actions button{border:1px solid #dce5f1;background:#f7f9fc;color:#315b94;border-radius:8px;padding:7px 9px;font-size:11px}.row-actions .danger{color:#a33d3d;border-color:#f0dada;background:#fff8f8}.empty-rows{padding:16px;text-align:center;color:#8a97aa;font-size:12px}.spinner{display:inline-block;width:17px;height:17px;border:2px solid #ffffff66;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:7px}@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Full-width, non-compressing user roster */
+body:has(.user-roster-table) .preview{max-width:none;width:100%;margin:0;min-height:100vh;border-radius:0;box-shadow:none}
+body:has(.user-roster-table) .status{border-radius:0}
+.user-roster-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e2e9f2;border-radius:14px;background:#fff}
+.user-roster-table{width:100%;min-width:1132px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px}
+.user-roster-table th,.user-roster-table td{padding:12px 9px;text-align:right;white-space:nowrap;vertical-align:middle;border-bottom:1px solid #e8edf4;border-left:1px solid #edf1f6}
+.user-roster-table th{background:#f3f6fb;color:#526681;font-size:11px;font-weight:800}
+.user-roster-table th:nth-child(1),.user-roster-table td.roster-unit{width:72px}
+.user-roster-table th:nth-child(2),.user-roster-table td.roster-role{width:72px}
+.user-roster-table th:nth-child(3){width:170px}
+.user-roster-table th:nth-child(4){width:135px}
+.user-roster-table th:nth-child(5),.user-roster-table th:nth-child(6),.user-roster-table th:nth-child(8){width:118px}
+.user-roster-table th:nth-child(7){width:135px}
+.user-roster-table th:nth-child(9){width:140px}
+.user-roster-table th:nth-child(10),.user-roster-table td.roster-edit{width:54px;text-align:center}
+.user-roster-table td.roster-unit{background:#edf2f8;color:#244a7d;text-align:center;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;border-left:1px solid #dfe7f1}
+.user-roster-table td.roster-role{font-weight:800;text-align:center}
+.user-roster-table td.roster-role.owner{background:#edf4ff;color:#315f9d}
+.user-roster-table td.roster-role.resident{background:#edf7f0;color:#34764e}
+.user-roster-table tr.roster-person-row:nth-child(odd) td:not(.roster-unit):not(.roster-role){background:#f7faff}
+.user-roster-table tr.roster-person-row:nth-child(even) td:not(.roster-unit):not(.roster-role){background:#f7fbf8}
+.user-roster-table tr.roster-person-row:last-child td{border-bottom:0}
+.user-roster-table td.roster-empty{color:#a1acbc}
+.user-edit-icon{width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid #d6e2f2;border-radius:9px;background:#fff;color:#315b94;padding:7px}
+.user-edit-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-color-scheme:dark){
+ .user-roster-wrap{background:#172338;border-color:#35465f}
+ .user-roster-table th{background:#263750;color:#d0def2}
+ .user-roster-table td{border-bottom-color:#35465f;border-left-color:#35465f;color:#e2eaf5}
+ .user-roster-table td.roster-unit{background:#263750;color:#d8e6ff;border-left-color:#425570}
+ .user-roster-table td.roster-role.owner{background:#1b2b45;color:#c5dcff}
+ .user-roster-table td.roster-role.resident{background:#1d342c;color:#c8f0d6}
+ .user-roster-table tr.roster-person-row:nth-child(odd) td:not(.roster-unit):not(.roster-role){background:#1b293e}
+ .user-roster-table tr.roster-person-row:nth-child(even) td:not(.roster-unit):not(.roster-role){background:#1d302b}
+ .user-edit-icon{background:#24354e;border-color:#425775;color:#c9dcf7}
+}
 .hidden{display:none!important}.foot{padding:0 22px 24px;text-align:center;color:#a1acbc;font-size:10px}
 @media(min-width:600px){.preview{margin:26px auto;min-height:calc(100dvh - 52px);border-radius:28px}.status{border-radius:28px 28px 0 0}body{padding:1px}}
 .relation-list{display:grid;gap:12px;margin:12px 0 16px}.relation-card{border:1px solid #e1e8f2;border-radius:14px;padding:13px;background:#fbfcff}.relation-card .field{margin-bottom:10px}.relation-card .field:last-child{margin-bottom:0}.relation-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#35527c;font-size:13px;font-weight:700}.relation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.date-overlay{position:fixed;inset:0;background:#15243b88;z-index:1000;display:grid;place-items:center;padding:18px}.date-dialog{width:min(390px,100%);background:#fff;border-radius:22px;padding:18px;box-shadow:0 20px 60px #10213b44}.date-dialog h3{margin:0;font-size:16px}.date-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.date-close{border:0;background:#f1f4f9;border-radius:10px;width:36px;height:36px;font-size:22px;color:#526681}.date-nav{display:grid;grid-template-columns:38px minmax(0,1fr) 78px 38px;gap:7px;align-items:center;margin-bottom:14px}.date-nav button{height:40px;border:1px solid #dce5f1;background:#f5f8fd;border-radius:11px;color:#315b94;font-size:22px}.date-nav select,.date-nav input{min-width:0;width:100%;height:40px;border:1px solid #dce5f1;border-radius:11px;background:#fbfcff;color:#253b5d;font-weight:700;padding:0 9px}.date-nav input{text-align:center}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.date-weekdays{margin-bottom:6px;text-align:center;color:#8a97aa;font-size:12px}.date-weekdays span{padding:7px 0}.date-days button,.date-empty{min-height:42px}.date-days button{border:1px solid #e6ecf4;background:#f8faff;border-radius:11px;padding:8px 0;color:#253b5d}.date-days button:active{transform:scale(.96)}.date-days button.selected{background:#285a9e;color:white;border-color:#285a9e}.date-actions{display:flex;gap:9px;margin-top:15px}.date-actions button{flex:1;border:1px solid #dce5f1;background:#f6f8fc;border-radius:11px;padding:11px;color:#315b94;font-weight:700}.field input[readonly]{background:#f8faff;cursor:pointer}
@@ -110,18 +147,35 @@ function userTable(){
   if(type==='resident'||type==='both')b.residents.push({u,r});
  }));
  const ordered=[...units].sort((a,b)=>Number(a.unit_number)-Number(b.unit_number));
- function personRows(items,role){
-  if(!items.length)return '<div class="unit-person '+role+'"><span class="role-tag">'+(role==='owner'?'مالک':'ساکن')+'</span><div class="person-main"><strong class="person-name">—</strong><span class="person-meta">اطلاعاتی ثبت نشده است</span></div></div>';
-  return items.map(({u,r})=>{
-   const start=r.startDate||r.start_date||'',finish=r.endDate||r.end_date||'';
-   const dates=start||finish?((role==='owner'?'شروع مالکیت: ':'شروع سکونت: ')+(start||'—')+(finish?'　·　پایان: '+finish:'')):'تاریخ ثبت نشده';
-   return '<div class="unit-person '+role+'"><span class="role-tag">'+(role==='owner'?'مالک':'ساکن')+'</span><div class="person-main"><strong class="person-name">'+esc(u.full_name||'نام ثبت نشده')+'</strong><div class="person-meta"><span>☎ '+esc(u.phone||'—')+'</span><span>کد ملی: '+esc(u.national_id||'—')+'</span><span>'+esc(dates)+'</span></div></div><div class="person-actions"><button data-edit-user="'+esc(u.id)+'">✎ ویرایش</button><button class="danger" data-delete-user="'+esc(u.id)+'">حذف</button></div></div>';
-  }).join('');
+ const dash='—';
+ function personCells(item,role){
+  const roleLabel=role==='owner'?'مالک':'ساکن';
+  if(!item)return '<td class="roster-role '+role+'">'+roleLabel+'</td>'+Array.from({length:7},()=>'<td class="roster-empty">—</td>').join('')+'<td class="roster-edit"></td>';
+  const {u,r}=item;
+  const start=r.startDate||r.start_date||'';
+  const finish=r.endDate||r.end_date||'';
+  return '<td class="roster-role '+role+'">'+roleLabel+'</td>'+
+   '<td>'+esc(u.full_name||dash)+'</td>'+
+   '<td dir="ltr">'+esc(u.phone||dash)+'</td>'+
+   '<td dir="ltr">'+esc(start||dash)+'</td>'+
+   '<td dir="ltr">'+esc(finish||dash)+'</td>'+
+   '<td dir="ltr">'+esc(u.national_id||dash)+'</td>'+
+   '<td dir="ltr">'+esc(u.birth_date||dash)+'</td>'+
+   '<td dir="ltr">'+esc(u.emergency_phone||dash)+'</td>'+
+   '<td class="roster-edit"><button class="user-edit-icon" type="button" data-edit-user="'+esc(u.id)+'" aria-label="ویرایش کاربر" title="ویرایش"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></td>';
  }
- return '<div class="unit-roster">'+ordered.map(unit=>{
+ let body='';
+ ordered.forEach(unit=>{
   const data=grouped.get(String(unit.unit_number))||{owners:[],residents:[]};
-  return '<section class="unit-record"><div class="unit-number"><span>واحد</span><strong>'+esc(unit.unit_number??'—')+'</strong></div><div class="unit-people">'+personRows(data.owners,'owner')+personRows(data.residents,'resident')+'</div></section>';
- }).join('')+'</div>';
+  const pairCount=Math.max(data.owners.length,data.residents.length,1);
+  for(let i=0;i<pairCount;i++){
+   const owner=data.owners[i]||null,resident=data.residents[i]||null;
+   if(i===0)body+='<tr class="roster-person-row"><td class="roster-unit" rowspan="'+(pairCount*2)+'">'+esc(unit.unit_number??dash)+'</td>'+personCells(owner,'owner')+'</tr>';
+   else body+='<tr class="roster-person-row">'+personCells(owner,'owner')+'</tr>';
+   body+='<tr class="roster-person-row">'+personCells(resident,'resident')+'</tr>';
+  }
+ });
+ return '<table class="user-roster-table"><thead><tr><th class="roster-unit-head"></th><th>نقش</th><th>نام و نام خانوادگی</th><th>شماره تماس</th><th>تاریخ شروع</th><th>تاریخ پایان</th><th>کد ملی</th><th>تاریخ تولد</th><th>تلفن اضطراری</th><th class="roster-edit-head"></th></tr></thead><tbody>'+body+'</tbody></table>';
 }
 const jalaliMonths=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 function dateField(label,name,value=''){return '<label class="field"><span>'+label+'</span><input name="'+name+'" class="jalali-date" readonly value="'+esc(value||'')+'" placeholder="انتخاب تاریخ شمسی (اختیاری)"></label>'}
@@ -232,7 +286,7 @@ function render(){
  $('#open-user-list').onclick=()=>setScreen('user-list');
  $('#back-settings').onclick=()=>{state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('settings')};
  }else if(state.screen==='user-list'){
- app.innerHTML=shell('لیست کاربران','فهرست کاربران به تفکیک واحد؛ ویرایش مالک و ساکن از هم جداست.','<section class="panel"><div class="table-wrap">'+userTable()+'</div><button class="secondary" id="back-user-form" type="button">بازگشت به تعریف کاربران</button></section>');
+ app.innerHTML=shell('لیست کاربران','فهرست کاربران به تفکیک واحد؛ ویرایش مالک و ساکن از هم جداست.','<section class="panel user-list-page"><div class="user-roster-wrap">'+userTable()+'</div><button class="secondary" id="back-user-form" type="button">بازگشت به تعریف کاربران</button></section>');
  document.querySelectorAll('[data-edit-user]').forEach(b=>b.onclick=()=>{const u=state.users.find(x=>x.id===b.dataset.editUser);state.editingUserId=b.dataset.editUser;state.userDraft=null;state.editingRelations=(u?.relations||[]).map(r=>({...r,originalType:r.relationType}));state.message='';setScreen('users')});
  document.querySelectorAll('[data-delete-user]').forEach(b=>b.onclick=()=>{if(!confirm('این کاربر حذف شود؟'))return;run(async()=>{const r=await api('/users/'+encodeURIComponent(b.dataset.deleteUser),'DELETE');if(!r.ok){state.message=apiError(r);return}const fresh=await api('/users');state.users=fresh.data.users||[];state.message='کاربر حذف شد.';setScreen('user-list')})});
  $('#back-user-form').onclick=()=>setScreen('users');
