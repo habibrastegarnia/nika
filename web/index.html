@@ -106,23 +106,26 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
  .detail-person-head,.detail-field strong{color:#e2eaf5}.detail-field span{color:#a5b3c8}
 }
 @media(max-width:360px){.compact-roster th:nth-child(1){width:52px}.compact-roster th:nth-child(2){width:72px}.compact-roster th:nth-child(4){width:38px}.compact-roster th,.compact-roster td{padding:9px 4px}.compact-role{font-size:10px}.compact-name{font-size:11px}}
-/* Floor-by-floor unit grid: every slot opens its unit editor */
-.unit-grid-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e3eaf3;border-radius:15px;background:#fff}
-.unit-grid-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:12px}
-.unit-grid-table th,.unit-grid-table td{min-width:76px;padding:8px;text-align:center;white-space:nowrap;border-bottom:1px solid #e9eef5;border-left:1px solid #e9eef5}
-.unit-grid-table thead th{background:#f2f6fc;color:#526681;font-size:11px;font-weight:800}
-.unit-grid-table tbody th{min-width:82px;background:#f7f9fc;color:#425875;font-weight:800}
+/* Compact mobile-first floor grid with distinct row/column headers */
+.unit-grid-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e3eaf3;border-radius:12px;background:#fff}
+.unit-grid-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:11px}
+.unit-grid-table th,.unit-grid-table td{min-width:48px;padding:3px;text-align:center;white-space:nowrap;border-bottom:1px solid #e9eef5;border-left:1px solid #e9eef5}
+.unit-grid-table thead th{min-width:48px;height:30px;background:#e8f0fc;color:#315b94;font-size:10px;font-weight:800}
+.unit-grid-table thead th.unit-grid-corner{min-width:34px;background:#dce8f8;color:#244a7d}
+.unit-grid-table tbody th{min-width:34px;width:34px;padding:3px;background:#eaf3ed;color:#34764e;font-size:11px;font-weight:800}
 .unit-grid-table tr:last-child th,.unit-grid-table tr:last-child td{border-bottom:0}
-.unit-grid-cell{width:100%;min-width:58px;min-height:54px;border:1px solid #dce6f3;border-radius:10px;background:#f5f8fd;color:#2d568e;font-size:15px;font-weight:800;font-family:inherit}
+.unit-grid-cell{display:block;width:100%;min-width:42px;height:36px;min-height:36px;border:1px solid #dce6f3;border-radius:7px;background:#f5f8fd;color:#2d568e;font-size:12px;font-weight:800;font-family:inherit;padding:0}
 .unit-grid-cell.filled{background:#eaf2ff;border-color:#cbdcf4;color:#244f88}
-.unit-grid-cell.empty{background:#fbfcff;border-style:dashed;color:#8b9bb1;font-size:20px}
+.unit-grid-cell.empty{background:#fbfcff;border-style:dashed;color:#8b9bb1;font-size:16px}
 .unit-grid-cell:active{transform:scale(.97)}
 .unit-grid-spacer{background:#fafbfd}
+@media(max-width:390px){.unit-grid-table th,.unit-grid-table td{min-width:44px;padding:2px}.unit-grid-table tbody th,.unit-grid-table thead th.unit-grid-corner{min-width:30px;width:30px}.unit-grid-cell{min-width:40px;height:34px;min-height:34px;font-size:11px}}
 @media(prefers-color-scheme:dark){
  .unit-grid-scroll{background:#172338;border-color:#35465f}
  .unit-grid-table th,.unit-grid-table td{border-bottom-color:#35465f;border-left-color:#35465f}
- .unit-grid-table thead th{background:#263750;color:#d0def2}
- .unit-grid-table tbody th{background:#202f46;color:#d0def2}
+ .unit-grid-table thead th{background:#29466c;color:#d9e7ff}
+ .unit-grid-table thead th.unit-grid-corner{background:#35577f;color:#f0f6ff}
+ .unit-grid-table tbody th{background:#244a3a;color:#d2f3df}
  .unit-grid-cell{background:#24354e;border-color:#425775;color:#d8e6ff}
  .unit-grid-cell.filled{background:#1b2f4d;border-color:#385477;color:#d8e6ff}
  .unit-grid-cell.empty{background:#1a293e;border-color:#52647d;color:#aabbd2}
@@ -233,18 +236,19 @@ function unitTable(){
  const units=state.units||[],counts=state.building?.unitsPerFloor||[];
  const floorCount=Number(state.floorCount)||counts.length||0;
  if(!floorCount)return '<div class="empty-rows">اطلاعات طبقات ساختمان در دسترس نیست.</div>';
- const maxCount=Math.max(0,...Array.from({length:floorCount},(_,i)=>Number(counts[i])||units.filter(u=>Number(u.floor_number)===i+1).length));
- const headers=Array.from({length:maxCount},(_,i)=>'<th>واحد '+(i+1).toLocaleString('fa-IR')+'</th>').join('');
+ const floorUnitsFor=floor=>units.filter(u=>Number(u.floor_number)===floor).sort((a,b)=>Number(a.unit_number)-Number(b.unit_number));
+ const maxCount=Math.max(0,...Array.from({length:floorCount},(_,i)=>Number(counts[i])||floorUnitsFor(i+1).length));
+ const headers=Array.from({length:maxCount},(_,i)=>'<th scope="col">'+(i+1).toLocaleString('fa-IR')+'</th>').join('');
  const rows=Array.from({length:floorCount},(_,i)=>{
-  const floor=i+1,floorUnits=units.filter(u=>Number(u.floor_number)===floor).sort((a,b)=>Number(a.unit_number)-Number(b.unit_number)),count=Number(counts[i])||floorUnits.length;
+  const floor=floorCount-i,floorUnits=floorUnitsFor(floor),count=Number(counts[floor-1])||floorUnits.length;
   const cells=Array.from({length:count},(_,j)=>{
    const position=j+1,unit=floorUnits[j]||null;
    return '<td><button type="button" class="unit-grid-cell'+(unit?' filled':' empty')+'" '+(unit?'data-edit-unit="'+esc(unit.id)+'"':'data-new-floor="'+floor+'" data-new-unit="'+position+'"')+'>'+(unit?esc(unit.unit_number??position):'<span aria-hidden="true">+</span>')+'</button></td>';
   }).join('');
   const blanks=Array.from({length:Math.max(0,maxCount-count)},()=>'<td class="unit-grid-spacer"></td>').join('');
-  return '<tr><th scope="row">طبقه '+floor.toLocaleString('fa-IR')+'</th>'+cells+blanks+'</tr>';
+  return '<tr><th scope="row">'+floor.toLocaleString('fa-IR')+'</th>'+cells+blanks+'</tr>';
  }).join('');
- return '<div class="unit-grid-scroll"><table class="unit-grid-table"><thead><tr><th>طبقه</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+ return '<div class="unit-grid-scroll"><table class="unit-grid-table"><thead><tr><th scope="col" class="unit-grid-corner">طبقه</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function userTable(){
  const users=state.users||[],units=state.units||[];
