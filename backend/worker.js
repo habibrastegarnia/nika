@@ -245,7 +245,7 @@ async function saveUser(data, manager, env, editId = null) {
       const type = clean(relation.relationType, 20);
       const startDate = clean(normalizeDigits(relation.startDate ?? ""), 10);
       const endDate = clean(normalizeDigits(relation.endDate ?? ""), 10);
-      const validDate = value => !value || /^\d{4}\/\d{2}\/\d{2}$/.test(value) && Number(value.slice(5,7)) >= 1 && Number(value.slice(5,7)) <= 12 && Number(value.slice(8,10)) >= 1 && Number(value.slice(8,10)) <= (Number(value.slice(5,7)) <= 6 ? 31 : Number(value.slice(5,7)) <= 11 ? 30 : 30);
+      const validDate = value => { if (!value) return true; if (!/^\d{4}\/\d{2}\/\d{2}$/.test(value)) return false; const month=Number(value.slice(5,7)), day=Number(value.slice(8,10)), year=Number(value.slice(0,4)); const max=month<=6?31:month<=11?30:([1,5,9,13,17,22,26,30].includes(year%33)?30:29); return month>=1 && month<=12 && day>=1 && day<=max; };
       if (!unitId || !["owner","resident"].includes(type) || !validDate(startDate) || !validDate(endDate) || (startDate && endDate && endDate < startDate)) return json({error:"INVALID_USER_RELATIONS"},400);
       const unit = await env.DB.prepare("SELECT id FROM building_units WHERE id=? AND building_id=?").bind(unitId,building.id).first();
       if (!unit) return json({error:"INVALID_USER_RELATIONS"},400);
