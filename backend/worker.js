@@ -224,7 +224,7 @@ async function saveUser(data, manager, env, editId = null) {
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const clean = (v, max) => { const s = String(v ?? "").trim(); return s ? s.slice(0, max) : null; };
   const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? ""), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
-  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
+  if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
   if (editId) {
     const existing = await env.DB.prepare("SELECT id FROM building_users WHERE id=? AND building_id=?").bind(editId,building.id).first();
     if (!existing) return json({error:"USER_NOT_FOUND"},404);
