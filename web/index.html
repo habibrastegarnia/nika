@@ -236,9 +236,9 @@ function unitTable(){
  const maxCount=Math.max(0,...Array.from({length:floorCount},(_,i)=>Number(counts[i])||units.filter(u=>Number(u.floor_number)===i+1).length));
  const headers=Array.from({length:maxCount},(_,i)=>'<th>واحد '+(i+1).toLocaleString('fa-IR')+'</th>').join('');
  const rows=Array.from({length:floorCount},(_,i)=>{
-  const floor=i+1,count=Number(counts[i])||units.filter(u=>Number(u.floor_number)===floor).length;
+  const floor=i+1,floorUnits=units.filter(u=>Number(u.floor_number)===floor).sort((a,b)=>Number(a.unit_number)-Number(b.unit_number)),count=Number(counts[i])||floorUnits.length;
   const cells=Array.from({length:count},(_,j)=>{
-   const position=j+1,unit=units.find(u=>Number(u.floor_number)===floor&&Number(u.unit_number)===position);
+   const position=j+1,unit=floorUnits[j]||null;
    return '<td><button type="button" class="unit-grid-cell'+(unit?' filled':' empty')+'" '+(unit?'data-edit-unit="'+esc(unit.id)+'"':'data-new-floor="'+floor+'" data-new-unit="'+position+'"')+'>'+(unit?esc(unit.unit_number??position):'<span aria-hidden="true">+</span>')+'</button></td>';
   }).join('');
   const blanks=Array.from({length:Math.max(0,maxCount-count)},()=>'<td class="unit-grid-spacer"></td>').join('');
