@@ -135,7 +135,7 @@ function render(){
  if($('#cancel-user-edit'))$('#cancel-user-edit').onclick=()=>{state.editingUserId=null;state.editingRelations=[];state.userDraft=null;state.message='';setScreen('users')};
  document.querySelectorAll('[data-edit-user]').forEach(b=>b.onclick=()=>{const u=state.users.find(x=>x.id===b.dataset.editUser);state.editingUserId=b.dataset.editUser;state.editingRelations=(u?.relations||[]).map(r=>({...r}));state.userDraft=null;state.message='';render()});
  document.querySelectorAll('[data-delete-user]').forEach(b=>b.onclick=()=>{if(!confirm('این کاربر حذف شود؟'))return;run(async()=>{const r=await api('/users/'+encodeURIComponent(b.dataset.deleteUser),'DELETE');if(!r.ok){state.message=apiError(r);return}const fresh=await api('/users');state.users=fresh.data.users||[];state.message='کاربر حذف شد.';setScreen('users')})});
- $('#back-settings').onclick=()=>{state.editingUserId=null;state.editingRelations=[];setScreen('settings')};
+ $('#back-settings').onclick=()=>{state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('settings')};
  }else if(state.screen==='saved'){
  const b=state.building||{};
  app.innerHTML='<section class="panel saved"><div class="screen-icon">'+iconCheck+'</div><div class="eyebrow">ثبت موفق</div><h2>اطلاعات ساختمان ذخیره شد</h2><div class="building-name">'+esc(b.name||'')+'</div><div class="unit-count">تعداد واحدها: '+Number(b.totalUnits||0).toLocaleString('fa-IR')+'</div><p class="note">اطلاعات در پایگاه داده ذخیره شده و پس از ورود مجدد در دسترس خواهد بود.</p><button class="logout" id="logout">خروج از حساب</button></section>';
