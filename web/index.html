@@ -56,7 +56,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function btn(label){return state.busy?'<span class="spinner"></span> لطفاً صبر کنید…':label}
 async function api(path,method='GET',body=null,auth=true){
  const headers={};if(body){headers['Content-Type']='application/json'}if(auth&&state.token)headers.Authorization='Bearer '+state.token;
- const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined});
+ const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
  let data={};try{data=await res.json()}catch{}
  return {ok:res.ok,status:res.status,data};
 }
