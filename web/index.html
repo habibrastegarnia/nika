@@ -86,7 +86,7 @@ function openJalaliPicker(input){
   const jy=year-979;let days=365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4);
   for(let i=1;i<month;i++)days+=i<=6?31:30;
   days+=day?0:0;
-  return ((days+1)%7+7)%7;
+  return ((days+2)%7+7)%7;
  }
  function draw(){
   const count=monthLength();if(day>count)day=count;
