@@ -106,32 +106,32 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
  .detail-person-head,.detail-field strong{color:#e2eaf5}.detail-field span{color:#a5b3c8}
 }
 @media(max-width:360px){.compact-roster th:nth-child(1){width:52px}.compact-roster th:nth-child(2){width:72px}.compact-roster th:nth-child(4){width:38px}.compact-roster th,.compact-roster td{padding:9px 4px}.compact-role{font-size:10px}.compact-name{font-size:11px}}
-/* Mobile-fit floor grid: every unit in each floor stays visible without horizontal scrolling */
-.unit-grid-scroll{width:100%;max-width:100%;overflow-x:hidden;border:1px solid #e3eaf3;border-radius:12px;background:#fff}
-.unit-grid-table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11px}
-.unit-grid-table th,.unit-grid-table td{min-width:0;width:auto;padding:3px 2px;text-align:center;white-space:nowrap;overflow:hidden;border-bottom:1px solid #e9eef5;border-left:1px solid #e9eef5}
-.unit-grid-table thead th{height:29px;background:#e8f0fc;color:#315b94;font-size:clamp(8px,2.5vw,10px);font-weight:800}
-.unit-grid-table thead th.unit-grid-corner{width:30px;background:#dce8f8;color:#244a7d}
-.unit-grid-table tbody th{width:30px;padding:2px;background:#eaf3ed;color:#34764e;font-size:10px;font-weight:800}
-.unit-grid-table tr:last-child th,.unit-grid-table tr:last-child td{border-bottom:0}
+/* Responsive floor grid: each floor gets exactly its own number of equal-width unit cells */
+.unit-grid-scroll{width:100%;max-width:100%;overflow:hidden;border:1px solid #e3eaf3;border-radius:12px;background:#fff}
+.unit-grid-head,.unit-floor-row{display:grid;width:100%;grid-template-columns:30px repeat(var(--unit-count),minmax(0,1fr))}
+.unit-grid-head{background:#e8f0fc;color:#315b94;font-size:10px;font-weight:800}
+.unit-grid-head>span{height:29px;display:flex;align-items:center;justify-content:center;min-width:0;border-left:1px solid #d5e1f1}
+.unit-grid-head>span:first-child{background:#dce8f8;color:#244a7d}
+.unit-floor-row{border-top:1px solid #e9eef5}
+.unit-floor-label{width:30px;min-width:0;display:flex;align-items:center;justify-content:center;background:#eaf3ed;color:#34764e;font-size:10px;font-weight:800}
+.unit-grid-slot{min-width:0;padding:3px 2px;border-left:1px solid #e9eef5}
 .unit-grid-cell{display:block;width:100%;min-width:0;height:34px;min-height:34px;border:1px solid #dce6f3;border-radius:6px;background:#f5f8fd;color:#2d568e;font-size:clamp(8px,2.8vw,11px);font-weight:800;font-family:inherit;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .unit-grid-cell.filled{background:#eaf2ff;border-color:#cbdcf4;color:#244f88}
 .unit-grid-cell.empty{background:#fbfcff;border-style:dashed;color:#8b9bb1;font-size:14px}
 .unit-grid-cell:active{transform:scale(.97)}
-.unit-grid-spacer{background:#fafbfd}
-@media(max-width:360px){.unit-grid-table thead th.unit-grid-corner,.unit-grid-table tbody th{width:26px}.unit-grid-table th,.unit-grid-table td{padding:2px 1px}.unit-grid-cell{height:31px;min-height:31px}}
+@media(max-width:360px){.unit-grid-head,.unit-floor-row{grid-template-columns:26px repeat(var(--unit-count),minmax(0,1fr))}.unit-grid-slot{padding:2px 1px}.unit-grid-cell{height:31px;min-height:31px}}
 @media(prefers-color-scheme:dark){
  .unit-grid-scroll{background:#172338;border-color:#35465f}
- .unit-grid-table th,.unit-grid-table td{border-bottom-color:#35465f;border-left-color:#35465f}
- .unit-grid-table thead th{background:#29466c;color:#d9e7ff}
- .unit-grid-table thead th.unit-grid-corner{background:#35577f;color:#f0f6ff}
- .unit-grid-table tbody th{background:#244a3a;color:#d2f3df}
+ .unit-grid-head{background:#29466c;color:#d9e7ff}
+ .unit-grid-head>span{border-left-color:#35465f}
+ .unit-grid-head>span:first-child{background:#35577f;color:#f0f6ff}
+ .unit-floor-row{border-top-color:#35465f}
+ .unit-floor-label{background:#244a3a;color:#d2f3df}
+ .unit-grid-slot{border-left-color:#35465f}
  .unit-grid-cell{background:#24354e;border-color:#425775;color:#d8e6ff}
  .unit-grid-cell.filled{background:#1b2f4d;border-color:#385477;color:#d8e6ff}
  .unit-grid-cell.empty{background:#1a293e;border-color:#52647d;color:#aabbd2}
- .unit-grid-spacer{background:#1a293e}
-}
-.hidden{display:none!important}.foot{padding:0 22px 24px;text-align:center;color:#a1acbc;font-size:10px}
+}.hidden{display:none!important}.foot{padding:0 22px 24px;text-align:center;color:#a1acbc;font-size:10px}
 @media(min-width:600px){.preview{margin:26px auto;min-height:calc(100dvh - 52px);border-radius:28px}.status{border-radius:28px 28px 0 0}body{padding:1px}}
 .relation-list{display:grid;gap:12px;margin:12px 0 16px}.relation-card{border:1px solid #e1e8f2;border-radius:14px;padding:13px;background:#fbfcff}.relation-card .field{margin-bottom:10px}.relation-card .field:last-child{margin-bottom:0}.relation-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#35527c;font-size:13px;font-weight:700}.relation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.date-overlay{position:fixed;inset:0;background:#15243b88;z-index:1000;display:grid;place-items:center;padding:18px}.date-dialog{width:min(390px,100%);background:#fff;border-radius:22px;padding:18px;box-shadow:0 20px 60px #10213b44}.date-dialog h3{margin:0;font-size:16px}.date-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.date-close{border:0;background:#f1f4f9;border-radius:10px;width:36px;height:36px;font-size:22px;color:#526681}.date-nav{display:grid;grid-template-columns:38px minmax(0,1fr) 78px 38px;gap:7px;align-items:center;margin-bottom:14px}.date-nav button{height:40px;border:1px solid #dce5f1;background:#f5f8fd;border-radius:11px;color:#315b94;font-size:22px}.date-nav select,.date-nav input{min-width:0;width:100%;height:40px;border:1px solid #dce5f1;border-radius:11px;background:#fbfcff;color:#253b5d;font-weight:700;padding:0 9px}.date-nav input{text-align:center}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.date-weekdays{margin-bottom:6px;text-align:center;color:#8a97aa;font-size:12px}.date-weekdays span{padding:7px 0}.date-days button,.date-empty{min-height:42px}.date-days button{border:1px solid #e6ecf4;background:#f8faff;border-radius:11px;padding:8px 0;color:#253b5d}.date-days button:active{transform:scale(.96)}.date-days button.selected{background:#285a9e;color:white;border-color:#285a9e}.date-actions{display:flex;gap:9px;margin-top:15px}.date-actions button{flex:1;border:1px solid #dce5f1;background:#f6f8fc;border-radius:11px;padding:11px;color:#315b94;font-weight:700}.field input[readonly]{background:#f8faff;cursor:pointer}
 /* Unit roster: one unit column with separate owner/resident subrows */
@@ -237,18 +237,18 @@ function unitTable(){
  const floorCount=Number(state.floorCount)||counts.length||0;
  if(!floorCount)return '<div class="empty-rows">اطلاعات طبقات ساختمان در دسترس نیست.</div>';
  const floorUnitsFor=floor=>units.filter(u=>Number(u.floor_number)===floor).sort((a,b)=>Number(a.unit_number)-Number(b.unit_number));
- const maxCount=Math.max(0,...Array.from({length:floorCount},(_,i)=>Number(counts[i])||floorUnitsFor(i+1).length));
- const headers=Array.from({length:maxCount},(_,i)=>'<th scope="col">'+(i+1).toLocaleString('fa-IR')+'</th>').join('');
+ const floorCounts=Array.from({length:floorCount},(_,i)=>Number(counts[i])||floorUnitsFor(i+1).length);
+ const maxCount=Math.max(0,...floorCounts);
+ const headers=Array.from({length:maxCount},(_,i)=>'<span>'+(i+1).toLocaleString('fa-IR')+'</span>').join('');
  const rows=Array.from({length:floorCount},(_,i)=>{
-  const floor=floorCount-i,floorUnits=floorUnitsFor(floor),count=Number(counts[floor-1])||floorUnits.length;
+  const floor=floorCount-i,count=floorCounts[floor-1],floorUnits=floorUnitsFor(floor);
   const cells=Array.from({length:count},(_,j)=>{
    const position=j+1,unit=floorUnits[j]||null;
-   return '<td><button type="button" class="unit-grid-cell'+(unit?' filled':' empty')+'" '+(unit?'data-edit-unit="'+esc(unit.id)+'"':'data-new-floor="'+floor+'" data-new-unit="'+position+'"')+'>'+(unit?esc(unit.unit_number??position):'<span aria-hidden="true">+</span>')+'</button></td>';
+   return '<div class="unit-grid-slot"><button type="button" class="unit-grid-cell'+(unit?' filled':' empty')+'" '+(unit?'data-edit-unit="'+esc(unit.id)+'"':'data-new-floor="'+floor+'" data-new-unit="'+position+'"')+'>'+(unit?esc(unit.unit_number??position):'<span aria-hidden="true">+</span>')+'</button></div>';
   }).join('');
-  const blanks=Array.from({length:Math.max(0,maxCount-count)},()=>'<td class="unit-grid-spacer"></td>').join('');
-  return '<tr><th scope="row">'+floor.toLocaleString('fa-IR')+'</th>'+cells+blanks+'</tr>';
+  return '<div class="unit-floor-row" style="--unit-count:'+Math.max(1,count)+'"><div class="unit-floor-label">'+floor.toLocaleString('fa-IR')+'</div>'+cells+'</div>';
  }).join('');
- return '<div class="unit-grid-scroll"><table class="unit-grid-table"><thead><tr><th scope="col" class="unit-grid-corner">طبقه</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+ return '<div class="unit-grid-scroll"><div class="unit-grid-head" style="--unit-count:'+Math.max(1,maxCount)+'"><span>طبقه</span>'+headers+'</div>'+rows+'</div>';
 }
 function userTable(){
  const users=state.users||[],units=state.units||[];
