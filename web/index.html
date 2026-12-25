@@ -188,6 +188,49 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
 /* Financial settings page */
 .finance-page{display:grid;gap:14px}.finance-card{background:#fff;border:1px solid #e6edf6;border-radius:22px;padding:17px;box-shadow:0 8px 24px #27436b0b}.finance-card-title{display:flex;align-items:center;gap:10px;margin-bottom:15px;color:#1e3558}.finance-card-title svg{width:22px;height:22px;color:#3e70ad}.finance-card-title strong{font-size:15px}.finance-segment{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border-radius:14px;background:#f0f4fa}.finance-segment button{border:0;border-radius:10px;padding:11px;background:transparent;color:#63738b;font-weight:700}.finance-segment button.active{background:#285a9e;color:#fff;box-shadow:0 4px 10px #285a9e30}.finance-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.finance-symbol{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;font-size:23px}.finance-symbol.monthly{background:#e8f1ff;color:#3266a8}.finance-symbol.owner{background:#fff0df;color:#a86a2c}.finance-divider{height:1px;background:#e9eef5;margin:5px 0 14px}.finance-subtitle{display:block;font-size:13px;color:#435875;margin-bottom:10px}.finance-installment-list{display:grid;gap:9px;margin-top:12px}.finance-installment{border:1px solid #e5ebf4;border-radius:14px;padding:12px;background:#f9fbfe}.finance-installment-head{display:flex;justify-content:space-between;align-items:center;color:#304c72;font-size:12px;margin-bottom:10px}.finance-remove{border:0;background:#fff0f0;color:#a34b4b;border-radius:8px;padding:6px 9px;font-size:11px}.finance-add{width:100%;border:1px dashed #9bb6d9;border-radius:12px;padding:12px;background:#f5f9ff;color:#3569a7;font-weight:700;margin-top:10px}.finance-total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px;border-radius:12px;background:#edf4fc;color:#526984;font-size:12px}.finance-total strong{font-size:15px;color:#244f86}.finance-page .field{margin-bottom:12px}.finance-page .field:last-child{margin-bottom:0}
 @media(prefers-color-scheme:dark){.finance-card{background:#1d2a3d;border-color:#35465c;box-shadow:none}.finance-card-title{color:#e2eaf5}.finance-segment{background:#111d2d}.finance-segment button{color:#a8b9ce}.finance-segment button.active{background:#2563a5;color:#fff}.finance-divider{background:#35465c}.finance-subtitle{color:#c6d4e7}.finance-installment{background:#111d2d;border-color:#35465c}.finance-installment-head{color:#d5e2f2}.finance-remove{background:#3a282d;color:#ffc6c6}.finance-add{background:#172a40;border-color:#426184;color:#8bc7ff}.finance-total{background:#172a40;color:#a8b9ce}.finance-total strong{color:#b9d8ff}}
+
+/* Expense category tree */
+.expense-tree{display:grid;gap:11px}
+.expense-group{overflow:hidden;border:1px solid #dce5f1;border-radius:17px;background:#fff;box-shadow:0 5px 16px #28466d08}
+.expense-parent{display:flex;align-items:center;gap:9px;padding:13px 12px;min-height:58px;background:#f0f5fc}
+.expense-toggle{display:flex;align-items:center;gap:9px;min-width:0;flex:1;border:0;background:transparent;color:#24466f;text-align:right;font-weight:800;font-size:13px;padding:0}
+.expense-toggle .chevron{width:17px;height:17px;flex:none;transition:transform .18s ease}
+.expense-toggle[aria-expanded="false"] .chevron{transform:rotate(90deg)}
+.expense-parent-actions,.expense-child-actions{display:flex;align-items:center;gap:4px;flex:none}
+.expense-icon-btn{width:31px;height:31px;display:grid;place-items:center;border:1px solid #dce5f1;border-radius:9px;background:#fff;color:#54708f;padding:0}
+.expense-icon-btn svg{width:15px;height:15px}
+.expense-icon-btn.danger{color:#b24c55;border-color:#f0d9dc}
+.expense-children{display:grid;gap:0;padding:4px 13px 10px 8px;margin-right:20px;border-right:2px solid #dce7f4}
+.expense-child{display:flex;align-items:center;gap:8px;min-height:43px;padding:5px 9px;border-bottom:1px solid #edf1f6;color:#526984;font-size:12px}
+.expense-child:last-child{border-bottom:0}
+.expense-child-mark{width:8px;height:8px;border-radius:2px;background:#8ba8ca;flex:none}
+.expense-child-name{min-width:0;flex:1}
+.expense-add-child{margin:8px 0 0;width:100%;border:1px dashed #a9bfdc;border-radius:10px;padding:9px;background:#f8fbff;color:#38699f;font-size:11px;font-weight:700}
+.expense-add-main{width:100%;border:1px dashed #8eadd3;border-radius:14px;padding:13px;background:#f4f8fe;color:#315f96;font-size:12px;font-weight:800}
+.expense-empty{padding:24px 12px;text-align:center;color:#8795a8;font-size:12px;border:1px dashed #d7e1ed;border-radius:15px}
+.expense-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#10213b88}
+.expense-modal{width:min(100%,390px);padding:19px;border-radius:20px;background:#fff;box-shadow:0 18px 60px #10213b40;display:grid;gap:13px}
+.expense-modal h3{margin:0;color:#263f61;font-size:15px}
+.expense-modal .field{margin:0}
+.expense-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.expense-modal-cancel{border:1px solid #dce5f1;background:#f7f9fc;color:#62738b;border-radius:11px;padding:11px;font-weight:700}
+@media(prefers-color-scheme:dark){
+ .expense-group{background:#1d2a3d;border-color:#35465c;box-shadow:none}
+ .expense-parent{background:#263750}
+ .expense-toggle{color:#e1ebf8}
+ .expense-icon-btn{background:#1b2a40;border-color:#40536d;color:#c3d6f0}
+ .expense-icon-btn.danger{background:#38282e;border-color:#68434b;color:#ffc2c8}
+ .expense-children{border-right-color:#435a77}
+ .expense-child{color:#c3d2e6;border-bottom-color:#34455c}
+ .expense-child-mark{background:#8cb7e5}
+ .expense-add-child{background:#172a40;border-color:#426184;color:#9acbff}
+ .expense-add-main{background:#172a40;border-color:#426184;color:#9acbff}
+ .expense-empty{border-color:#3a4b64;color:#9babc1}
+ .expense-modal{background:#1d2a3d}
+ .expense-modal h3{color:#e2eaf5}
+ .expense-modal-cancel{background:#263750;border-color:#40536d;color:#c4d2e4}
+}
+
 </style>
 <!-- pages-production-refresh-20261225 -->
 </head>
@@ -208,6 +251,7 @@ const iconUsers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const iconMonthly='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>';
 const iconOwner='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>';
 const iconExpenses='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/><path d="m16 16 2 2 3-4"/></svg>';
+const iconPencil='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';const iconTrash='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>';
 const iconFinance='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg>';
 const iconCheck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>';
 function setScreen(name){state.screen=name;render();if(name==='settings'&&state.token&&!state.building){api('/building').then(r=>{if(r.ok){state.building=r.data.building;render()}}).catch(()=>{})}}
@@ -222,7 +266,7 @@ async function api(path,method='GET',body=null,auth=true){
 }
 function apiError(r){
  const e=r?.data?.error;
- const messages={INVALID_USER_DATA:'اطلاعات واردشده معتبر نیست.',EMAIL_SENDING_NOT_CONFIGURED:'ارسال ایمیل هنوز روی سرور راه‌اندازی نشده است. در حال حاضر ثبت‌نام با تأیید ایمیل ممکن نیست.',EMAIL_DELIVERY_FAILED:'ارسال کد تأیید ناموفق بود.',ACCOUNT_EXISTS:'این شماره موبایل قبلاً ثبت شده است.',INVALID_OTP:'کد تأیید اشتباه است.',OTP_EXPIRED_OR_MISSING:'کد تأیید منقضی شده یا وجود ندارد.',OTP_ATTEMPTS_EXCEEDED:'تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است.',BUILDING_ALREADY_EXISTS:'برای این حساب قبلاً ساختمان ثبت شده است.',INVALID_BUILDING_DATA:'اطلاعات ساختمان را بررسی کنید.',BUILDING_STRUCTURE_LOCKED:'ساختار طبقات و تعداد واحدها پس از ثبت قابل تغییر نیست.',INVALID_UNITS_DATA:'اطلاعات واحد را بررسی کنید.',UNIT_ALREADY_EXISTS:'این شماره واحد قبلاً در این طبقه ثبت شده است.',LOGO_TOO_LARGE:'حجم لوگو باید کمتر از ۲۰۰ کیلوبایت باشد.',INVALID_LOGO_TYPE:'فرمت لوگو باید PNG، JPG یا WebP باشد.',UNAUTHORIZED:'نشست شما معتبر نیست؛ دوباره وارد شوید.',INVALID_CREDENTIALS:'شماره موبایل یا رمز عبور صحیح نیست.'};
+ const messages={INVALID_USER_DATA:'اطلاعات واردشده معتبر نیست.',EMAIL_SENDING_NOT_CONFIGURED:'ارسال ایمیل هنوز روی سرور راه‌اندازی نشده است. در حال حاضر ثبت‌نام با تأیید ایمیل ممکن نیست.',EMAIL_DELIVERY_FAILED:'ارسال کد تأیید ناموفق بود.',ACCOUNT_EXISTS:'این شماره موبایل قبلاً ثبت شده است.',INVALID_OTP:'کد تأیید اشتباه است.',OTP_EXPIRED_OR_MISSING:'کد تأیید منقضی شده یا وجود ندارد.',OTP_ATTEMPTS_EXCEEDED:'تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است.',BUILDING_ALREADY_EXISTS:'برای این حساب قبلاً ساختمان ثبت شده است.',INVALID_BUILDING_DATA:'اطلاعات ساختمان را بررسی کنید.',BUILDING_STRUCTURE_LOCKED:'ساختار طبقات و تعداد واحدها پس از ثبت قابل تغییر نیست.',INVALID_UNITS_DATA:'اطلاعات واحد را بررسی کنید.',UNIT_ALREADY_EXISTS:'این شماره واحد قبلاً در این طبقه ثبت شده است.',LOGO_TOO_LARGE:'حجم لوگو باید کمتر از ۲۰۰ کیلوبایت باشد.',INVALID_LOGO_TYPE:'فرمت لوگو باید PNG، JPG یا WebP باشد.',UNAUTHORIZED:'نشست شما معتبر نیست؛ دوباره وارد شوید.',INVALID_CREDENTIALS:'شماره موبایل یا رمز عبور صحیح نیست.',EXPENSE_CATEGORY_EXISTS:'این عنوان قبلاً در همین سرفصل ثبت شده است.',INVALID_EXPENSE_CATEGORY:'عنوان باید بین ۱ تا ۸۰ نویسه باشد.',INVALID_EXPENSE_PARENT:'سرفصل انتخاب‌شده معتبر نیست.',EXPENSE_CATEGORY_NOT_FOUND:'این سرفصل یا زیرشاخه پیدا نشد.'};
  return messages[e]||('درخواست انجام نشد. کد خطا: '+(r?.status||'ارتباط با سرور برقرار نشد'));
 }
 async function run(action){
@@ -365,7 +409,7 @@ function render(){
  const currencyControl='<div class="finance-currency"><span>واحد پول ساختمان</span><div class="finance-currency-switch"><button type="button" data-currency="rial" class="'+(draft.currency==='rial'?'active':'')+'">ریال</button><button type="button" data-currency="toman" class="'+(draft.currency==='toman'?'active':'')+'">تومان</button></div></div>';
  if(section==='home'){
   app.innerHTML='<section class="finance-page">'+alertBox(msg)+currencyControl+'<div class="finance-hub"><button type="button" class="finance-hub-card monthly" data-finance-section="monthly"><span class="finance-hub-icon">'+iconMonthly+'</span><strong>شارژ ماهیانه</strong></button><button type="button" class="finance-hub-card owner" data-finance-section="owner"><span class="finance-hub-icon">'+iconOwner+'</span><strong>شارژ مالکانه</strong></button><button type="button" class="finance-hub-card expenses" data-finance-section="expenses"><span class="finance-hub-icon">'+iconExpenses+'</span><strong>هزینه‌ها</strong></button></div><button class="linkbtn" id="back-settings">بازگشت به تنظیمات اولیه</button></section>';
-  document.querySelectorAll('[data-finance-section]').forEach(b=>b.onclick=()=>{state.financeSection=b.dataset.financeSection;state.message='';render()});
+  document.querySelectorAll('[data-finance-section]').forEach(b=>b.onclick=()=>{const target=b.dataset.financeSection;state.financeSection=target;state.message='';if(target==='expenses')run(async()=>{const r=await api('/expense-categories');if(!r.ok){state.message=apiError(r);return}state.expenseCategories=r.data.categories||[];state.expenseOpen={};render()});else render()});
  }else if(section==='monthly'){
   app.innerHTML=shell('شارژ ماهیانه','', '<section class="finance-page">'+alertBox(msg)+currencyControl+'<div class="finance-card">'+moneyInput('monthlyAmount','مبلغ شارژ ماهیانه',draft.monthlyAmount)+'<div class="finance-date-grid">'+dateInput('تاریخ اعمال','monthlyEffective',draft.monthlyEffective)+dateInput('تاریخ سررسید','monthlyDue',draft.monthlyDue)+'</div></div><button class="primary" id="save-finance">ذخیره</button><button class="linkbtn" id="finance-home">بازگشت به تنظیمات مالی</button></section>');
  }else if(section==='owner'){
@@ -377,7 +421,26 @@ function render(){
   const updateTotal=()=>{const total=[...document.querySelectorAll('[name^=installmentAmount]')].reduce((n,x)=>n+(Number(x.value.replace(/[^0-9]/g,''))||0),0);$('#installment-total')&&($('#installment-total').textContent=total.toLocaleString('fa-IR')+' '+(draft.currency==='rial'?'ریال':'تومان'))};
   updateTotal();
  }else if(section==='expenses'){
-  app.innerHTML='<section class="finance-page">'+alertBox(msg)+'<div class="finance-card finance-coming"><span class="finance-coming-icon">'+iconExpenses+'</span></div><button class="linkbtn" id="finance-home">بازگشت به تنظیمات مالی</button></section>';
+  const categories=state.expenseCategories||[];
+  const parents=categories.filter(c=>!c.parent_id);
+  const expanded=state.expenseOpen||{};
+  const iconButton=(kind,id,label,icon)=>'<button type="button" class="expense-icon-btn '+(kind==='delete'?'danger':'')+'" data-'+kind+'-category="'+esc(id)+'" aria-label="'+label+'" title="'+label+'">'+icon+'</button>';
+  const parentRows=parents.map(parent=>{
+   const children=categories.filter(c=>String(c.parent_id)===String(parent.id));
+   const isOpen=expanded[parent.id]!==false;
+   const childRows=children.map(child=>'<div class="expense-child"><span class="expense-child-mark"></span><span class="expense-child-name">'+esc(child.name)+'</span><span class="expense-child-actions">'+iconButton('edit',child.id,'ویرایش',iconPencil)+iconButton('delete',child.id,'حذف',iconTrash)+'</span></div>').join('');
+   return '<section class="expense-group"><div class="expense-parent"><button type="button" class="expense-toggle" data-toggle-category="'+esc(parent.id)+'" aria-expanded="'+(isOpen?'true':'false')+'"><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg><span>'+esc(parent.name)+'</span><small style="font-size:10px;color:#8a9ab0;font-weight:600">('+children.length.toLocaleString('fa-IR')+')</small></button><span class="expense-parent-actions">'+iconButton('edit',parent.id,'ویرایش',iconPencil)+iconButton('delete',parent.id,'حذف',iconTrash)+'</span></div><div class="expense-children" '+(isOpen?'':'hidden')+'>'+childRows+'<button type="button" class="expense-add-child" data-add-child="'+esc(parent.id)+'">＋ افزودن زیرشاخه</button></div></section>';
+  }).join('');
+  const modal=state.expenseModal?'<div class="expense-modal-backdrop" id="expense-modal-backdrop"><form class="expense-modal" id="expense-category-form"><h3>'+(state.expenseModal.id?'ویرایش '+(state.expenseModal.parentId?'زیرشاخه':'سرفصل'):'افزودن '+(state.expenseModal.parentId?'زیرشاخه':'سرفصل'))+'</h3><label class="field"><span>عنوان</span><input name="expenseCategoryName" maxlength="80" required autocomplete="off" placeholder="عنوان را وارد کنید" value="'+esc(state.expenseModal.name||'')+'"></label><div class="expense-modal-actions"><button type="submit" class="primary" '+(state.busy?'disabled':'')+'>ذخیره</button><button type="button" class="expense-modal-cancel" id="expense-modal-cancel">انصراف</button></div></form></div>':'';
+  app.innerHTML='<section class="finance-page">'+alertBox(msg)+'<button type="button" class="expense-add-main" id="add-expense-category">＋ افزودن سرفصل جدید</button>'+(parents.length?'<div class="expense-tree">'+parentRows+'</div>':'<div class="expense-empty">هنوز سرفصلی تعریف نشده است.</div>')+'<button class="linkbtn" id="finance-home">بازگشت به تنظیمات مالی</button>'+modal+'</section>';
+  $('#add-expense-category')?.addEventListener('click',()=>{state.expenseModal={parentId:null,name:''};render();$('#expenseCategoryName')?.focus();document.querySelector('[name=expenseCategoryName]')?.focus()});
+  document.querySelectorAll('[data-toggle-category]').forEach(b=>b.onclick=()=>{state.expenseOpen=state.expenseOpen||{};const id=b.dataset.toggleCategory;state.expenseOpen[id]=state.expenseOpen[id]===false;render()});
+  document.querySelectorAll('[data-add-child]').forEach(b=>b.onclick=()=>{state.expenseModal={parentId:b.dataset.addChild,name:''};render();document.querySelector('[name=expenseCategoryName]')?.focus()});
+  document.querySelectorAll('[data-edit-category]').forEach(b=>b.onclick=()=>{const c=categories.find(x=>String(x.id)===String(b.dataset.editCategory));if(c){state.expenseModal={id:c.id,parentId:c.parent_id||null,name:c.name};render();document.querySelector('[name=expenseCategoryName]')?.focus()}});
+  document.querySelectorAll('[data-delete-category]').forEach(b=>b.onclick=()=>{const c=categories.find(x=>String(x.id)===String(b.dataset.deleteCategory));if(!c)return;const hasChildren=categories.some(x=>String(x.parent_id)===String(c.id));if(!confirm(hasChildren?'با حذف این سرفصل، زیرشاخه‌های آن نیز حذف می‌شوند. ادامه می‌دهید؟':'این مورد حذف شود؟'))return;run(async()=>{const r=await api('/expense-categories/'+encodeURIComponent(c.id),'DELETE');if(!r.ok){state.message=apiError(r);return}const fresh=await api('/expense-categories');if(!fresh.ok){state.message=apiError(fresh);return}state.expenseCategories=fresh.data.categories||[];state.message='';render()})});
+  $('#expense-modal-cancel')?.addEventListener('click',()=>{state.expenseModal=null;render()});
+  $('#expense-modal-backdrop')?.addEventListener('click',e=>{if(e.target.id==='expense-modal-backdrop'){state.expenseModal=null;render()}});
+  $('#expense-category-form')?.addEventListener('submit',e=>{e.preventDefault();const name=document.querySelector('[name=expenseCategoryName]')?.value.trim();if(!name)return;const modalState=state.expenseModal;run(async()=>{const r=await api(modalState.id?'/expense-categories/'+encodeURIComponent(modalState.id):'/expense-categories',modalState.id?'PUT':'POST',{name,parentId:modalState.parentId||null});if(!r.ok){state.message=apiError(r);return}const fresh=await api('/expense-categories');if(!fresh.ok){state.message=apiError(fresh);return}state.expenseCategories=fresh.data.categories||[];state.expenseModal=null;state.message='';render()})});
  }
  const readDraft=()=>{
   const v=n=>document.querySelector('[name="'+n+'"]')?.value;
