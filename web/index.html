@@ -338,7 +338,7 @@ function openJalaliPicker(input){
  document.body.appendChild(overlay);draw();
 }
 function render(){
- const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');if(pageTitle)pageTitle.textContent=state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':'تنظیمات مدیر ساختمان';
+ const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');if(pageTitle)pageTitle.textContent=state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':state.screen==='user-list'?'لیست کاربران':'تنظیمات مدیر ساختمان';
  if(state.screen==='login'){
  app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
@@ -447,7 +447,7 @@ function render(){
  $('#open-user-list').onclick=()=>setScreen('user-list');
  $('#back-settings').onclick=()=>{state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('settings')};
  }else if(state.screen==='user-list'){
- app.innerHTML=shell('لیست کاربران','برای دیدن جزئیات، شماره واحد یا ردیف مالک و ساکن را لمس کنید.','<section class="panel user-list-page">'+userTable()+'<button class="secondary" id="back-user-form" type="button">بازگشت به تعریف کاربران</button></section>');
+ app.innerHTML='<section class="panel user-list-page">'+userTable()+'<button class="secondary" id="back-user-form" type="button">بازگشت به تعریف کاربران</button></section>';
  document.querySelectorAll('[data-edit-user]').forEach(b=>b.onclick=e=>{e.stopPropagation();const u=state.users.find(x=>x.id===b.dataset.editUser);state.editingUserId=b.dataset.editUser;state.userDraft=null;state.editingRelations=(u?.relations||[]).map(r=>({...r,originalType:r.relationType}));state.message='';setScreen('users')});
  document.querySelectorAll('[data-unit-detail]').forEach(b=>b.onclick=()=>{
   const unit=state.units.find(x=>String(x.id)===String(b.dataset.unitDetail));if(!unit)return;
