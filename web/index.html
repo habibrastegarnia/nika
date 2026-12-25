@@ -106,6 +106,28 @@ main{padding:26px 22px 40px;min-height:calc(100dvh - 92px)}
  .detail-person-head,.detail-field strong{color:#e2eaf5}.detail-field span{color:#a5b3c8}
 }
 @media(max-width:360px){.compact-roster th:nth-child(1){width:52px}.compact-roster th:nth-child(2){width:72px}.compact-roster th:nth-child(4){width:38px}.compact-roster th,.compact-roster td{padding:9px 4px}.compact-role{font-size:10px}.compact-name{font-size:11px}}
+/* Floor-by-floor unit grid: every slot opens its unit editor */
+.unit-grid-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e3eaf3;border-radius:15px;background:#fff}
+.unit-grid-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:12px}
+.unit-grid-table th,.unit-grid-table td{min-width:76px;padding:8px;text-align:center;white-space:nowrap;border-bottom:1px solid #e9eef5;border-left:1px solid #e9eef5}
+.unit-grid-table thead th{background:#f2f6fc;color:#526681;font-size:11px;font-weight:800}
+.unit-grid-table tbody th{min-width:82px;background:#f7f9fc;color:#425875;font-weight:800}
+.unit-grid-table tr:last-child th,.unit-grid-table tr:last-child td{border-bottom:0}
+.unit-grid-cell{width:100%;min-width:58px;min-height:54px;border:1px solid #dce6f3;border-radius:10px;background:#f5f8fd;color:#2d568e;font-size:15px;font-weight:800;font-family:inherit}
+.unit-grid-cell.filled{background:#eaf2ff;border-color:#cbdcf4;color:#244f88}
+.unit-grid-cell.empty{background:#fbfcff;border-style:dashed;color:#8b9bb1;font-size:20px}
+.unit-grid-cell:active{transform:scale(.97)}
+.unit-grid-spacer{background:#fafbfd}
+@media(prefers-color-scheme:dark){
+ .unit-grid-scroll{background:#172338;border-color:#35465f}
+ .unit-grid-table th,.unit-grid-table td{border-bottom-color:#35465f;border-left-color:#35465f}
+ .unit-grid-table thead th{background:#263750;color:#d0def2}
+ .unit-grid-table tbody th{background:#202f46;color:#d0def2}
+ .unit-grid-cell{background:#24354e;border-color:#425775;color:#d8e6ff}
+ .unit-grid-cell.filled{background:#1b2f4d;border-color:#385477;color:#d8e6ff}
+ .unit-grid-cell.empty{background:#1a293e;border-color:#52647d;color:#aabbd2}
+ .unit-grid-spacer{background:#1a293e}
+}
 .hidden{display:none!important}.foot{padding:0 22px 24px;text-align:center;color:#a1acbc;font-size:10px}
 @media(min-width:600px){.preview{margin:26px auto;min-height:calc(100dvh - 52px);border-radius:28px}.status{border-radius:28px 28px 0 0}body{padding:1px}}
 .relation-list{display:grid;gap:12px;margin:12px 0 16px}.relation-card{border:1px solid #e1e8f2;border-radius:14px;padding:13px;background:#fbfcff}.relation-card .field{margin-bottom:10px}.relation-card .field:last-child{margin-bottom:0}.relation-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#35527c;font-size:13px;font-weight:700}.relation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.date-overlay{position:fixed;inset:0;background:#15243b88;z-index:1000;display:grid;place-items:center;padding:18px}.date-dialog{width:min(390px,100%);background:#fff;border-radius:22px;padding:18px;box-shadow:0 20px 60px #10213b44}.date-dialog h3{margin:0;font-size:16px}.date-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.date-close{border:0;background:#f1f4f9;border-radius:10px;width:36px;height:36px;font-size:22px;color:#526681}.date-nav{display:grid;grid-template-columns:38px minmax(0,1fr) 78px 38px;gap:7px;align-items:center;margin-bottom:14px}.date-nav button{height:40px;border:1px solid #dce5f1;background:#f5f8fd;border-radius:11px;color:#315b94;font-size:22px}.date-nav select,.date-nav input{min-width:0;width:100%;height:40px;border:1px solid #dce5f1;border-radius:11px;background:#fbfcff;color:#253b5d;font-weight:700;padding:0 9px}.date-nav input{text-align:center}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.date-weekdays{margin-bottom:6px;text-align:center;color:#8a97aa;font-size:12px}.date-weekdays span{padding:7px 0}.date-days button,.date-empty{min-height:42px}.date-days button{border:1px solid #e6ecf4;background:#f8faff;border-radius:11px;padding:8px 0;color:#253b5d}.date-days button:active{transform:scale(.96)}.date-days button.selected{background:#285a9e;color:white;border-color:#285a9e}.date-actions{display:flex;gap:9px;margin-top:15px}.date-actions button{flex:1;border:1px solid #dce5f1;background:#f6f8fc;border-radius:11px;padding:11px;color:#315b94;font-weight:700}.field input[readonly]{background:#f8faff;cursor:pointer}
@@ -207,7 +229,23 @@ async function run(action){
 }
 function shell(head,sub,content,eyebrow='نسخهٔ اول نیکا'){return '<div class="page-head"><div class="eyebrow">'+eyebrow+'</div><h1>'+head+'</h1><p>'+sub+'</p></div>'+content}
 function field(label,name,type='text',placeholder=''){return '<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" placeholder="'+placeholder+'" autocomplete="off"></label>'}
-function unitTable(){const rows=state.units||[];if(!rows.length)return '<div class="empty-rows">هنوز واحدی ثبت نشده است.</div>';return '<table><thead><tr><th>طبقه</th><th>شماره واحد</th><th>متراژ</th><th>ساکنان</th><th>عملیات</th></tr></thead><tbody>'+rows.map(u=>'<tr><td>'+(u.floor_number??'—')+'</td><td>'+(u.unit_number??'—')+'</td><td>'+(u.area_m2??'—')+'</td><td>'+(u.resident_count??'—')+'</td><td><div class="row-actions"><button data-edit-unit="'+esc(u.id)+'">ویرایش</button><button class="danger" data-delete-unit="'+esc(u.id)+'">حذف</button></div></td></tr>').join('')+'</tbody></table>'}
+function unitTable(){
+ const units=state.units||[],counts=state.building?.unitsPerFloor||[];
+ const floorCount=Number(state.floorCount)||counts.length||0;
+ if(!floorCount)return '<div class="empty-rows">اطلاعات طبقات ساختمان در دسترس نیست.</div>';
+ const maxCount=Math.max(0,...Array.from({length:floorCount},(_,i)=>Number(counts[i])||units.filter(u=>Number(u.floor_number)===i+1).length));
+ const headers=Array.from({length:maxCount},(_,i)=>'<th>واحد '+(i+1).toLocaleString('fa-IR')+'</th>').join('');
+ const rows=Array.from({length:floorCount},(_,i)=>{
+  const floor=i+1,count=Number(counts[i])||units.filter(u=>Number(u.floor_number)===floor).length;
+  const cells=Array.from({length:count},(_,j)=>{
+   const position=j+1,unit=units.find(u=>Number(u.floor_number)===floor&&Number(u.unit_number)===position);
+   return '<td><button type="button" class="unit-grid-cell'+(unit?' filled':' empty')+'" '+(unit?'data-edit-unit="'+esc(unit.id)+'"':'data-new-floor="'+floor+'" data-new-unit="'+position+'"')+'>'+(unit?esc(unit.unit_number??position):'<span aria-hidden="true">+</span>')+'</button></td>';
+  }).join('');
+  const blanks=Array.from({length:Math.max(0,maxCount-count)},()=>'<td class="unit-grid-spacer"></td>').join('');
+  return '<tr><th scope="row">طبقه '+floor.toLocaleString('fa-IR')+'</th>'+cells+blanks+'</tr>';
+ }).join('');
+ return '<div class="unit-grid-scroll"><table class="unit-grid-table"><thead><tr><th>طبقه</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
 function userTable(){
  const users=state.users||[],units=state.units||[];
  if(!units.length)return '<div class="empty-rows">هنوز واحدی ثبت نشده است.</div>';
@@ -296,7 +334,7 @@ function openJalaliPicker(input){
  document.body.appendChild(overlay);draw();
 }
 function render(){
- const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');if(pageTitle)pageTitle.textContent='تنظیمات مدیر ساختمان';
+ const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');if(pageTitle)pageTitle.textContent=state.screen==='units'?'تعریف واحدها':'تنظیمات مدیر ساختمان';
  if(state.screen==='login'){
  app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
@@ -314,7 +352,7 @@ function render(){
  $('#back-register').onclick=()=>setScreen('register');
  }else if(state.screen==='settings'){
  app.innerHTML='<div class="center"><button class="menu-card" id="define"><span class="tile">'+iconBuilding+'</span><span><strong>تعریف ساختمان</strong><small>ثبت مشخصات و ساختار ساختمان</small></span></button><button class="menu-card" id="define-units" style="margin-top:12px"><span class="tile">'+iconUnits+'</span><span><strong>تعریف واحدها</strong><small>ثبت طبقه، متراژ و تعداد ساکنان هر واحد</small></span></button><button class="menu-card" id="define-finance" style="margin-top:12px"><span class="tile">'+iconFinance+'</span><span><strong>تنظیمات مالی</strong><small>واحد پول و شارژهای ساختمان</small></span></button><button class="menu-card" id="define-users" style="margin-top:12px"><span class="tile">'+iconUsers+'</span><span><strong>تعریف کاربران</strong><small>ثبت مشخصات و راه‌های تماس کاربران</small></span></button><button class="logout" id="logout">خروج از حساب</button></div>';
- $('#define').onclick=()=>{state.message='';setScreen('building')};$('#define-finance').onclick=()=>{state.message='';setScreen('finance')};$('#define-users').onclick=()=>run(async()=>{state.message='';const [r,u]=await Promise.all([api('/users'),api('/units')]);if(!r.ok){state.message=apiError(r);return}if(!u.ok){state.message=apiError(u);return}state.users=r.data.users||[];state.units=u.data.units||[];state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('users')});$('#define-units').onclick=()=>run(async()=>{state.message='';const r=await api('/units');if(!r.ok){state.message=apiError(r);return}state.floorCount=Number(r.data.floorCount)||8;state.units=r.data.units||[];state.editingUnitId=null;setScreen('units')});$('#logout').onclick=logout;
+ $('#define').onclick=()=>{state.message='';setScreen('building')};$('#define-finance').onclick=()=>{state.message='';setScreen('finance')};$('#define-users').onclick=()=>run(async()=>{state.message='';const [r,u]=await Promise.all([api('/users'),api('/units')]);if(!r.ok){state.message=apiError(r);return}if(!u.ok){state.message=apiError(u);return}state.users=r.data.users||[];state.units=u.data.units||[];state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('users')});$('#define-units').onclick=()=>run(async()=>{state.message='';const [r,b]=await Promise.all([api('/units'),api('/building')]);if(!r.ok){state.message=apiError(r);return}if(!b.ok){state.message=apiError(b);return}state.floorCount=Number(r.data.floorCount)||8;state.units=r.data.units||[];state.building=b.data.building||null;state.editingUnitId=null;state.newUnitDefaults=null;setScreen('units')});$('#logout').onclick=logout;
  }else if(state.screen==='finance'){
  const draft=state.financeDraft||{currency:'toman',monthlyAmount:'',monthlyEffective:'',monthlyDue:'',ownerAmount:'',ownerEffective:'',ownerDue:'',paymentMode:'once',installments:[]};
  const section=state.financeSection||'home';
@@ -370,16 +408,17 @@ function render(){
  $('#back-settings').onclick=()=>setScreen('settings');
  }else if(state.screen==='units'){
  state.units=state.units||[];
- app.innerHTML=shell('تعریف واحدها','اطلاعات هر واحد را وارد و ثبت کنید. پس از ثبت، فرم برای واحد بعدی خالی می‌شود.', '<section class="panel">'+alertBox(msg)+field('شماره واحد','unitNumber','number','شماره واحد را وارد کنید')+'<label class="field"><span>طبقه</span><select name="floorNumber" style="width:100%;border:1px solid #dfe6f0;background:#fbfcff;border-radius:12px;padding:13px 14px;color:#17233b"><option value="">انتخاب طبقه (اختیاری)</option>'+Array.from({length:state.floorCount},(_,i)=>'<option value="'+(i+1)+'">طبقه '+(i+1).toLocaleString('fa-IR')+'</option>').join('')+'</select></label>'+field('متراژ (متر مربع)','areaM2','number','مثلاً ۱۲۰')+field('تعداد ساکنان','residentCount','number','تعداد ساکنان')+'<button class="primary" id="save-unit" '+(state.busy?'disabled':'')+'>'+btn(state.editingUnitId?'ذخیره ویرایش':'ثبت واحد')+'</button>'+(state.editingUnitId?'<button class="secondary" id="cancel-unit-edit" type="button">لغو ویرایش</button>':'')+'<button class="linkbtn" id="back-settings">بازگشت به تنظیمات اولیه</button></section><section class="records"><h2>فهرست واحدهای ثبت‌شده</h2><div class="table-wrap">'+unitTable()+'</div></section>');
+ app.innerHTML='<section class="panel">'+alertBox(msg)+field('شماره واحد','unitNumber','number','شماره واحد را وارد کنید')+'<label class="field"><span>طبقه</span><select name="floorNumber" style="width:100%;border:1px solid #dfe6f0;background:#fbfcff;border-radius:12px;padding:13px 14px;color:#17233b"><option value="">انتخاب طبقه (اختیاری)</option>'+Array.from({length:state.floorCount},(_,i)=>'<option value="'+(i+1)+'">طبقه '+(i+1).toLocaleString('fa-IR')+'</option>').join('')+'</select></label>'+field('متراژ (متر مربع)','areaM2','number','مثلاً ۱۲۰')+field('تعداد ساکنان','residentCount','number','تعداد ساکنان')+'<button class="primary" id="save-unit" '+(state.busy?'disabled':'')+'>'+btn(state.editingUnitId?'ذخیره ویرایش':'ثبت واحد')+'</button>'+(state.editingUnitId?'<button class="secondary" id="cancel-unit-edit" type="button">لغو ویرایش</button>':'')+'<button class="linkbtn" id="back-settings">بازگشت به تنظیمات اولیه</button></section><section class="records"><h2>واحدهای هر طبقه</h2>'+unitTable()+'</section>';
  const unitNumber=$('[name=unitNumber]'),floorNumber=$('[name=floorNumber]'),areaM2=$('[name=areaM2]'),residentCount=$('[name=residentCount]');
  unitNumber.min=1;unitNumber.step=1;areaM2.min=0.1;areaM2.step='0.1';residentCount.min=0;residentCount.max=100;residentCount.step=1;
  floorNumber.insertAdjacentHTML('afterbegin','<option value="">انتخاب طبقه (اختیاری)</option>');floorNumber.value='';
- if(state.editingUnitId){const u=state.units.find(x=>x.id===state.editingUnitId);if(u){unitNumber.value=u.unit_number??'';floorNumber.value=u.floor_number??'';areaM2.value=u.area_m2??'';residentCount.value=u.resident_count??''}}
+ if(state.editingUnitId){const u=state.units.find(x=>String(x.id)===String(state.editingUnitId));if(u){unitNumber.value=u.unit_number??'';floorNumber.value=u.floor_number??'';areaM2.value=u.area_m2??'';residentCount.value=u.resident_count??''}}
+ else if(state.newUnitDefaults){unitNumber.value=state.newUnitDefaults.unitNumber??'';floorNumber.value=state.newUnitDefaults.floorNumber??'';state.newUnitDefaults=null}
  $('#save-unit').onclick=()=>{const payload={unitNumber:unitNumber.value.trim()||null,floorNumber:floorNumber.value||null,areaM2:areaM2.value.trim()||null,residentCount:residentCount.value.trim()||null};run(async()=>{const r=await api(state.editingUnitId?'/units/'+encodeURIComponent(state.editingUnitId):'/units',state.editingUnitId?'PUT':'POST',payload);if(!r.ok){state.message=apiError(r);return}state.editingUnitId=null;const fresh=await api('/units');state.units=fresh.data.units||[];state.message='اطلاعات واحد ذخیره شد.';setScreen('units')})};
  if($('#cancel-unit-edit'))$('#cancel-unit-edit').onclick=()=>{state.editingUnitId=null;state.message='';setScreen('units')};
- document.querySelectorAll('[data-edit-unit]').forEach(b=>b.onclick=()=>{state.editingUnitId=b.dataset.editUnit;state.message='';setScreen('units')});
- document.querySelectorAll('[data-delete-unit]').forEach(b=>b.onclick=()=>{if(!confirm('این واحد حذف شود؟'))return;run(async()=>{const r=await api('/units/'+encodeURIComponent(b.dataset.deleteUnit),'DELETE');if(!r.ok){state.message=apiError(r);return}const fresh=await api('/units');state.units=fresh.data.units||[];state.message='واحد حذف شد.';setScreen('units')})});
- $('#back-settings').onclick=()=>{state.editingUnitId=null;setScreen('settings')};
+ document.querySelectorAll('[data-edit-unit]').forEach(b=>b.onclick=()=>{state.editingUnitId=b.dataset.editUnit;state.newUnitDefaults=null;state.message='';setScreen('units')});
+ document.querySelectorAll('[data-new-floor]').forEach(b=>b.onclick=()=>{state.editingUnitId=null;state.newUnitDefaults={floorNumber:b.dataset.newFloor,unitNumber:b.dataset.newUnit};state.message='';setScreen('units')});
+ $('#back-settings').onclick=()=>{state.editingUnitId=null;state.newUnitDefaults=null;setScreen('settings')};
  }else if(state.screen==='users'){
  state.users=state.users||[];state.editingRelations=state.editingRelations||[];
  const unitOptions='<option value="">انتخاب واحد</option>'+state.units.map(u=>'<option value="'+esc(u.id)+'">واحد '+esc(u.unit_number??'—')+' · طبقه '+esc(u.floor_number??'—')+'</option>').join('');
