@@ -588,7 +588,7 @@ export default {
         response = manager ? await getChargePayments(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname.startsWith("/charge-payments/") && request.method === "PUT") {
         const manager = await getManager(request, env);
-        response = manager ? await reviewChargePayment(decodeURIComponent(url.pathname.slice(16)), await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+        response = manager ? await reviewChargePayment(decodeURIComponent(url.pathname.slice(17)), await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/users" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getUsers(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
