@@ -18,6 +18,13 @@ Cloudflare Worker: `building-app-api`
 - `GET /auth/me` — `Authorization: Bearer <token>`
 - `GET /building` — authenticated
 - `POST /building` — authenticated; JSON: `{ "name", "address", "residentialFloors", "parkingFloors", "unitsPerFloor", "logoMime", "logoBase64" }`
+- `GET /finance-settings`, `POST /finance-settings` — manager-only persistent monthly/owner charge configuration
+- `GET /user/charges?unitNumber=...&role=مالک|ساکن` — building-user charge periods, balances and payment history
+- `POST /user/charge-payments` — submit bank transfer amount, Jalali date, bank trace, selected periods and optional receipt image
+- `GET /charge-payments` — manager review queue
+- `PUT /charge-payments/{id}` — manager approval or rejection; rejection requires a note
+
+Charge submissions are stored as pending and do not reduce balances until the manager approves them. Receipt images are stored in D1 as base64 data (PNG/JPEG/WebP, maximum 500 KB). The schema is in `backend/migrations/0003_charge_payments.sql`.
 
 The server calculates `totalUnits` from `unitsPerFloor`. The first version allows one building per manager. Logo uploads are stored as D1 BLOB data (PNG/JPEG/WebP, maximum 200 KB).
 
