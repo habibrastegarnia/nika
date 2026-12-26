@@ -446,7 +446,16 @@ function chargePeriods(settings,includeOwner,includeMonthly){
  const out=[];
  if(includeMonthly&&Number(settings.monthlyAmount)>0){
   const year=(String(settings.monthlyEffective||"").match(/^(\d{4})/)||[])[1]||"1405";
-  CHARGE_MONTHS.forEach((month,i)=>out.push({key:"monthly:"+year+":"+(i+1),type:"monthly",label:month,amount:Number(settings.monthlyAmount),due:settings.monthlyDue||"",year}));
+  const startMonth=Number((String(settings.monthlyEffective||"").match(/^\d{4}\/(\d{1,2})/)||[])[1]||1);
+  const parts=new Intl.DateTimeFormat("en-US-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
+  const current=Object.fromEntries(parts.filter(x=>x.type!=="literal").map(x=>[x.type,Number(x.value)]));
+  const currentYear=current.year||Number(year),currentMonth=current.month||12,currentDay=current.day||31;
+  const dueDay=Number((String(settings.monthlyDue||"").match(/^\d{4}\/\d{1,2}\/(\d{1,2})/)||[])[1]||1);
+  CHARGE_MONTHS.forEach((month,i)=>{
+   const monthNo=i+1;if(monthNo<startMonth)return;
+   const isDue=Number(year)<currentYear||(Number(year)===currentYear&&(monthNo<currentMonth||(monthNo===currentMonth&&currentDay>=dueDay)));
+   out.push({key:"monthly:"+year+":"+monthNo,type:"monthly",label:month,amount:Number(settings.monthlyAmount),due:settings.monthlyDue||"",year,isDue});
+  });
  }
  if(includeOwner&&Number(settings.ownerAmount)>0){
   if(settings.paymentMode==="installments"&&Array.isArray(settings.installments)&&settings.installments.length){
@@ -470,7 +479,7 @@ async function getUserCharges(request,env){
  const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id).all();
  const rows=payments.results||[],allocations=new Map();
  for(const r of rows){if(!allocations.has(r.period_key))allocations.set(r.period_key,[]);if(r.period_key)allocations.get(r.period_key).push({status:r.status,paymentId:r.id})}
- const shaped=periods.map(p=>{const a=allocations.get(p.key)||[];const status=a.some(x=>x.status==="approved")?"paid":a.some(x=>x.status==="pending")?"pending":"unpaid";return {...p,status}});
+ const shaped=periods.map(p=>{const a=allocations.get(p.key)||[];const status=a.some(x=>x.status==="approved")?"paid":a.some(x=>x.status==="pending")?"pending":p.isDue===false?"upcoming":"unpaid";return {...p,status}});
  const historyMap=new Map();for(const r of rows){if(!historyMap.has(r.id))historyMap.set(r.id,{id:r.id,amount:r.amount,paidAt:r.paid_at,bankTrace:r.bank_trace,status:r.status,rejectionNote:r.rejection_note,createdAt:r.created_at,periods:[]});if(r.period_key)historyMap.get(r.id).periods.push(r.period_key)}
  const history=[...historyMap.values()];
  return json({currency:settings.currency,unitNumber,role:role==="owner"?"مالک":"ساکن",periods:shaped,summary:{debtCount:shaped.filter(x=>x.status==="unpaid").length,pendingCount:shaped.filter(x=>x.status==="pending").length,paidCount:shaped.filter(x=>x.status==="paid").length,debtAmount:shaped.filter(x=>x.status==="unpaid").reduce((n,x)=>n+x.amount,0)},history:history.slice(0,2),allHistory:history});
@@ -486,7 +495,7 @@ async function submitChargePayment(data,request,env){
  const settings=JSON.parse(settingsRow.settings_json),periods=chargePeriods(settings,role==="owner",true);
  const keys=[...new Set(Array.isArray(data.periodKeys)?data.periodKeys.map(String):[])];
  if(!keys.length||keys.length>24)return json({error:"INVALID_PERIODS"},400);
- const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>p.type==="owner"&&role!=="owner"))return json({error:"INVALID_PERIODS"},400);
+ const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>(p.type==="owner"&&role!=="owner")||(p.isDue===false)))return json({error:"INVALID_PERIODS"},400);
  const total=selected.reduce((n,p)=>n+p.amount,0),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,"")));
  const paidAt=String(data.paidAt||"").trim(),bankTrace=String(data.bankTrace||"").trim();
  if(!Number.isSafeInteger(amount)||amount!==total||!/^\d{4}\/\d{2}\/\d{2}$/.test(paidAt)||bankTrace.length<4||bankTrace.length>80)return json({error:"INVALID_PAYMENT_DATA"},400);
