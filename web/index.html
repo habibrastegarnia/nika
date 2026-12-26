@@ -298,12 +298,12 @@ html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 /* Resident mobile dashboard */
 .user-dashboard-wrap{position:relative;min-height:100dvh;display:flex;flex-direction:column;padding:14px 16px calc(88px + env(safe-area-inset-bottom));background:var(--user-bg,#f8faff)}
 .user-dashboard-header{position:sticky;top:0;z-index:20;display:flex;flex-direction:row;direction:ltr;align-items:center;gap:12px;padding:9px 12px;margin-bottom:12px;background:#fff;border:1px solid #e8edf5;border-radius:16px;box-shadow:0 4px 16px #263b5b0a}
-.user-profile-summary{display:flex;direction:rtl;align-items:center;gap:11px;min-width:0;flex:1;order:2}
+.user-profile-summary{display:flex;direction:rtl;align-items:center;gap:11px;min-width:0;flex:1;order:0}
 .user-unit-avatar{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2c5eaa,#173b75);color:#fff;font-size:15px;font-weight:800;border:0;box-shadow:none}
 .user-profile-text{min-width:0;display:flex;flex-direction:column;gap:5px}
 .user-profile-name{font-size:13px;font-weight:800;color:#1b3156;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-profile-role{font-size:11px;color:#8290a4}
-.user-menu-trigger{width:42px;height:42px;flex:none;border:0;background:transparent;color:#344a68;display:grid;place-items:center;border-radius:12px;cursor:pointer}
+.user-menu-trigger{width:42px;height:42px;flex:none;order:2;border:0;background:transparent;color:#344a68;display:grid;place-items:center;border-radius:12px;cursor:pointer}
 .user-dashboard-content{flex:1;min-height:0}
 .user-bottom-nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,430px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:#ffffffed;border-top:1px solid #e6ecf4;box-shadow:0 -6px 22px #263b5b0d;backdrop-filter:blur(16px)}
 .user-nav-item{border:0;background:transparent;color:#8794a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px;font-size:10px;font-weight:700}
@@ -323,6 +323,28 @@ html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 html[data-theme="dark"] .user-drawer-group-label{color:#a5b3c8}
 html[data-theme="dark"] .user-drawer-item:active{background:#24354e}
 .user-profile-card{background:#fff;border:1px solid #e8edf5;border-radius:18px;padding:18px;margin-top:12px}
+.user-switcher-overlay{position:absolute;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:#101b2d70;opacity:0;transition:opacity .22s ease}
+.user-switcher-overlay[hidden]{display:none}
+.user-switcher-overlay.open{opacity:1}
+.user-switcher-sheet{width:100%;max-height:82%;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px #101b2d22;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.75,.25,1)}
+.user-switcher-overlay.open .user-switcher-sheet{transform:translateY(0)}
+.user-switcher-handle{width:38px;height:4px;border-radius:8px;background:#cbd2dd;margin:0 auto 15px}
+.user-switcher-title{display:flex;align-items:center;justify-content:space-between;color:#203858;font-size:15px;font-weight:800;margin-bottom:14px}
+.user-switcher-close{width:32px;height:32px;border:0;border-radius:10px;background:#f0f3f8;color:#526681;font-size:21px}
+.user-switcher-label{font-size:11px;font-weight:800;color:#718096;margin:15px 2px 7px}
+.user-switcher-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 12px;border:1px solid #e5ebf4;border-radius:12px;background:#fff;color:#2b3f5d;text-align:right;font-size:12px;margin:6px 0}
+.user-switcher-option.active{background:#eef3fb;border-color:#cbd9ed;color:#244f88;font-weight:800}
+.user-switcher-option small{font-size:10px;color:#8290a4}
+.user-switcher-confirm{width:100%;height:46px;border:0;border-radius:13px;background:linear-gradient(120deg,#285a9e,#1b4179);color:#fff;font-weight:800;margin-top:17px}
+html[data-theme="dark"] .user-switcher-sheet{background:#172338}
+html[data-theme="dark"] .user-switcher-title{color:#e2eaf5}
+html[data-theme="dark"] .user-switcher-handle{background:#60718a}
+html[data-theme="dark"] .user-switcher-close{background:#263750;color:#d0def2}
+html[data-theme="dark"] .user-switcher-label{color:#a5b3c8}
+html[data-theme="dark"] .user-switcher-option{background:#1b293e;border-color:#35465f;color:#e2eaf5}
+html[data-theme="dark"] .user-switcher-option.active{background:#223957;border-color:#49658a;color:#d8e6ff}
+html[data-theme="dark"] .user-switcher-option small{color:#a5b3c8}
+
 .user-profile-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f6;font-size:12px}
 .user-profile-line:last-child{border-bottom:0}
 .user-profile-line span{color:#8290a4}.user-profile-line strong{color:#263f64;text-align:left}
@@ -507,18 +529,28 @@ function openJalaliPicker(input){
  document.body.appendChild(overlay);draw();
 }
 
+function userActiveRelation(user){
+ const relations=user?.relations||[];
+ const selected=state.activeUserUnitNumber;
+ return relations.find(r=>String(r.unitNumber)===String(selected))||relations[0]||null;
+}
 function userRelationLabel(user){
- const types=(user?.relations||[]).map(r=>String(r.relationType||'').toLowerCase());
- const owner=types.some(x=>x.includes('owner')||x.includes('مالک'));
- const resident=types.some(x=>x.includes('resident')||x.includes('tenant')||x.includes('ساکن'));
- if(owner&&resident)return 'مالک/ساکن';
+ const relation=userActiveRelation(user);
+ const type=String(relation?.relationType||'').toLowerCase();
+ const owner=type.includes('owner')||type.includes('مالک')||type==='both';
+ const resident=type.includes('resident')||type.includes('tenant')||type.includes('ساکن')||type==='both';
+ if(owner&&resident)return state.activeUserRole||'مالک/ساکن';
  if(owner)return 'مالک';
  if(resident)return 'ساکن';
  return '';
 }
-function userUnitNumber(user){const r=user?.relations||[];return r.length?String(r[0].unitNumber??'—'):'—'}
+function userUnitNumber(user){const relation=userActiveRelation(user);return relation?String(relation.unitNumber??'—'):'—'}
 function userDashboardMarkup(){
  const u=state.userSession||{},name=String(u.fullName||'کاربر'),unit=userUnitNumber(u),role=userRelationLabel(u);
+ const activeRelation=userActiveRelation(u);
+ const relationType=String(activeRelation?.relationType||'').toLowerCase();
+ const roleOptions=(relationType==='both'||(relationType.includes('owner')&&relationType.includes('resident')))?['مالک','ساکن']:relationType.includes('owner')||relationType.includes('مالک')?['مالک']:relationType.includes('resident')||relationType.includes('tenant')||relationType.includes('ساکن')?['ساکن']:[];
+ const unitOptions=[...new Map((u.relations||[]).map(r=>[String(r.unitNumber),r])).values()];
  const active=state.screen==='user-profile'?'profile':state.screen==='user-messages'?'messages':state.screen==='user-charge'?'charge':'home';
  const icons={
  home:'<svg viewBox="0 0 24 24"><path d="m15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4"/><path d="M3 10v9a2 2 0 0 0 2 2h4"/></svg>',
@@ -547,10 +579,39 @@ function userDashboardMarkup(){
  };
  const currentMenu=menuPages[state.screen];
  const content=currentMenu?'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>':profile?'<div class="user-profile-card"><div class="user-profile-line"><span>نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></div><div class="user-profile-line"><span>شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong></div><div class="user-profile-line"><span>واحدها</span><strong>'+esc((u.relations||[]).map(x=>x.unitNumber).join('، ')||'—')+'</strong></div><div class="user-profile-line"><span>نسبت با واحد</span><strong>'+esc(role||'—')+'</strong></div></div>':messages?'<div></div>':'';
- return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button><div class="user-profile-summary"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></div></header><section class="user-dashboard-content">'+content+'</section><div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
+ const switcher='<div class="user-switcher-overlay" id="user-switcher" hidden><section class="user-switcher-sheet" role="dialog" aria-modal="true" aria-label="تغییر واحد و نقش"><div class="user-switcher-handle"></div><div class="user-switcher-title"><span>تغییر واحد و نقش</span><button type="button" class="user-switcher-close" id="user-switcher-close" aria-label="بستن">×</button></div><div class="user-switcher-label">واحد فعال</div>'+(unitOptions.length?unitOptions.map(r=>'<button type="button" class="user-switcher-option '+(String(r.unitNumber)===String(unit)?'active':'')+'" data-switch-unit="'+esc(r.unitNumber)+'"><span>واحد '+esc(r.unitNumber)+'</span>'+(String(r.unitNumber)===String(unit)?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">واحدی برای این حساب ثبت نشده است.</div>')+'<div class="user-switcher-label">نقش مرتبط با واحد</div>'+(roleOptions.length?roleOptions.map(r=>'<button type="button" class="user-switcher-option '+(r===role?'active':'')+'" data-switch-role="'+r+'"><span>'+r+'</span>'+(r===role?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">نقشی برای این واحد ثبت نشده است.</div>')+'<button type="button" class="user-switcher-confirm" id="user-switcher-confirm">تأیید و ادامه</button></section></div>';
+ return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button><button type="button" class="user-profile-summary" id="user-switcher-open" aria-label="تغییر واحد و نقش"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></button></header><section class="user-dashboard-content">'+content+'</section>'+switcher+'<div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
 }
 function bindUserDashboard(){
  const toggle=document.querySelector('#user-menu-toggle'),drawer=document.querySelector('#user-drawer');
+ const switcher=document.querySelector('#user-switcher'),switcherOpen=document.querySelector('#user-switcher-open');
+ let closeTimer=null,switcherTimer=null;
+ const closeSwitcher=()=>{
+  if(!switcher||switcher.hidden)return;
+  switcher.classList.remove('open');
+  clearTimeout(switcherTimer);
+  switcherTimer=setTimeout(()=>{switcher.hidden=true},290);
+ };
+ if(switcherOpen&&switcher) switcherOpen.onclick=()=>{
+  clearTimeout(switcherTimer);switcher.hidden=false;
+  requestAnimationFrame(()=>switcher.classList.add('open'));
+ };
+ if(switcher) switcher.onclick=e=>{if(e.target===switcher||e.target.closest('#user-switcher-close'))closeSwitcher()};
+ document.querySelectorAll('[data-switch-unit]').forEach(b=>b.onclick=()=>{
+  state.activeUserUnitNumber=b.dataset.switchUnit;
+  const rel=userActiveRelation(state.userSession);
+  const t=String(rel?.relationType||'').toLowerCase();
+  state.activeUserRole=t==='both'?'مالک':(t.includes('owner')||t.includes('مالک')?'مالک':t.includes('resident')||t.includes('tenant')||t.includes('ساکن')?'ساکن':'');
+  render();
+ });
+ document.querySelectorAll('[data-switch-role]').forEach(b=>b.onclick=()=>{state.activeUserRole=b.dataset.switchRole;render()});
+ const confirmSwitcher=document.querySelector('#user-switcher-confirm');
+ if(confirmSwitcher)confirmSwitcher.onclick=()=>{
+  const u=state.userSession||{};
+  if(u.id&&state.activeUserUnitNumber)localStorage.setItem('nika_active_user_unit_'+u.id,String(state.activeUserUnitNumber));
+  if(u.id&&state.activeUserRole)localStorage.setItem('nika_active_user_role_'+u.id,String(state.activeUserRole));
+  closeSwitcher();
+ };
  let closeTimer=null;
  const closeDrawer=()=>{
   if(!drawer||drawer.hidden)return;
@@ -566,7 +627,7 @@ function bindUserDashboard(){
   requestAnimationFrame(()=>drawer.classList.add('open'));
  };
  if(drawer)drawer.onclick=e=>{if(e.target===drawer)closeDrawer()};
- document.onkeydown=e=>{if(e.key==='Escape')closeDrawer()};
+ document.onkeydown=e=>{if(e.key==='Escape'){closeDrawer();closeSwitcher()}};
  document.querySelectorAll('[data-user-page]').forEach(b=>b.onclick=()=>{
   const v=b.dataset.userPage;
   closeDrawer();
@@ -784,7 +845,7 @@ async function init(){
  try{
   if(state.authType==='user'){
    const me=await api('/auth/user-me');
-   if(me.ok){state.userSession=me.data.user;setScreen('user-dashboard')}else logout();
+   if(me.ok){state.userSession=me.data.user;const savedUnit=localStorage.getItem('nika_active_user_unit_'+me.data.user.id);const savedRole=localStorage.getItem('nika_active_user_role_'+me.data.user.id);if(savedUnit&&(me.data.user.relations||[]).some(r=>String(r.unitNumber)===savedUnit))state.activeUserUnitNumber=savedUnit;else state.activeUserUnitNumber=me.data.user.relations?.[0]?.unitNumber??null;if(savedRole)state.activeUserRole=savedRole;setScreen('user-dashboard')}else logout();
    return;
   }
   const me=await api('/auth/me');
