@@ -420,6 +420,61 @@ async function getBuilding(manager, env) {
   return json({ building: result });
 }
 
+const OFFICIAL_DOCUMENT_TYPES = {
+  incoming: "In",
+  contract: "Con",
+  report: "Rep",
+  letter: "Let",
+  board: "Bd"
+};
+
+function iranJalaliYearMonth(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(date);
+  const year = Number(parts.find(part => part.type === "year")?.value);
+  const month = Number(parts.find(part => part.type === "month")?.value);
+  if (!Number.isInteger(year) || year < 1300 || year > 1599 ||
+      !Number.isInteger(month) || month < 1 || month > 12) {
+    throw new Error("JALALI_DATE_UNAVAILABLE");
+  }
+  return { year, month };
+}
+
+async function issueOfficialDocumentNumber(data, manager, env) {
+  const documentType = String(data.documentType || "").trim();
+  const prefix = OFFICIAL_DOCUMENT_TYPES[documentType];
+  if (!prefix) return json({ error: "INVALID_DOCUMENT_TYPE" }, 400);
+
+  const building = await managerBuilding(manager, env);
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+
+  const { year, month } = iranJalaliYearMonth();
+  const counter = await env.DB.prepare(
+    "INSERT INTO official_document_number_counters (building_id,document_type,jalali_year,last_sequence) VALUES (?,?,?,1) " +
+    "ON CONFLICT(building_id,document_type,jalali_year) DO UPDATE SET last_sequence=last_sequence+1,updated_at=CURRENT_TIMESTAMP " +
+    "RETURNING last_sequence"
+  ).bind(building.id, documentType, year).first();
+
+  const sequence = Number(counter?.last_sequence);
+  if (!Number.isSafeInteger(sequence) || sequence < 1 || sequence > 9999) {
+    return json({ error: "DOCUMENT_SEQUENCE_LIMIT_REACHED" }, 409);
+  }
+  const documentNumber = prefix + "-" + String(year).slice(-2).padStart(2, "0") +
+    "-" + String(month).padStart(2, "0") + "-" + String(sequence).padStart(4, "0");
+  return json({
+    ok: true,
+    documentNumber,
+    documentType,
+    jalaliYear: year,
+    jalaliMonth: month,
+    sequence,
+    timeZone: "Asia/Tehran"
+  }, 201);
+}
+
 const CHARGE_MONTHS=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 async function managerBuilding(manager,env){return await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first()}
 async function getFinanceSettings(manager,env){
@@ -543,6 +598,9 @@ export default {
       } else if (url.pathname === "/auth/me" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? json({ manager }) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/official-documents/number" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await issueOfficialDocumentNumber(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/building" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getBuilding(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
