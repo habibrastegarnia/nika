@@ -454,7 +454,7 @@ async function issueOfficialDocumentNumber(data, manager, env) {
   const { year, month } = iranJalaliYearMonth();
   const counter = await env.DB.prepare(
     "INSERT INTO official_document_number_counters (building_id,document_type,jalali_year,last_sequence) VALUES (?,?,?,1) " +
-    "ON CONFLICT(building_id,document_type,jalali_year) DO UPDATE SET last_sequence=last_sequence+1,updated_at=CURRENT_TIMESTAMP " +
+    "ON CONFLICT(building_id,document_type,jalali_year) DO UPDATE SET last_sequence=last_sequence+1,updated_at=CURRENT_TIMESTAMP WHERE last_sequence < 9999 " +
     "RETURNING last_sequence"
   ).bind(building.id, documentType, year).first();
 
