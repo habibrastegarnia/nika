@@ -648,7 +648,7 @@ function accessMarkup(){
  return '<div class="page-head"><div class="eyebrow">مدیریت نقش‌ها</div><h1>تعریف دسترسی‌ها</h1><p>دسترسی‌های هر نقش را از گروه‌های زیر انتخاب کنید.</p></div>'+
   '<label class="field"><span>نقش کاربری</span><select id="access-role" class="access-role-select">'+(roleOptions||'<option value="">هنوز نقشی تعریف نشده است</option>')+'</select></label>'+
   '<div class="records"><h2>دسترسی‌های نقش</h2><div class="access-groups">'+groups+'</div></div>'+
-  '<div class="access-footer"><div class="access-save-note">'+(selectedRole?'انتخاب‌ها در این مرحله برای پیش‌نمایش رابط کاربری هستند؛ ذخیره‌سازی نهایی پس از تکمیل اتصال بک‌اند فعال می‌شود.':'ابتدا از بخش «مدیران» یک نقش تعریف کنید.')+'</div><button class="primary" type="button" disabled>ذخیره دسترسی‌ها</button><button type="button" class="access-back" id="back-access-settings">بازگشت به تنظیمات</button></div>';
+  '<div class="access-footer"><div class="access-save-note">'+(selectedRole?'با ذخیره، دسترسی‌های انتخاب‌شده برای این نقش ثبت می‌شوند.':'ابتدا از بخش «مدیران» یک نقش تعریف کنید.')+'</div><button class="primary" type="button" '+(selectedRole?'':'disabled')+'>ذخیره دسترسی‌ها</button><button type="button" class="access-back" id="back-access-settings">بازگشت به تنظیمات</button></div>';
 }
 function bindAccess(){
  const roleSelect=$('#access-role');
@@ -678,6 +678,19 @@ function bindAccess(){
    state.accessSelections=input.checked?[...new Set([...current,...keys])]:current.filter(key=>!keys.includes(key));
    render();
   };
+ });
+ const save=$('.access-footer .primary');
+ if(save)save.onclick=()=>run(async()=>{
+  if(!state.accessRoleId){state.message='ابتدا یک نقش کاربری انتخاب کنید.';return}
+  const saved=await api('/manager-roles/'+encodeURIComponent(state.accessRoleId),'PUT',{permissionKeys:state.accessSelections||[]});
+  if(!saved.ok){state.message=saved.data?.message||apiError(saved);return}
+  const refreshed=await api('/manager-roles');
+  if(refreshed.ok){
+   state.managerRoles=refreshed.data.roles||[];
+   const active=state.managerRoles.find(role=>String(role.id)===String(state.accessRoleId));
+   state.accessSelections=(active?.permissions||[]).map(permission=>permission.key);
+  }
+  state.message='دسترسی‌های نقش با موفقیت ذخیره شد.';
  });
  const back=$('#back-access-settings');
  if(back)back.onclick=()=>{state.message='';setScreen('settings')};
