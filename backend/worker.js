@@ -472,7 +472,15 @@ async function registerOfficialDocument(data, manager, env) {
       "RETURNING id,document_type,document_number,issue_date,title,description,created_at"
     ).bind(id, building.id, documentType, prefix, jalali.month, jalali.month, jalali.date, title, description, manager.id, building.id, documentType, jalali.year)
   ];
-  const results = await env.DB.batch(statements);
+  let results;
+  try {
+    results = await env.DB.batch(statements);
+  } catch (error) {
+    if (/UNIQUE constraint failed: official_documents/i.test(String(error?.message || error))) {
+      return json({ error: "DOCUMENT_SEQUENCE_LIMIT_REACHED" }, 409);
+    }
+    throw error;
+  }
   const document = results?.[1]?.results?.[0];
   if (!document) return json({ error: "DOCUMENT_SEQUENCE_LIMIT_REACHED" }, 409);
   return json({ ok: true, document }, 201);
