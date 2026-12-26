@@ -266,6 +266,30 @@ html[data-theme="dark"] .foot{color:#8294ad}
 .theme-switch-options{display:flex;gap:4px;padding:3px;border:1px solid #e2e9f2;border-radius:10px;background:#f3f6fb}
 .theme-switch-options button{border:0;border-radius:8px;padding:7px 13px;background:transparent;color:#60718a;font-size:12px;font-weight:700}
 .theme-switch-options button.active{background:#dce9fb;color:#28558f;box-shadow:0 1px 3px #1e3d641c}
+
+/* Manager roles: lightweight mobile-first icon layout */
+.manager-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;margin:24px 2px}
+.manager-role-item{min-width:0;min-height:112px;padding:8px 4px;border:0;background:transparent;color:#29456c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center}
+.manager-role-item .manager-role-icon{color:#3569a9;display:grid;place-items:center}
+.manager-role-item svg{width:36px;height:36px}
+.manager-role-item strong{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.manager-role-item small{font-size:10px;color:#8290a4;line-height:1.6;overflow-wrap:anywhere}
+.manager-role-add{color:#3569a9}
+.manager-role-form{display:grid;gap:14px}
+.manager-role-form .field{margin:0}
+.manager-role-form select{width:100%;border:1px solid #dfe6f0;background:#fbfcff;border-radius:12px;padding:13px 14px;color:#17233b;outline:none}
+.manager-permission-section{border-top:1px solid #e8edf5;padding-top:16px;margin-top:3px}
+.manager-permission-section h3{margin:0 0 9px;font-size:13px;color:#304969}
+.manager-permission-empty{font-size:11px;color:#8795a8;line-height:1.9;padding:5px 0}
+.manager-role-actions{display:grid;gap:8px;margin-top:5px}
+.manager-role-delete{border:0;background:transparent;color:#a34b4b;padding:12px;font-size:12px;font-weight:700}
+html[data-theme="dark"] .manager-role-item{color:#e2eaf5}
+html[data-theme="dark"] .manager-role-item .manager-role-icon,html[data-theme="dark"] .manager-role-add{color:#a9ccff}
+html[data-theme="dark"] .manager-role-item small{color:#a5b3c8}
+html[data-theme="dark"] .manager-role-form select{background:#172338;border-color:#35465f;color:#e2eaf5}
+html[data-theme="dark"] .manager-permission-section{border-color:#35465f}
+html[data-theme="dark"] .manager-permission-section h3{color:#d5e2f2}
+html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 </style>
 <!-- pages-production-refresh-20261225 -->
 </head>
@@ -279,7 +303,7 @@ html[data-theme="dark"] .foot{color:#8294ad}
 <script>
 const API='https://building-app-api.habib-rastegarnia.workers.dev';
 const $=s=>document.querySelector(s);
-const state={token:localStorage.getItem('nika_web_token')||'',theme:localStorage.getItem('nika_theme')==='dark'?'dark':'light',screen:'login',busy:false,pendingEmail:'',logoBase64:'',logoMime:'',editingBuilding:false,building:null,units:[],users:[],floorCount:8,editingUnitId:null,editingUserId:null,editingRelations:[],userDraft:null};
+const state={token:localStorage.getItem('nika_web_token')||'',theme:localStorage.getItem('nika_theme')==='dark'?'dark':'light',screen:'login',busy:false,pendingEmail:'',logoBase64:'',logoMime:'',editingBuilding:false,building:null,units:[],users:[],floorCount:8,editingUnitId:null,editingUserId:null,editingRelations:[],userDraft:null,managerRoles:[],managerUsers:[],editingManagerRoleId:null};
 function applyTheme(theme){
  const selected=theme==='dark'?'dark':'light';
  document.documentElement.dataset.theme=selected;
@@ -296,6 +320,7 @@ const iconBuilding='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const iconUnits='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>';
 const iconUsers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg>';
 const iconAccess='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>';
+const iconPlus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const iconManagers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v8M17 11h6"/></svg>';
 const iconMonthly='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>';
 const iconOwner='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>';
@@ -451,8 +476,23 @@ function render(){
  app.innerHTML='<div class="center"><div class="theme-switch-row"><span>حالت نمایش</span><div class="theme-switch-options"><button type="button" data-theme-choice="light" aria-pressed="false">روشن</button><button type="button" data-theme-choice="dark" aria-pressed="false">تاریک</button></div></div><div class="icon-menu-grid"><button class="menu-card" id="define"><span class="tile">'+iconBuilding+'</span><strong>ساختمان</strong></button><button class="menu-card" id="define-units"><span class="tile">'+iconUnits+'</span><strong>واحدها</strong></button><button class="menu-card" id="define-finance"><span class="tile">'+iconFinance+'</span><strong>مالی</strong></button><button class="menu-card" id="define-users"><span class="tile">'+iconUsers+'</span><strong>کاربران</strong></button><button class="menu-card" id="define-access"><span class="tile">'+iconAccess+'</span><strong>دسترسی‌ها</strong></button><button class="menu-card" id="define-managers"><span class="tile">'+iconManagers+'</span><strong>مدیران</strong></button></div><button class="logout" id="logout">خروج از حساب</button></div>';
  applyTheme(state.theme);
  document.querySelectorAll('[data-theme-choice]').forEach(button=>button.onclick=()=>{state.theme=button.dataset.themeChoice;localStorage.setItem('nika_theme',state.theme);applyTheme(state.theme)});
- $('#define').onclick=()=>run(async()=>{state.message='';state.logoBase64='';state.logoMime='';state.editingBuilding=false;const r=await api('/building');if(r.ok)state.building=r.data.building;else if(r.status===404)state.building=null;else{state.message=apiError(r);return}setScreen('building')});$('#define-finance').onclick=()=>{state.message='';setScreen('finance')};$('#define-users').onclick=()=>run(async()=>{state.message='';const [r,u]=await Promise.all([api('/users'),api('/units')]);if(!r.ok){state.message=apiError(r);return}if(!u.ok){state.message=apiError(u);return}state.users=r.data.users||[];state.units=u.data.units||[];state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('users')});$('#define-access').onclick=()=>{state.message='بخش تعریف دسترسی‌ها در مرحله بعد تکمیل می‌شود.';alert(state.message)};$('#define-managers').onclick=()=>{state.message='بخش تعریف مدیران در مرحله بعد تکمیل می‌شود.';alert(state.message)};$('#define-units').onclick=()=>run(async()=>{state.message='';const [r,b]=await Promise.all([api('/units'),api('/building')]);if(!r.ok){state.message=apiError(r);return}if(!b.ok){state.message=apiError(b);return}state.floorCount=Number(r.data.floorCount)||8;state.units=r.data.units||[];state.building=b.data.building||null;state.editingUnitId=null;state.newUnitDefaults=null;setScreen('units')});$('#logout').onclick=logout;
- }else if(state.screen==='finance'){
+ $('#define').onclick=()=>run(async()=>{state.message='';state.logoBase64='';state.logoMime='';state.editingBuilding=false;const r=await api('/building');if(r.ok)state.building=r.data.building;else if(r.status===404)state.building=null;else{state.message=apiError(r);return}setScreen('building')});$('#define-finance').onclick=()=>{state.message='';setScreen('finance')};$('#define-users').onclick=()=>run(async()=>{state.message='';const [r,u]=await Promise.all([api('/users'),api('/units')]);if(!r.ok){state.message=apiError(r);return}if(!u.ok){state.message=apiError(u);return}state.users=r.data.users||[];state.units=u.data.units||[];state.editingUserId=null;state.editingRelations=[];state.userDraft=null;setScreen('users')});$('#define-access').onclick=()=>{state.message='بخش تعریف دسترسی‌ها در مرحله بعد تکمیل می‌شود.';alert(state.message)};$('#define-managers').onclick=()=>run(async()=>{state.message='';const [r,u]=await Promise.all([api('/manager-roles'),api('/users')]);if(!r.ok){state.message=apiError(r);return}if(!u.ok){state.message=apiError(u);return}state.managerRoles=r.data.roles||[];state.managerUsers=u.data.users||[];state.editingManagerRoleId=null;setScreen('managers')});$('#define-units').onclick=()=>run(async()=>{state.message='';const [r,b]=await Promise.all([api('/units'),api('/building')]);if(!r.ok){state.message=apiError(r);return}if(!b.ok){state.message=apiError(b);return}state.floorCount=Number(r.data.floorCount)||8;state.units=r.data.units||[];state.building=b.data.building||null;state.editingUnitId=null;state.newUnitDefaults=null;setScreen('units')});$('#logout').onclick=logout;
+ }else if(state.screen==='managers'){
+  const roles=state.managerRoles||[];
+  const roleItems=roles.map(role=>'<button type="button" class="manager-role-item" data-manager-role="'+esc(role.id)+'"><span class="manager-role-icon">'+iconManagers+'</span><strong>'+esc(role.title)+'</strong><small>'+(role.userName?'مسئول: '+esc(role.userName):'مسئول انتخاب نشده')+'</small></button>').join('');
+  app.innerHTML='<div class="page-head"><div class="eyebrow">مدیریت مسئولیت‌ها</div><h1>مدیران</h1></div>'+alertBox(msg)+'<div class="manager-role-grid">'+roleItems+'<button type="button" class="manager-role-item manager-role-add" id="new-manager-role"><span class="manager-role-icon">'+iconPlus+'</span><strong>تعریف نقش</strong></button></div><button class="linkbtn" id="back-settings">بازگشت به تنظیمات اولیه</button>';
+  $('#new-manager-role').onclick=()=>{state.editingManagerRoleId=null;state.message='';setScreen('manager-role')};
+  document.querySelectorAll('[data-manager-role]').forEach(b=>b.onclick=()=>{state.editingManagerRoleId=b.dataset.managerRole;state.message='';setScreen('manager-role')});
+  $('#back-settings').onclick=()=>setScreen('settings');
+ }else if(state.screen==='manager-role'){
+  const role=(state.managerRoles||[]).find(x=>String(x.id)===String(state.editingManagerRoleId))||null;
+  const userOptions='<option value="">بدون مسئول</option>'+(state.managerUsers||[]).map(u=>'<option value="'+esc(u.id)+'">'+esc(u.full_name||'کاربر بدون نام')+(u.phone?' · '+esc(u.phone):'')+'</option>').join('');
+  app.innerHTML='<div class="page-head"><div class="eyebrow">مدیریت مدیران</div><h1>'+(role?'ویرایش نقش':'تعریف نقش جدید')+'</h1></div>'+alertBox(msg)+'<section class="panel manager-role-form"><label class="field"><span>عنوان نقش</span><input name="roleTitle" maxlength="80" placeholder="مثلاً مدیر اجرایی" value="'+esc(role?.title||'')+'"></label><label class="field"><span>توضیحات (اختیاری)</span><textarea name="roleDescription" maxlength="500" placeholder="توضیح کوتاه درباره مسئولیت این نقش">'+esc(role?.description||'')+'</textarea></label><label class="field"><span>انتخاب مسئول این نقش</span><select name="roleUser">'+userOptions+'</select></label><div class="manager-permission-section"><h3>دسترسی‌های نقش</h3><div class="manager-permission-empty">'+(role?.permissions?.length?'دسترسی‌های ثبت‌شده برای این نقش: '+role.permissions.map(p=>esc(p.title)).join('، '):'دسترسی‌ها در ادامه مسیر توسعه و متناسب با قابلیت‌های اپ به این بخش اضافه می‌شوند.')+'</div></div><div class="manager-role-actions"><button class="primary" id="save-manager-role" type="button">ذخیره نقش</button>'+(role?'<button class="manager-role-delete" id="delete-manager-role" type="button">حذف نقش</button>':'')+'<button class="linkbtn" id="back-managers" type="button">بازگشت به مدیران</button></div></section>';
+  $('[name="roleUser"]').value=role?.userId||'';
+  $('#save-manager-role').onclick=()=>{const payload={title:$('[name="roleTitle"]').value.trim(),description:$('[name="roleDescription"]').value.trim()||null,userId:$('[name="roleUser"]').value||null,isActive:true};if(!payload.title){state.message='عنوان نقش را وارد کنید.';return render()}run(async()=>{const path=role?'/manager-roles/'+encodeURIComponent(role.id):'/manager-roles';const saved=await api(path,role?'PUT':'POST',payload);if(!saved.ok){state.message=saved.data.message||apiError(saved);return}const fresh=await api('/manager-roles');if(!fresh.ok){state.message=apiError(fresh);return}state.managerRoles=fresh.data.roles||[];state.editingManagerRoleId=null;state.message='نقش ذخیره شد.';setScreen('managers')})};
+  if($('#delete-manager-role'))$('#delete-manager-role').onclick=()=>{if(!confirm('این نقش حذف شود؟'))return;run(async()=>{const removed=await api('/manager-roles/'+encodeURIComponent(role.id),'DELETE');if(!removed.ok){state.message=apiError(removed);return}const fresh=await api('/manager-roles');state.managerRoles=fresh.data.roles||[];state.editingManagerRoleId=null;state.message='نقش حذف شد.';setScreen('managers')})};
+  $('#back-managers').onclick=()=>{state.message='';setScreen('managers')};
+
  const draft=state.financeDraft||{currency:'toman',monthlyAmount:'',monthlyEffective:'',monthlyDue:'',ownerAmount:'',ownerEffective:'',ownerDue:'',paymentMode:'once',installments:[]};
  const section=state.financeSection||'home';
  const moneyInput=(name,label,value)=>'<label class="field"><span>'+label+'</span><input name="'+name+'" inputmode="numeric" autocomplete="off" value="'+esc(value||'')+'" placeholder="۰"></label>';
