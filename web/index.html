@@ -529,27 +529,28 @@ function openJalaliPicker(input){
  document.body.appendChild(overlay);draw();
 }
 
-function userActiveRelation(user){
+function userActiveRelations(user){
  const relations=user?.relations||[];
  const selected=state.activeUserUnitNumber;
- return relations.find(r=>String(r.unitNumber)===String(selected))||relations[0]||null;
+ const matches=relations.filter(r=>String(r.unitNumber)===String(selected));
+ return matches.length?matches:(relations.length?[relations[0]]:[]);
+}
+function userActiveRelation(user){return userActiveRelations(user)[0]||null}
+function userRoleOptions(user){
+ const types=userActiveRelations(user).map(r=>String(r.relationType||'').toLowerCase());
+ const owner=types.some(x=>x.includes('owner')||x.includes('مالک')||x==='both');
+ const resident=types.some(x=>x.includes('resident')||x.includes('tenant')||x.includes('ساکن')||x==='both');
+ return [...(owner?['مالک']:[]),...(resident?['ساکن']:[])];
 }
 function userRelationLabel(user){
- const relation=userActiveRelation(user);
- const type=String(relation?.relationType||'').toLowerCase();
- const owner=type.includes('owner')||type.includes('مالک')||type==='both';
- const resident=type.includes('resident')||type.includes('tenant')||type.includes('ساکن')||type==='both';
- if(owner&&resident)return state.activeUserRole||'مالک/ساکن';
- if(owner)return 'مالک';
- if(resident)return 'ساکن';
- return '';
+ const options=userRoleOptions(user);
+ if(options.length>1)return options.includes(state.activeUserRole)?state.activeUserRole:options[0];
+ return options[0]||'';
 }
 function userUnitNumber(user){const relation=userActiveRelation(user);return relation?String(relation.unitNumber??'—'):'—'}
 function userDashboardMarkup(){
  const u=state.userSession||{},name=String(u.fullName||'کاربر'),unit=userUnitNumber(u),role=userRelationLabel(u);
- const activeRelation=userActiveRelation(u);
- const relationType=String(activeRelation?.relationType||'').toLowerCase();
- const roleOptions=(relationType==='both'||(relationType.includes('owner')&&relationType.includes('resident')))?['مالک','ساکن']:relationType.includes('owner')||relationType.includes('مالک')?['مالک']:relationType.includes('resident')||relationType.includes('tenant')||relationType.includes('ساکن')?['ساکن']:[];
+ const roleOptions=userRoleOptions(u);
  const unitOptions=[...new Map((u.relations||[]).map(r=>[String(r.unitNumber),r])).values()];
  const active=state.screen==='user-profile'?'profile':state.screen==='user-messages'?'messages':state.screen==='user-charge'?'charge':'home';
  const icons={
@@ -600,9 +601,8 @@ function bindUserDashboard(){
  if(switcher) switcher.onclick=e=>{if(e.target===switcher||e.target.closest('#user-switcher-close'))closeSwitcher()};
  document.querySelectorAll('[data-switch-unit]').forEach(b=>b.onclick=()=>{
   state.activeUserUnitNumber=b.dataset.switchUnit;
-  const rel=userActiveRelation(state.userSession);
-  const t=String(rel?.relationType||'').toLowerCase();
-  state.activeUserRole=t==='both'?'مالک':(t.includes('owner')||t.includes('مالک')?'مالک':t.includes('resident')||t.includes('tenant')||t.includes('ساکن')?'ساکن':'');
+  const options=userRoleOptions(state.userSession);
+  state.activeUserRole=options[0]||'';
   render();
  });
  document.querySelectorAll('[data-switch-role]').forEach(b=>b.onclick=()=>{state.activeUserRole=b.dataset.switchRole;render()});
@@ -846,7 +846,7 @@ async function init(){
  try{
   if(state.authType==='user'){
    const me=await api('/auth/user-me');
-   if(me.ok){state.userSession=me.data.user;const savedUnit=localStorage.getItem('nika_active_user_unit_'+me.data.user.id);const savedRole=localStorage.getItem('nika_active_user_role_'+me.data.user.id);if(savedUnit&&(me.data.user.relations||[]).some(r=>String(r.unitNumber)===savedUnit))state.activeUserUnitNumber=savedUnit;else state.activeUserUnitNumber=me.data.user.relations?.[0]?.unitNumber??null;if(savedRole)state.activeUserRole=savedRole;setScreen('user-dashboard')}else logout();
+   if(me.ok){state.userSession=me.data.user;const savedUnit=localStorage.getItem('nika_active_user_unit_'+me.data.user.id);const savedRole=localStorage.getItem('nika_active_user_role_'+me.data.user.id);if(savedUnit&&(me.data.user.relations||[]).some(r=>String(r.unitNumber)===savedUnit))state.activeUserUnitNumber=savedUnit;else state.activeUserUnitNumber=me.data.user.relations?.[0]?.unitNumber??null;if(savedRole&&userRoleOptions(me.data.user).includes(savedRole))state.activeUserRole=savedRole;else state.activeUserRole=userRoleOptions(me.data.user)[0]||'';setScreen('user-dashboard')}else logout();
    return;
   }
   const me=await api('/auth/me');
