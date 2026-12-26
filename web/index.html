@@ -347,7 +347,55 @@ html[data-theme="dark"] .user-switcher-option small{color:#a5b3c8}
 
 .user-profile-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f6;font-size:12px}
 .user-profile-line:last-child{border-bottom:0}
-.user-profile-line span{color:#8290a4}.user-profile-line strong{color:#263f64;text-align:left}
+.user-profile-line span{color:#8290a4}.user-profile-line strong{color:#263f64;text-align:left} 
+/* User profile page */
+.user-profile-page{display:grid;gap:18px;padding:2px 0 18px}
+.profile-section{display:grid;gap:10px}
+.profile-section-title{font-size:14px;font-weight:800;color:#243b60;padding:0 2px}
+.profile-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.profile-info-card,.profile-date-card,.profile-notification-card{min-width:0;background:#fff;border:1px solid #e8edf5;border-radius:17px;padding:14px;box-shadow:0 7px 20px #27436b08}
+.profile-info-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:124px}
+.profile-info-icon{width:22px;height:22px;color:#315f9d;display:inline-flex;align-items:center;justify-content:center}
+.profile-info-icon svg,.profile-notification-heading svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.profile-info-label{font-size:11px;color:#8290a4}
+.profile-info-card strong,.profile-date-card strong{font-size:13px;color:#263f64;overflow-wrap:anywhere}
+.profile-info-card small{font-size:10px;color:#8794a8}
+.profile-date-card{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:9px;padding:13px 14px}
+.profile-unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.profile-unit-card{display:flex;align-items:center;gap:8px;min-width:0;min-height:48px;padding:8px 10px;border:1px solid #e3eaf3;border-radius:13px;background:#fff;color:#2c4569;text-align:right;font:inherit;cursor:pointer}
+.profile-unit-card.active{background:#edf4ff;border-color:#b9cde8;color:#244f88}
+.profile-unit-number{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.profile-unit-relation{font-size:10px;color:#75849a}
+.profile-unit-active{margin-right:auto;font-size:9px;font-weight:800;color:#2e8054;white-space:nowrap}
+.profile-request-list{display:grid;gap:8px}
+.profile-request-card{background:#fff;border:1px solid #e8edf5;border-radius:14px;padding:12px;display:grid;gap:7px}
+.profile-request-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.profile-request-top strong{font-size:12px;color:#263f64}
+.profile-request-top small,.profile-request-card small{font-size:10px;color:#8794a8}
+.profile-request-status{flex:none;border-radius:20px;padding:4px 8px;font-size:9px;font-weight:700}
+.profile-request-status.pending{background:#fff4e5;color:#98601d}
+.profile-request-status.approved{background:#eaf6ef;color:#28734a}
+.profile-request-status.rejected{background:#fff0f0;color:#a33d3d}
+.profile-empty-state{padding:15px;text-align:center;border:1px dashed #dce5f1;border-radius:14px;color:#8996a9;font-size:11px}
+.profile-notification-card{display:grid;gap:13px}
+.profile-notification-heading{display:flex;align-items:center;gap:9px;color:#263f64;font-size:12px}
+.profile-radio-option{display:flex;align-items:center;gap:10px;min-height:34px;color:#526681;font-size:11px;cursor:pointer}
+.profile-radio-option input{width:16px;height:16px;accent-color:#315f9d;margin:0;flex:none}
+html[data-theme="dark"] .profile-section-title{color:#e2eaf5}
+html[data-theme="dark"] .profile-info-card,html[data-theme="dark"] .profile-date-card,html[data-theme="dark"] .profile-notification-card,html[data-theme="dark"] .profile-request-card{background:#172338;border-color:#35465f;box-shadow:none}
+html[data-theme="dark"] .profile-info-icon{color:#a9ccff}
+html[data-theme="dark"] .profile-info-label,html[data-theme="dark"] .profile-info-card small,html[data-theme="dark"] .profile-request-card small{color:#a5b3c8}
+html[data-theme="dark"] .profile-info-card strong,html[data-theme="dark"] .profile-date-card strong,html[data-theme="dark"] .profile-request-top strong,html[data-theme="dark"] .profile-notification-heading{color:#e2eaf5}
+html[data-theme="dark"] .profile-unit-card{background:#1b293e;border-color:#35465f;color:#e2eaf5}
+html[data-theme="dark"] .profile-unit-card.active{background:#223957;border-color:#49658a}
+html[data-theme="dark"] .profile-unit-relation{color:#a5b3c8}
+html[data-theme="dark"] .profile-unit-active{color:#8ed2a9}
+html[data-theme="dark"] .profile-empty-state{border-color:#425570;color:#a5b3c8}
+html[data-theme="dark"] .profile-radio-option{color:#c3d0e1}
+html[data-theme="dark"] .profile-request-status.pending{background:#49351e;color:#ffd69a}
+html[data-theme="dark"] .profile-request-status.approved{background:#1d3b2d;color:#a9e3be}
+html[data-theme="dark"] .profile-request-status.rejected{background:#49282b;color:#ffb5b8}
+@media(max-width:360px){.profile-info-card{padding:11px;min-height:116px}.profile-date-card{grid-template-columns:24px 1fr auto;padding:11px}.profile-unit-card{padding:7px}.profile-unit-active{font-size:8px}}
 html[data-theme="dark"] .user-dashboard-wrap{--user-bg:#111d30}
 html[data-theme="dark"] .user-dashboard-header{background:#172338;border-color:#35465f}
 html[data-theme="dark"] .user-profile-name,html[data-theme="dark"] .user-drawer-head{color:#e2eaf5}
@@ -562,6 +610,8 @@ function userDashboardMarkup(){
  menu:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
  building:'<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>',
  scale:'<svg viewBox="0 0 24 24"><path d="m16 16 3-8 3 8a5 5 0 0 1-6 0ZM2 16l3-8 3 8a5 5 0 0 1-6 0ZM7 21h10M12 3v18M8 7h8"/></svg>',
+ calendar:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
+ bell:'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
  phone:'<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72l.38 2.8a2 2 0 0 1-.57 1.7L7.1 10.04a16 16 0 0 0 6 6l1.82-1.82a2 2 0 0 1 1.7-.57l2.8.38a2 2 0 0 1 1.58 1.89Z"/></svg>',
  suggestion:'<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/><path d="M12 8v4M12 16h.01"/></svg>',
  alert:'<svg viewBox="0 0 24 24"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>',
@@ -579,7 +629,21 @@ function userDashboardMarkup(){
   'user-menu-about':['درباره نیکا','info']
  };
  const currentMenu=menuPages[state.screen];
- const content=currentMenu?'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>':profile?'<div class="user-profile-card"><div class="user-profile-line"><span>نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></div><div class="user-profile-line"><span>شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong></div><div class="user-profile-line"><span>واحدها</span><strong>'+esc((u.relations||[]).map(x=>x.unitNumber).join('، ')||'—')+'</strong></div><div class="user-profile-line"><span>نسبت با واحد</span><strong>'+esc(role||'—')+'</strong></div></div>':messages?'<div></div>':'';
+ const uniqueUnits=[...new Set((u.relations||[]).map(r=>String(r.unitNumber??'')).filter(Boolean))];
+ const membershipRaw=u.createdAt||u.created_at||'';
+ let membershipDate='—';
+ if(membershipRaw){const parsed=new Date(membershipRaw);if(!Number.isNaN(parsed.getTime()))membershipDate=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(parsed)}
+ const notificationMode=localStorage.getItem('nika_notification_mode_'+String(u.id||''))||'phone';
+ const unitRelationText=unitNumberValue=>{
+  const types=(u.relations||[]).filter(r=>String(r.unitNumber)===String(unitNumberValue)).map(r=>String(r.relationType||'').toLowerCase());
+  const owner=types.some(t=>t.includes('owner')||t.includes('مالک')||t==='both');
+  const resident=types.some(t=>t.includes('resident')||t.includes('tenant')||t.includes('ساکن')||t==='both');
+  return owner&&resident?'مالک و ساکن':owner?'مالک':resident?'ساکن':'—';
+ };
+ const profileUnits=uniqueUnits.length>1?'<section class="profile-section"><div class="profile-section-title">واحدهای مرتبط</div><div class="profile-unit-grid">'+uniqueUnits.map(n=>'<button type="button" class="profile-unit-card '+(String(n)===String(unit)?'active':'')+'" data-profile-unit="'+esc(n)+'"><span class="profile-unit-number">'+esc(n)+'</span><span class="profile-unit-relation">'+esc(unitRelationText(n))+'</span>'+(String(n)===String(unit)?'<span class="profile-unit-active">واحد فعال</span>':'')+'</button>').join('')+'</div></section>':'';
+ const requestRows=Array.isArray(u.requests)?u.requests:[];
+ const requestContent=requestRows.length?requestRows.map(item=>'<article class="profile-request-card"><div class="profile-request-top"><strong>'+esc(item.title||item.subject||'درخواست')+'</strong><span class="profile-request-status '+(item.status==='approved'?'approved':item.status==='rejected'?'rejected':'pending')+'">'+esc(item.statusLabel||(item.status==='approved'?'تأییدشده':item.status==='rejected'?'ردشده':'در انتظار بررسی'))+'</span></div><small>'+esc(item.createdAt||item.created_at||'')+'</small></article>').join(''):'<div class="profile-empty-state">هنوز درخواستی برای نمایش ثبت نشده است.</div>';
+ const content=currentMenu?'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>':profile?'<div class="user-profile-page"><section class="profile-section"><div class="profile-section-title">مشخصات حساب</div><div class="profile-info-grid"><article class="profile-info-card"><span class="profile-info-icon">'+icons.profile+'</span><span class="profile-info-label">نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.phone+'</span><span class="profile-info-label">شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong><small>نام کاربری</small></article></div><article class="profile-date-card"><span class="profile-info-icon">'+icons.calendar+'</span><span class="profile-info-label">تاریخ عضویت</span><strong>'+esc(membershipDate)+'</strong></article></section>'+profileUnits+'<section class="profile-section"><div class="profile-section-title">درخواست‌های من</div><div class="profile-request-list">'+requestContent+'</div></section><section class="profile-section"><div class="profile-section-title">تنظیمات اعلان‌ها</div><div class="profile-notification-card"><div class="profile-notification-heading">'+icons.bell+'<strong>نحوه دریافت اعلان‌ها</strong></div><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="phone" '+(notificationMode==='phone'?'checked':'')+'><span>نمایش در گوشی موبایل و داخل اپ</span></label><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="app" '+(notificationMode==='app'?'checked':'')+'><span>فقط داخل اپ نیکا</span></label></div></section></div>':messages?'<div></div>':'';
  const switcher='<div class="user-switcher-overlay '+(state.switcherOpen?'open':'')+'" id="user-switcher" '+(state.switcherOpen?'':'hidden')+'><section class="user-switcher-sheet" role="dialog" aria-modal="true" aria-label="تغییر واحد و نقش"><div class="user-switcher-handle"></div><div class="user-switcher-title"><span>تغییر واحد و نقش</span><button type="button" class="user-switcher-close" id="user-switcher-close" aria-label="بستن">×</button></div><div class="user-switcher-label">واحد فعال</div>'+(unitOptions.length?unitOptions.map(r=>'<button type="button" class="user-switcher-option '+(String(r.unitNumber)===String(unit)?'active':'')+'" data-switch-unit="'+esc(r.unitNumber)+'"><span>واحد '+esc(r.unitNumber)+'</span>'+(String(r.unitNumber)===String(unit)?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">واحدی برای این حساب ثبت نشده است.</div>')+'<div class="user-switcher-label">نقش مرتبط با واحد</div>'+(roleOptions.length?roleOptions.map(r=>'<button type="button" class="user-switcher-option '+(r===role?'active':'')+'" data-switch-role="'+r+'"><span>'+r+'</span>'+(r===role?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">نقشی برای این واحد ثبت نشده است.</div>')+'<button type="button" class="user-switcher-confirm" id="user-switcher-confirm">تأیید و ادامه</button></section></div>';
  return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button><button type="button" class="user-profile-summary" id="user-switcher-open" aria-label="تغییر واحد و نقش"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></button></header><section class="user-dashboard-content">'+content+'</section>'+switcher+'<div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
 }
@@ -599,6 +663,19 @@ function bindUserDashboard(){
   requestAnimationFrame(()=>switcher.classList.add('open'));
  };
  if(switcher) switcher.onclick=e=>{if(e.target===switcher||e.target.closest('#user-switcher-close'))closeSwitcher()};
+ document.querySelectorAll('[data-profile-unit]').forEach(b=>b.onclick=()=>{
+  const selected=b.dataset.profileUnit;
+  state.activeUserUnitNumber=selected;
+  const options=userRoleOptions(state.userSession);
+  state.activeUserRole=options[0]||'';
+  const u=state.userSession||{};
+  if(u.id){localStorage.setItem('nika_active_user_unit_'+u.id,String(selected));if(state.activeUserRole)localStorage.setItem('nika_active_user_role_'+u.id,String(state.activeUserRole))}
+  render();
+ });
+ document.querySelectorAll('[name="profile-notification-mode"]').forEach(input=>input.onchange=()=>{
+  const u=state.userSession||{};
+  if(u.id)localStorage.setItem('nika_notification_mode_'+u.id,input.value);
+ });
  document.querySelectorAll('[data-switch-unit]').forEach(b=>b.onclick=()=>{
   state.activeUserUnitNumber=b.dataset.switchUnit;
   const options=userRoleOptions(state.userSession);
