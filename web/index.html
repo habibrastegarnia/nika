@@ -492,7 +492,7 @@ function render(){
   $('#save-manager-role').onclick=()=>{const payload={title:$('[name="roleTitle"]').value.trim(),description:$('[name="roleDescription"]').value.trim()||null,userId:$('[name="roleUser"]').value||null,isActive:true};if(!payload.title){state.message='عنوان نقش را وارد کنید.';return render()}run(async()=>{const path=role?'/manager-roles/'+encodeURIComponent(role.id):'/manager-roles';const saved=await api(path,role?'PUT':'POST',payload);if(!saved.ok){state.message=saved.data.message||apiError(saved);return}const fresh=await api('/manager-roles');if(!fresh.ok){state.message=apiError(fresh);return}state.managerRoles=fresh.data.roles||[];state.editingManagerRoleId=null;state.message='نقش ذخیره شد.';setScreen('managers')})};
   if($('#delete-manager-role'))$('#delete-manager-role').onclick=()=>{if(!confirm('این نقش حذف شود؟'))return;run(async()=>{const removed=await api('/manager-roles/'+encodeURIComponent(role.id),'DELETE');if(!removed.ok){state.message=apiError(removed);return}const fresh=await api('/manager-roles');state.managerRoles=fresh.data.roles||[];state.editingManagerRoleId=null;state.message='نقش حذف شد.';setScreen('managers')})};
   $('#back-managers').onclick=()=>{state.message='';setScreen('managers')};
-
+ }else if(state.screen==='finance'){
  const draft=state.financeDraft||{currency:'toman',monthlyAmount:'',monthlyEffective:'',monthlyDue:'',ownerAmount:'',ownerEffective:'',ownerDue:'',paymentMode:'once',installments:[]};
  const section=state.financeSection||'home';
  const moneyInput=(name,label,value)=>'<label class="field"><span>'+label+'</span><input name="'+name+'" inputmode="numeric" autocomplete="off" value="'+esc(value||'')+'" placeholder="۰"></label>';
