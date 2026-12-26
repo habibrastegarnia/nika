@@ -314,9 +314,14 @@ html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 .user-drawer-overlay.open{opacity:1}
 .user-drawer{position:absolute;inset:0 auto 0 0;width:min(82%,320px);background:#fff;padding:28px 20px;box-shadow:12px 0 35px #101b2d25;display:flex;flex-direction:column;gap:8px;transform:translateX(-105%);transition:transform .26s cubic-bezier(.2,.75,.25,1);will-change:transform}
 .user-drawer-overlay.open .user-drawer{transform:translateX(0)}
-.user-drawer-head{font-size:15px;font-weight:800;color:#1b3156;padding:8px 4px 20px;border-bottom:1px solid #e8edf5;margin-bottom:8px}
-.user-drawer-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:#344a68;text-align:right;padding:13px 8px;border-radius:12px;font-size:13px;cursor:pointer}
+.user-drawer-head{font-size:15px;font-weight:800;color:#1b3156;padding:8px 4px 16px;border-bottom:1px solid #e8edf5;margin-bottom:4px}
+.user-drawer-group{display:grid;gap:2px}
+.user-drawer-group-label{font-size:10px;font-weight:800;color:#8290a4;padding:10px 8px 3px}
+.user-drawer-item{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:transparent;color:#344a68;text-align:right;padding:10px 8px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer}
+.user-drawer-item:active{background:#edf3fc}
 .user-drawer-item.exit{color:#a6535b;margin-top:auto}
+html[data-theme="dark"] .user-drawer-group-label{color:#a5b3c8}
+html[data-theme="dark"] .user-drawer-item:active{background:#24354e}
 .user-profile-card{background:#fff;border:1px solid #e8edf5;border-radius:18px;padding:18px;margin-top:12px}
 .user-profile-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f6;font-size:12px}
 .user-profile-line:last-child{border-bottom:0}
@@ -519,14 +524,30 @@ function userDashboardMarkup(){
  home:'<svg viewBox="0 0 24 24"><path d="m15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4"/><path d="M3 10v9a2 2 0 0 0 2 2h4"/></svg>',
  profile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><path d="M18 20a6 6 0 0 0-12 0"/></svg>',
  messages:'<svg viewBox="0 0 24 24"><path d="M21 15a3 3 0 0 1-3 3H7l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/></svg>',
- charge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.77-4.77 4 4 0 0 1 6.76 0 4 4 0 0 1 4.77 4.77 4 4 0 0 1 0 6.76 4 4 0 0 1-4.77 4.77 4 4 0 0 1-6.76 0 4 4 0 0 1-4.77-4.77 4 4 0 0 1 0-6.76Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>',
- exit:'<svg viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>',
- menu:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+ charge:'<svg viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.77-4.77 4 4 0 0 1 6.76 0 4 4 0 0 1 4.77 4.77 4 4 0 0 1 0 6.76 4 4 0 0 1-4.77 4.77 4 4 0 0 1-6.76 0 4 4 0 0 1-4.77-4.77 4 4 0 0 1 0-6.76Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 18V6"/></svg>',
+ exit:'<svg viewBox="0 0 24 24"><path d="m16 17 5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>',
+ menu:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+ building:'<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>',
+ scale:'<svg viewBox="0 0 24 24"><path d="m16 16 3-8 3 8a5 5 0 0 1-6 0ZM2 16l3-8 3 8a5 5 0 0 1-6 0ZM7 21h10M12 3v18M8 7h8"/></svg>',
+ phone:'<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72l.38 2.8a2 2 0 0 1-.57 1.7L7.1 10.04a16 16 0 0 0 6 6l1.82-1.82a2 2 0 0 1 1.7-.57l2.8.38a2 2 0 0 1 1.58 1.89Z"/></svg>',
+ suggestion:'<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/><path d="M12 8v4M12 16h.01"/></svg>',
+ alert:'<svg viewBox="0 0 24 24"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>',
+ package:'<svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12M7.5 4.2l9 5.2"/></svg>',
+ info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
  };
- const profile=state.screen==='user-profile';
- const messages=state.screen==='user-messages';
- const content=profile?'<div class="user-profile-card"><div class="user-profile-line"><span>نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></div><div class="user-profile-line"><span>شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong></div><div class="user-profile-line"><span>واحدها</span><strong>'+esc((u.relations||[]).map(x=>x.unitNumber).join('، ')||'—')+'</strong></div><div class="user-profile-line"><span>نسبت با واحد</span><strong>'+esc(role||'—')+'</strong></div></div>':messages?'<div></div>':'';
- return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><div class="user-profile-summary"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></div><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button></header><section class="user-dashboard-content">'+content+'</section><div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><button class="user-drawer-item" data-user-nav="home">'+icons.home+'خانه</button><button class="user-drawer-item" data-user-nav="profile">'+icons.profile+'صفحه کاربری</button><button class="user-drawer-item" data-user-nav="messages">'+icons.messages+'پیام‌ها</button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'خروج</button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
+ const profile=state.screen==='user-profile',messages=state.screen==='user-messages';
+ const menuPages={
+  'user-menu-building':['اطلاعات ساختمان','building'],
+  'user-menu-rules':['قوانین و مقررات ساختمان','scale'],
+  'user-menu-emergency':['شماره‌های ضروری','phone'],
+  'user-menu-feedback':['پیشنهادها و انتقادها','suggestion'],
+  'user-menu-issues':['گزارش مشکلات ساختمان','alert'],
+  'user-menu-lost-found':['اشیای گمشده و پیداشده','package'],
+  'user-menu-about':['درباره نیکا','info']
+ };
+ const currentMenu=menuPages[state.screen];
+ const content=currentMenu?'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>':profile?'<div class="user-profile-card"><div class="user-profile-line"><span>نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></div><div class="user-profile-line"><span>شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong></div><div class="user-profile-line"><span>واحدها</span><strong>'+esc((u.relations||[]).map(x=>x.unitNumber).join('، ')||'—')+'</strong></div><div class="user-profile-line"><span>نسبت با واحد</span><strong>'+esc(role||'—')+'</strong></div></div>':messages?'<div></div>':'';
+ return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><div class="user-profile-summary"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></div><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button></header><section class="user-dashboard-content">'+content+'</section><div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
 }
 function bindUserDashboard(){
  const toggle=document.querySelector('#user-menu-toggle'),drawer=document.querySelector('#user-drawer');
@@ -546,15 +567,22 @@ function bindUserDashboard(){
  };
  if(drawer)drawer.onclick=e=>{if(e.target===drawer)closeDrawer()};
  document.onkeydown=e=>{if(e.key==='Escape')closeDrawer()};
+ document.querySelectorAll('[data-user-page]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.userPage;
+  closeDrawer();
+  setScreen('user-menu-'+v);
+ });
  document.querySelectorAll('[data-user-nav]').forEach(b=>b.onclick=()=>{
   const v=b.dataset.userNav;
   closeDrawer();
   if(v==='exit'){logout();return}
   setScreen(v==='profile'?'user-profile':v==='messages'?'user-messages':v==='charge'?'user-charge':'user-dashboard');
  });
+ const menuHome=document.querySelector('#user-menu-home');
+ if(menuHome)menuHome.onclick=()=>setScreen('user-dashboard');
 }
 function render(){
- const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');const brandmark=document.querySelector('.brandmark');const topbar=document.querySelector('.top');const statusbar=document.querySelector('.status');const main=document.querySelector('main');const foot=document.querySelector('.foot');const userArea=['user-dashboard','user-profile','user-messages','user-charge'].includes(state.screen);if(topbar)topbar.style.display=userArea?'none':'';if(statusbar)statusbar.style.display=userArea?'none':'';if(main){main.style.padding=userArea?'0':'';main.style.minHeight=userArea?'100dvh':'';}if(foot)foot.style.display=userArea?'none':'';if(brandmark)brandmark.innerHTML=state.building?.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(state.building.logoMime||'image/png')+';base64,'+state.building.logoBase64+'">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>';if(pageTitle)pageTitle.textContent=state.screen==='user-dashboard'?'':state.screen==='user-login'?'ورود کاربران ساختمان':state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':state.screen==='user-list'?'لیست کاربران':state.screen==='finance'?(state.financeSection==='expenses'?'تعریف هزینه‌ها':'تنظیمات مالی'):state.screen==='managers'?'مدیران':state.screen==='manager-role'?(state.editingManagerRoleId?'ویرایش نقش':'تعریف نقش'):state.screen==='building'?'تعریف ساختمان':state.screen==='login'?'ورود مدیر':'تنظیمات مدیر ساختمان';
+ const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');const brandmark=document.querySelector('.brandmark');const topbar=document.querySelector('.top');const statusbar=document.querySelector('.status');const main=document.querySelector('main');const foot=document.querySelector('.foot');const userArea=['user-dashboard','user-profile','user-messages','user-charge'].includes(state.screen)||state.screen.startsWith('user-menu-');if(topbar)topbar.style.display=userArea?'none':'';if(statusbar)statusbar.style.display=userArea?'none':'';if(main){main.style.padding=userArea?'0':'';main.style.minHeight=userArea?'100dvh':'';}if(foot)foot.style.display=userArea?'none':'';if(brandmark)brandmark.innerHTML=state.building?.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(state.building.logoMime||'image/png')+';base64,'+state.building.logoBase64+'">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>';if(pageTitle)pageTitle.textContent=state.screen==='user-dashboard'?'':state.screen==='user-login'?'ورود کاربران ساختمان':state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':state.screen==='user-list'?'لیست کاربران':state.screen==='finance'?(state.financeSection==='expenses'?'تعریف هزینه‌ها':'تنظیمات مالی'):state.screen==='managers'?'مدیران':state.screen==='manager-role'?(state.editingManagerRoleId?'ویرایش نقش':'تعریف نقش'):state.screen==='building'?'تعریف ساختمان':state.screen==='login'?'ورود مدیر':'تنظیمات مدیر ساختمان';
  if(state.screen==='login'){
  app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-user-login">ورود کاربران ساختمان</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
@@ -566,7 +594,7 @@ function render(){
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','شماره موبایل')+field('رمز عبور','password','password','رمز عبور')+'<button class="primary" id="user-login" '+(state.busy?'disabled':'')+'>'+btn('ورود')+'</button><button class="linkbtn" id="back-login">بازگشت به ورود مدیر</button></section>');
  $('#user-login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/user-login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;state.authType='user';state.userSession=r.data.user;localStorage.setItem('nika_web_token',state.token);localStorage.setItem('nika_web_auth_type','user');setScreen('user-dashboard')})};
  $('#back-login').onclick=()=>{state.message='';setScreen('login')};
- }else if(['user-dashboard','user-profile','user-messages'].includes(state.screen)){
+ }else if(['user-dashboard','user-profile','user-messages','user-charge'].includes(state.screen)||state.screen.startsWith('user-menu-')){
  app.innerHTML=userDashboardMarkup();bindUserDashboard();
  }else if(state.screen==='register'){
  app.innerHTML=shell('ثبت‌نام مدیر','برای ساخت حساب اولیه، نام، شماره موبایل و رمز عبور را وارد کنید. بخش ایمیل در طراحی حفظ شده و فعلاً غیرفعال است.',
