@@ -469,11 +469,8 @@ function render(){
  $('#user-login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/user-login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;state.authType='user';state.userSession=r.data.user;localStorage.setItem('nika_web_token',state.token);localStorage.setItem('nika_web_auth_type','user');setScreen('user-dashboard')})};
  $('#back-login').onclick=()=>{state.message='';setScreen('login')};
  }else if(state.screen==='user-dashboard'){
- const user=state.userSession||{},rels=user.relations||[];
- const units=[...new Set(rels.map(r=>String(r.unitNumber)))].filter(Boolean);
- const roles=[...new Set(rels.map(r=>r.relationType==='owner'?'مالک':r.relationType==='resident'?'ساکن':'').filter(Boolean))];
- app.innerHTML='<div class="page-head"><div class="eyebrow">نیکا</div><h1>پیشخوان ساختمان '+esc(user.buildingName||'')+'</h1></div><section class="panel"><div class="building-detail"><span>نام کاربر</span><strong>'+esc(user.fullName||'—')+'</strong></div>'+(units.length?'<div class="building-detail"><span>واحدها</span><strong>'+esc(units.join('، '))+'</strong></div>':'')+(roles.length?'<div class="building-detail"><span>نقش</span><strong>'+esc(roles.join('، '))+'</strong></div>':'')+'</section><button class="logout" id="user-logout">خروج از حساب</button>';
- $('#user-logout').onclick=logout;
+ const user=state.userSession||{};
+ app.innerHTML='<div class="page-head"><h1>پیشخوان ساختمان '+esc(user.buildingName||'')+'</h1></div>';
  }else if(state.screen==='register'){
  app.innerHTML=shell('ثبت‌نام مدیر','برای ساخت حساب اولیه، نام، شماره موبایل و رمز عبور را وارد کنید. بخش ایمیل در طراحی حفظ شده و فعلاً غیرفعال است.',
  '<section class="panel">'+alertBox(msg)+field('نام و نام خانوادگی','fullName','text','نام کامل')+field('شماره موبایل','phone','tel','شماره موبایل')+'<label class="field"><span>ایمیل (فعلاً غیرفعال)</span><input type="email" disabled placeholder="در نسخهٔ بعد فعال می‌شود"></label>'+field('رمز عبور (حداقل ۸ کاراکتر)','password','password','حداقل ۸ کاراکتر')+'<button class="primary" id="register" '+(state.busy?'disabled':'')+'>'+btn('ایجاد حساب مدیر و ورود')+'</button><button class="linkbtn" id="back-login">بازگشت به ورود</button></section>');
