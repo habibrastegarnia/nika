@@ -682,7 +682,7 @@ function bindAccess(){
  const save=$('.access-footer .primary');
  if(save)save.onclick=()=>run(async()=>{
   if(!state.accessRoleId){state.message='ابتدا یک نقش کاربری انتخاب کنید.';return}
-  const saved=await api('/manager-roles/'+encodeURIComponent(state.accessRoleId),'PUT',{permissionKeys:state.accessSelections||[]});
+  const saved=await api('/manager-roles/'+encodeURIComponent(state.accessRoleId)+'/permissions','PUT',{permissionKeys:state.accessSelections||[]});
   if(!saved.ok){state.message=saved.data?.message||apiError(saved);return}
   const refreshed=await api('/manager-roles');
   if(refreshed.ok){
