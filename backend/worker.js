@@ -493,7 +493,7 @@ async function submitChargePayment(data,request,env){
  const imageMime=String(data.imageMime||"").toLowerCase(),imageBase64=String(data.imageBase64||"").replace(/^data:[^;]+;base64,/,"");
  if(imageBase64&&( !["image/jpeg","image/png","image/webp"].includes(imageMime)||imageBase64.length>700000))return json({error:"INVALID_RECEIPT_IMAGE"},413);
  for(const key of keys){
-  const exists=await env.DB.prepare("SELECT a.id FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND a.period_key=? AND p.status IN ('pending','approved') LIMIT 1").bind(user.buildingId,key).first();
+  const exists=await env.DB.prepare("SELECT a.id FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.unit_id=? AND a.period_key=? AND p.status IN ('pending','approved') LIMIT 1").bind(user.buildingId,unit.id,key).first();
   if(exists)return json({error:"PERIOD_ALREADY_SUBMITTED"},409);
  }
  const id=crypto.randomUUID();
