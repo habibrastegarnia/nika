@@ -918,6 +918,7 @@ function bindUserDashboard(){
   setScreen(v==='profile'?'user-profile':v==='messages'?'user-messages':v==='charge'?'user-charge':'user-dashboard');
  });
  if(state.screen==='user-charge')bindCharge();
+ if(state.screen==='user-messages')bindMessages();
  const menuHome=document.querySelector('#user-menu-home');
  if(menuHome)menuHome.onclick=()=>setScreen('user-dashboard');
 }
