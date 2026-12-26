@@ -613,7 +613,7 @@ function bindUserDashboard(){
   if(u.id&&state.activeUserRole)localStorage.setItem('nika_active_user_role_'+u.id,String(state.activeUserRole));
   closeSwitcher();
  };
- let closeTimer=null;
+
  const closeDrawer=()=>{
   if(!drawer||drawer.hidden)return;
   drawer.classList.remove('open');
