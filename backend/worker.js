@@ -476,6 +476,71 @@ async function issueOfficialDocumentNumber(data, manager, env) {
 }
 
 const CHARGE_MONTHS=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+
+function iranJalaliFullDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const get = type => Number(parts.find(part => part.type === type)?.value);
+  const year = get("year"), month = get("month"), day = get("day");
+  if (!Number.isInteger(year) || year < 1300 || year > 1599 ||
+      !Number.isInteger(month) || month < 1 || month > 12 ||
+      !Number.isInteger(day) || day < 1 || day > 31) {
+    throw new Error("JALALI_DATE_UNAVAILABLE");
+  }
+  return { year, month, day, date: String(year).padStart(4,"0") + "/" +
+    String(month).padStart(2,"0") + "/" + String(day).padStart(2,"0") };
+}
+
+async function registerOfficialDocument(data, manager, env) {
+  const documentType = String(data.documentType || "").trim();
+  const prefix = OFFICIAL_DOCUMENT_TYPES[documentType];
+  const title = String(data.title || "").trim();
+  const description = String(data.description || "").trim().slice(0, 2000) || null;
+  if (!prefix || title.length < 2 || title.length > 200) {
+    return json({ error: "INVALID_OFFICIAL_DOCUMENT_DATA" }, 400);
+  }
+  const building = await managerBuilding(manager, env);
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const jalali = iranJalaliFullDate();
+  const id = crypto.randomUUID();
+  const statements = [
+    env.DB.prepare(
+      "INSERT INTO official_document_number_counters (building_id,document_type,jalali_year,last_sequence) VALUES (?,?,?,1) " +
+      "ON CONFLICT(building_id,document_type,jalali_year) DO UPDATE SET last_sequence=last_sequence+1,updated_at=CURRENT_TIMESTAMP WHERE last_sequence < 9999"
+    ).bind(building.id, documentType, jalali.year),
+    env.DB.prepare(
+      "INSERT INTO official_documents (id,building_id,document_type,document_number,jalali_year,jalali_month,sequence_number,issue_date,title,description,created_by) " +
+      "SELECT ?,?,?,? || '-' || substr(CAST(jalali_year AS TEXT),-2) || '-' || printf('%02d',?) || '-' || printf('%04d',last_sequence),jalali_year,?,last_sequence,?,?,?,?,? " +
+      "FROM official_document_number_counters WHERE building_id=? AND document_type=? AND jalali_year=? " +
+      "RETURNING id,document_type,document_number,issue_date,title,description,created_at"
+    ).bind(id, building.id, documentType, prefix, jalali.month, jalali.month, jalali.date, title, description, manager.id, building.id, documentType, jalali.year)
+  ];
+  const results = await env.DB.batch(statements);
+  const document = results?.[1]?.results?.[0];
+  if (!document) return json({ error: "DOCUMENT_SEQUENCE_LIMIT_REACHED" }, 409);
+  return json({ ok: true, document }, 201);
+}
+
+async function getOfficialDocuments(request, manager, env) {
+  const building = await managerBuilding(manager, env);
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const url = new URL(request.url);
+  const type = url.searchParams.get("type") || "";
+  const query = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+  if (type && !OFFICIAL_DOCUMENT_TYPES[type]) return json({ error: "INVALID_DOCUMENT_TYPE" }, 400);
+  let sql = "SELECT id,document_type,document_number,issue_date,title,description,created_at FROM official_documents WHERE building_id=?";
+  const params = [building.id];
+  if (type) { sql += " AND document_type=?"; params.push(type); }
+  if (query) { sql += " AND (document_number LIKE ? OR title LIKE ? OR description LIKE ?)"; const term = "%" + query + "%"; params.push(term,term,term); }
+  sql += " ORDER BY jalali_year DESC,sequence_number DESC LIMIT 200";
+  const result = await env.DB.prepare(sql).bind(...params).all();
+  return json({ documents: result.results || [] });
+}
+
 async function managerBuilding(manager,env){return await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first()}
 async function getFinanceSettings(manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
@@ -598,6 +663,12 @@ export default {
       } else if (url.pathname === "/auth/me" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? json({ manager }) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/official-documents" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getOfficialDocuments(request, manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/official-documents" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await registerOfficialDocument(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/official-documents/number" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await issueOfficialDocumentNumber(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
