@@ -419,6 +419,106 @@ async function getBuilding(manager, env) {
   if (building.logo_data) result.logoBase64 = b64(new Uint8Array(building.logo_data));
   return json({ building: result });
 }
+
+const CHARGE_MONTHS=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+async function managerBuilding(manager,env){return await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first()}
+async function getFinanceSettings(manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const row=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(b.id).first();
+ return json({settings:row?JSON.parse(row.settings_json):null});
+}
+async function saveFinanceSettings(data,manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const num=v=>Number(normalizeDigits(String(v??"").replace(/[^0-9۰-۹٠-٩]/g,"")));
+ const monthlyAmount=num(data.monthlyAmount),ownerAmount=num(data.ownerAmount);
+ const currency=data.currency==="rial"?"rial":"toman";
+ const monthlyEffective=String(data.monthlyEffective||"").trim(),monthlyDue=String(data.monthlyDue||"").trim(),ownerEffective=String(data.ownerEffective||"").trim(),ownerDue=String(data.ownerDue||"").trim();
+ const paymentMode=data.paymentMode==="installments"?"installments":"once";
+ const installments=Array.isArray(data.installments)?data.installments.slice(0,24).map(x=>({amount:num(x.amount),due:String(x.due||"").trim()})):[];
+ if(!Number.isSafeInteger(monthlyAmount)||monthlyAmount<0||!Number.isSafeInteger(ownerAmount)||ownerAmount<0||(!monthlyAmount&&!ownerAmount))return json({error:"INVALID_FINANCE_SETTINGS"},400);
+ if(paymentMode==="installments"&&(!installments.length||installments.some(x=>!Number.isSafeInteger(x.amount)||x.amount<=0)||installments.reduce((n,x)=>n+x.amount,0)!==ownerAmount))return json({error:"INVALID_INSTALLMENTS"},400);
+ const settings={currency,monthlyAmount,monthlyEffective,monthlyDue,ownerAmount,ownerEffective,ownerDue,paymentMode,installments};
+ await env.DB.prepare("INSERT INTO finance_settings (building_id,settings_json,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(building_id) DO UPDATE SET settings_json=excluded.settings_json,updated_at=CURRENT_TIMESTAMP").bind(b.id,JSON.stringify(settings)).run();
+ return json({ok:true,settings});
+}
+function chargePeriods(settings,includeOwner,includeMonthly){
+ if(!settings)return [];
+ const out=[];
+ if(includeMonthly&&Number(settings.monthlyAmount)>0){
+  const year=(String(settings.monthlyEffective||"").match(/^(\d{4})/)||[])[1]||"1405";
+  CHARGE_MONTHS.forEach((month,i)=>out.push({key:"monthly:"+year+":"+(i+1),type:"monthly",label:month,amount:Number(settings.monthlyAmount),due:settings.monthlyDue||"",year}));
+ }
+ if(includeOwner&&Number(settings.ownerAmount)>0){
+  if(settings.paymentMode==="installments"&&Array.isArray(settings.installments)&&settings.installments.length){
+   settings.installments.forEach((p,i)=>out.push({key:"owner:"+(i+1),type:"owner",label:"قسط "+(i+1),amount:Number(p.amount),due:p.due||settings.ownerDue||""}));
+  }else out.push({key:"owner:once",type:"owner",label:"شارژ مالکانه",amount:Number(settings.ownerAmount),due:settings.ownerDue||""});
+ }
+ return out;
+}
+async function getUserCharges(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const url=new URL(request.url),unitNumber=normalizeDigits(String(url.searchParams.get("unitNumber")||"")),role=url.searchParams.get("role")==="مالک"?"owner":"resident";
+ if(!unitNumber)return json({error:"INVALID_UNIT"},400);
+ const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,unitNumber).first();
+ if(!unit)return json({error:"UNIT_NOT_FOUND"},404);
+ const relation=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(user.buildingId,user.id,unit.id,role).first();
+ if(!relation)return json({error:"UNIT_ACCESS_DENIED"},403);
+ const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();
+ const settings=settingsRow?JSON.parse(settingsRow.settings_json):null;
+ if(!settings)return json({error:"FINANCE_NOT_CONFIGURED"},404);
+ const periods=chargePeriods(settings,role==="owner",true);
+ const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? AND p.user_id=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id,user.id).all();
+ const rows=payments.results||[],allocations=new Map();
+ for(const r of rows){if(!allocations.has(r.period_key))allocations.set(r.period_key,[]);if(r.period_key)allocations.get(r.period_key).push({status:r.status,paymentId:r.id})}
+ const shaped=periods.map(p=>{const a=allocations.get(p.key)||[];const status=a.some(x=>x.status==="approved")?"paid":a.some(x=>x.status==="pending")?"pending":"unpaid";return {...p,status}});
+ const historyMap=new Map();for(const r of rows){if(!historyMap.has(r.id))historyMap.set(r.id,{id:r.id,amount:r.amount,paidAt:r.paid_at,bankTrace:r.bank_trace,status:r.status,rejectionNote:r.rejection_note,createdAt:r.created_at,periods:[]});if(r.period_key)historyMap.get(r.id).periods.push(r.period_key)}
+ const history=[...historyMap.values()];
+ return json({currency:settings.currency,unitNumber,role:role==="owner"?"مالک":"ساکن",periods:shaped,summary:{debtCount:shaped.filter(x=>x.status==="unpaid").length,pendingCount:shaped.filter(x=>x.status==="pending").length,paidCount:shaped.filter(x=>x.status==="paid").length,debtAmount:shaped.filter(x=>x.status==="unpaid").reduce((n,x)=>n+x.amount,0)},history:history.slice(0,2),allHistory:history});
+}
+async function submitChargePayment(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const unitNumber=normalizeDigits(String(data.unitNumber||"")),role=data.role==="مالک"?"owner":"resident";
+ const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,unitNumber).first();
+ if(!unit)return json({error:"UNIT_NOT_FOUND"},404);
+ const relation=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(user.buildingId,user.id,unit.id,role).first();
+ if(!relation)return json({error:"UNIT_ACCESS_DENIED"},403);
+ const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();if(!settingsRow)return json({error:"FINANCE_NOT_CONFIGURED"},404);
+ const settings=JSON.parse(settingsRow.settings_json),periods=chargePeriods(settings,role==="owner",true);
+ const keys=[...new Set(Array.isArray(data.periodKeys)?data.periodKeys.map(String):[])];
+ if(!keys.length||keys.length>24)return json({error:"INVALID_PERIODS"},400);
+ const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>p.type==="owner"&&role!=="owner"))return json({error:"INVALID_PERIODS"},400);
+ const total=selected.reduce((n,p)=>n+p.amount,0),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,"")));
+ const paidAt=String(data.paidAt||"").trim(),bankTrace=String(data.bankTrace||"").trim();
+ if(!Number.isSafeInteger(amount)||amount!==total||!/^\d{4}\/\d{2}\/\d{2}$/.test(paidAt)||bankTrace.length<4||bankTrace.length>80)return json({error:"INVALID_PAYMENT_DATA"},400);
+ const imageMime=String(data.imageMime||"").toLowerCase(),imageBase64=String(data.imageBase64||"").replace(/^data:[^;]+;base64,/,"");
+ if(imageBase64&&( !["image/jpeg","image/png","image/webp"].includes(imageMime)||imageBase64.length>700000))return json({error:"INVALID_RECEIPT_IMAGE"},413);
+ for(const key of keys){
+  const exists=await env.DB.prepare("SELECT a.id FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND a.period_key=? AND p.status IN ('pending','approved') LIMIT 1").bind(user.buildingId,key).first();
+  if(exists)return json({error:"PERIOD_ALREADY_SUBMITTED"},409);
+ }
+ const id=crypto.randomUUID();
+ const statements=[env.DB.prepare("INSERT INTO charge_payments (id,building_id,unit_id,user_id,role,amount,paid_at,bank_trace,image_mime,image_base64,status) VALUES (?,?,?,?,?,?,?,?,?,?,'pending')").bind(id,user.buildingId,unit.id,user.id,role,amount,paidAt,bankTrace,imageBase64?imageMime:null,imageBase64||null)];
+ for(const p of selected)statements.push(env.DB.prepare("INSERT INTO charge_payment_allocations (id,payment_id,period_key,period_label,amount) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),id,p.key,p.label,p.amount));
+ await env.DB.batch(statements);
+ return json({ok:true,id,status:"pending"},201);
+}
+async function getChargePayments(manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const rows=await env.DB.prepare("SELECT p.id,p.unit_id,p.user_id,p.role,p.amount,p.paid_at,p.bank_trace,p.image_mime,p.image_base64,p.status,p.rejection_note,p.created_at,u.unit_number,bu.full_name,bu.phone FROM charge_payments p JOIN building_units u ON u.id=p.unit_id JOIN building_users bu ON bu.id=p.user_id WHERE p.building_id=? ORDER BY CASE p.status WHEN 'pending' THEN 0 ELSE 1 END,p.created_at DESC LIMIT 200").bind(b.id).all();
+ const allocations=await env.DB.prepare("SELECT a.payment_id,a.period_key,a.period_label,a.amount FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? ORDER BY a.created_at").bind(b.id).all();
+ const by=new Map();for(const a of allocations.results||[]){if(!by.has(a.payment_id))by.set(a.payment_id,[]);by.get(a.payment_id).push({key:a.period_key,label:a.period_label,amount:a.amount})}
+ return json({payments:(rows.results||[]).map(p=>({...p,periods:by.get(p.id)||[]}))});
+}
+async function reviewChargePayment(id,data,manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const status=data.status==="approved"?"approved":data.status==="rejected"?"rejected":"";
+ const note=String(data.note||"").trim().slice(0,500);
+ if(!status||(status==="rejected"&&!note))return json({error:"INVALID_REVIEW"},400);
+ const result=await env.DB.prepare("UPDATE charge_payments SET status=?,rejection_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=? AND status='pending'").bind(status,status==="rejected"?note:null,id,b.id).run();
+ if(!result.meta?.changes)return json({error:"PAYMENT_NOT_PENDING"},409);
+ return json({ok:true,status});
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -473,6 +573,22 @@ export default {
       } else if (url.pathname.startsWith("/manager-roles/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteManagerRole(decodeURIComponent(url.pathname.slice(14)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/finance-settings" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getFinanceSettings(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/finance-settings" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveFinanceSettings(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/user/charges" && request.method === "GET") {
+        response = await getUserCharges(request, env);
+      } else if (url.pathname === "/user/charge-payments" && request.method === "POST") {
+        response = await submitChargePayment(await bodyJson(request), request, env);
+      } else if (url.pathname === "/charge-payments" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getChargePayments(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/charge-payments/") && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        response = manager ? await reviewChargePayment(decodeURIComponent(url.pathname.slice(16)), await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/users" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getUsers(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
