@@ -293,34 +293,35 @@ html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 
 /* Resident mobile dashboard */
 .user-dashboard-wrap{min-height:100dvh;display:flex;flex-direction:column;padding:14px 16px calc(88px + env(safe-area-inset-bottom));background:var(--user-bg,#f8faff)}
-.user-dashboard-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:8px 0 16px;background:var(--user-bg,#f8faff)}
+.user-dashboard-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:12px;background:#fff;border:1px solid #e8edf5;border-radius:16px;box-shadow:0 4px 16px #263b5b0a}
 .user-profile-summary{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
 .user-unit-avatar{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2c5eaa,#173b75);color:#fff;font-size:15px;font-weight:800;border:2px solid #ffffff;box-shadow:0 3px 12px #244b7c25}
 .user-profile-text{min-width:0;display:flex;flex-direction:column;gap:5px}
 .user-profile-name{font-size:13px;font-weight:800;color:#1b3156;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-profile-role{font-size:11px;color:#8290a4}
-.user-menu-trigger{width:40px;height:40px;flex:none;border:0;background:transparent;color:#536783;display:grid;place-items:center;border-radius:12px}
-.user-menu-trigger svg{width:24px;height:24px}
+.user-menu-trigger{width:42px;height:42px;flex:none;border:0;background:transparent;color:#344a68;display:grid;place-items:center;border-radius:12px;cursor:pointer}
 .user-dashboard-content{flex:1;min-height:0}
 .user-bottom-nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,430px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:#ffffffed;border-top:1px solid #e6ecf4;box-shadow:0 -6px 22px #263b5b0d;backdrop-filter:blur(16px)}
 .user-nav-item{border:0;background:transparent;color:#8794a8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px;font-size:10px;font-weight:700}
-.user-nav-item svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.user-nav-item svg,.user-drawer-item svg,.user-menu-trigger svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .user-nav-item.active{color:#2c5eaa}
-.user-drawer-overlay{position:fixed;inset:0;z-index:60;background:#101b2d66}
-.user-drawer{position:absolute;inset:0 0 0 auto;width:min(82vw,320px);background:#fff;padding:28px 20px;box-shadow:-12px 0 35px #101b2d25;display:flex;flex-direction:column;gap:8px}
+.user-drawer-overlay{position:fixed;inset:0;z-index:60;background:#101b2d66;opacity:0;transition:opacity .24s ease}
+.user-drawer-overlay[hidden]{display:none}
+.user-drawer-overlay.open{opacity:1}
+.user-drawer{position:absolute;inset:0 auto 0 0;width:min(82vw,320px);background:#fff;padding:28px 20px;box-shadow:12px 0 35px #101b2d25;display:flex;flex-direction:column;gap:8px;transform:translateX(-105%);transition:transform .26s cubic-bezier(.2,.75,.25,1);will-change:transform}
+.user-drawer-overlay.open .user-drawer{transform:translateX(0)}
 .user-drawer-head{font-size:15px;font-weight:800;color:#1b3156;padding:8px 4px 20px;border-bottom:1px solid #e8edf5;margin-bottom:8px}
-.user-drawer-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:#344a68;text-align:right;padding:13px 8px;border-radius:12px;font-size:13px}
-.user-drawer-item svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.user-drawer-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:#344a68;text-align:right;padding:13px 8px;border-radius:12px;font-size:13px;cursor:pointer}
 .user-drawer-item.exit{color:#a6535b;margin-top:auto}
 .user-profile-card{background:#fff;border:1px solid #e8edf5;border-radius:18px;padding:18px;margin-top:12px}
 .user-profile-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f6;font-size:12px}
 .user-profile-line:last-child{border-bottom:0}
 .user-profile-line span{color:#8290a4}.user-profile-line strong{color:#263f64;text-align:left}
 html[data-theme="dark"] .user-dashboard-wrap{--user-bg:#111d30}
-html[data-theme="dark"] .user-dashboard-header{background:#111d30}
+html[data-theme="dark"] .user-dashboard-header{background:#172338;border-color:#35465f}
 html[data-theme="dark"] .user-profile-name,html[data-theme="dark"] .user-drawer-head{color:#e2eaf5}
 html[data-theme="dark"] .user-profile-role{color:#a5b3c8}
-html[data-theme="dark"] .user-menu-trigger{color:#c6d5e9}
+html[data-theme="dark"] .user-menu-trigger{color:#d5e2f2}
 html[data-theme="dark"] .user-bottom-nav{background:#172338ed;border-color:#35465f}
 html[data-theme="dark"] .user-nav-item{color:#a5b3c8}
 html[data-theme="dark"] .user-nav-item.active{color:#a9ccff}
@@ -331,8 +332,7 @@ html[data-theme="dark"] .user-drawer-item.exit{color:#f09a9f}
 html[data-theme="dark"] .user-profile-card{background:#172338;border-color:#35465f}
 html[data-theme="dark"] .user-profile-line{border-color:#35465f}
 html[data-theme="dark"] .user-profile-line span{color:#a5b3c8}
-html[data-theme="dark"] .user-profile-line strong{color:#e2eaf5}
-</style>
+html[data-theme="dark"] .user-profile-line strong{color:#e2eaf5}</style>
 <!-- pages-production-refresh-20261225 -->
 </head>
 <body>
@@ -521,13 +521,32 @@ function userDashboardMarkup(){
  const profile=state.screen==='user-profile';
  const messages=state.screen==='user-messages';
  const content=profile?'<div class="user-profile-card"><div class="user-profile-line"><span>نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></div><div class="user-profile-line"><span>شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong></div><div class="user-profile-line"><span>واحدها</span><strong>'+esc((u.relations||[]).map(x=>x.unitNumber).join('، ')||'—')+'</strong></div><div class="user-profile-line"><span>نسبت با واحد</span><strong>'+esc(role||'—')+'</strong></div></div>':messages?'<div></div>':'';
- return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><div class="user-profile-summary"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role)+'</div></div></div><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو">'+icons.menu+'</button></header><section class="user-dashboard-content">'+content+'</section></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item" data-user-nav="exit">'+icons.exit+'<span>خروج</span></button></nav><div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><button class="user-drawer-item" data-user-nav="home">'+icons.home+'خانه</button><button class="user-drawer-item" data-user-nav="profile">'+icons.profile+'صفحه کاربری</button><button class="user-drawer-item" data-user-nav="messages">'+icons.messages+'پیام‌ها</button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'خروج</button></aside></div>';
+ return '<div class="user-dashboard-wrap"><header class="user-dashboard-header"><div class="user-profile-summary"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role)+'</div></div></div><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button></header><section class="user-dashboard-content">'+content+'</section></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item" data-user-nav="exit">'+icons.exit+'<span>خروج</span></button></nav><div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><button class="user-drawer-item" data-user-nav="home">'+icons.home+'خانه</button><button class="user-drawer-item" data-user-nav="profile">'+icons.profile+'صفحه کاربری</button><button class="user-drawer-item" data-user-nav="messages">'+icons.messages+'پیام‌ها</button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'خروج</button></aside></div>';
 }
 function bindUserDashboard(){
  const toggle=document.querySelector('#user-menu-toggle'),drawer=document.querySelector('#user-drawer');
- if(toggle&&drawer)toggle.onclick=()=>{drawer.hidden=false};
- if(drawer)drawer.onclick=e=>{if(e.target===drawer)drawer.hidden=true};
- document.querySelectorAll('[data-user-nav]').forEach(b=>b.onclick=()=>{const v=b.dataset.userNav;if(drawer)drawer.hidden=true;if(v==='exit'){logout();return}setScreen(v==='profile'?'user-profile':v==='messages'?'user-messages':'user-dashboard')});
+ let closeTimer=null;
+ const closeDrawer=()=>{
+  if(!drawer||drawer.hidden)return;
+  drawer.classList.remove('open');
+  if(toggle)toggle.setAttribute('aria-expanded','false');
+  clearTimeout(closeTimer);
+  closeTimer=setTimeout(()=>{drawer.hidden=true},270);
+ };
+ if(toggle&&drawer)toggle.onclick=()=>{
+  clearTimeout(closeTimer);
+  drawer.hidden=false;
+  toggle.setAttribute('aria-expanded','true');
+  requestAnimationFrame(()=>drawer.classList.add('open'));
+ };
+ if(drawer)drawer.onclick=e=>{if(e.target===drawer)closeDrawer()};
+ document.onkeydown=e=>{if(e.key==='Escape')closeDrawer()};
+ document.querySelectorAll('[data-user-nav]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.userNav;
+  closeDrawer();
+  if(v==='exit'){logout();return}
+  setScreen(v==='profile'?'user-profile':v==='messages'?'user-messages':'user-dashboard');
+ });
 }
 function render(){
  const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');const brandmark=document.querySelector('.brandmark');const topbar=document.querySelector('.top');const statusbar=document.querySelector('.status');const main=document.querySelector('main');const foot=document.querySelector('.foot');const userArea=['user-dashboard','user-profile','user-messages'].includes(state.screen);if(topbar)topbar.style.display=userArea?'none':'';if(statusbar)statusbar.style.display=userArea?'none':'';if(main){main.style.padding=userArea?'0':'';main.style.minHeight=userArea?'100dvh':'';}if(foot)foot.style.display=userArea?'none':'';if(brandmark)brandmark.innerHTML=state.building?.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(state.building.logoMime||'image/png')+';base64,'+state.building.logoBase64+'">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>';if(pageTitle)pageTitle.textContent=state.screen==='user-dashboard'?'':state.screen==='user-login'?'ورود کاربران ساختمان':state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':state.screen==='user-list'?'لیست کاربران':state.screen==='finance'?(state.financeSection==='expenses'?'تعریف هزینه‌ها':'تنظیمات مالی'):state.screen==='managers'?'مدیران':state.screen==='manager-role'?(state.editingManagerRoleId?'ویرایش نقش':'تعریف نقش'):state.screen==='building'?'تعریف ساختمان':state.screen==='login'?'ورود مدیر':'تنظیمات مدیر ساختمان';
