@@ -298,11 +298,11 @@ html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 /* Resident mobile dashboard */
 .user-dashboard-wrap{position:relative;min-height:100dvh;display:flex;flex-direction:column;padding:14px 16px calc(88px + env(safe-area-inset-bottom));background:var(--user-bg,#f8faff)}
 .user-dashboard-header{position:sticky;top:0;z-index:20;display:flex;flex-direction:row;direction:ltr;align-items:center;gap:12px;padding:9px 12px;margin-bottom:12px;background:#fff;border:1px solid #e8edf5;border-radius:16px;box-shadow:0 4px 16px #263b5b0a}
-.user-profile-summary{display:flex;direction:rtl;align-items:center;gap:11px;min-width:0;flex:1;order:0;border:0;padding:0;background:transparent;text-align:right;font:inherit;color:inherit;cursor:pointer}
+.user-profile-summary{display:flex;direction:ltr;align-items:center;gap:4px;min-width:0;flex:1;order:0;border:0;padding:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .user-unit-avatar{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2c5eaa,#173b75);color:#fff;font-size:15px;font-weight:800;border:0;box-shadow:none}
-.user-profile-text{min-width:0;display:flex;flex-direction:column;gap:5px}
-.user-profile-name{font-size:13px;font-weight:800;color:#1b3156;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.user-profile-role{font-size:11px;color:#8290a4}
+.user-profile-text{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.user-profile-name{font-size:13px;font-weight:800;color:#1b3156;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-profile-role{font-size:11px;color:#8290a4;text-align:left}
 .user-menu-trigger{width:42px;height:42px;flex:none;order:2;border:0;background:transparent;color:#344a68;display:grid;place-items:center;border-radius:12px;cursor:pointer}
 .user-dashboard-content{flex:1;min-height:0}
 .user-bottom-nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,430px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:#ffffffed;border-top:1px solid #e6ecf4;box-shadow:0 -6px 22px #263b5b0d;backdrop-filter:blur(16px)}
@@ -312,12 +312,12 @@ html[data-theme="dark"] .manager-permission-empty{color:#a5b3c8}
 .user-drawer-overlay{position:absolute;inset:0;z-index:60;background:#101b2d66;opacity:0;transition:opacity .24s ease}
 .user-drawer-overlay[hidden]{display:none}
 .user-drawer-overlay.open{opacity:1}
-.user-drawer{position:absolute;inset:0 auto 0 0;width:min(82%,320px);background:#fff;padding:28px 20px;box-shadow:12px 0 35px #101b2d25;display:flex;flex-direction:column;gap:8px;transform:translateX(-105%);transition:transform .26s cubic-bezier(.2,.75,.25,1);will-change:transform}
+.user-drawer{position:absolute;inset:0 0 0 auto;width:min(82%,320px);background:#fff;padding:28px 20px;box-shadow:-12px 0 35px #101b2d25;display:flex;flex-direction:column;gap:8px;transform:translateX(105%);transition:transform .26s cubic-bezier(.2,.75,.25,1);will-change:transform}
 .user-drawer-overlay.open .user-drawer{transform:translateX(0)}
 .user-drawer-head{font-size:15px;font-weight:800;color:#1b3156;padding:8px 4px 16px;border-bottom:1px solid #e8edf5;margin-bottom:4px}
 .user-drawer-group{display:grid;gap:2px}
 .user-drawer-group-label{font-size:10px;font-weight:800;color:#8290a4;padding:10px 8px 3px}
-.user-drawer-item{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:transparent;color:#344a68;text-align:right;padding:10px 8px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer}
+.user-drawer-item{display:flex;direction:rtl;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:transparent;color:#344a68;text-align:right;padding:10px 8px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer}
 .user-drawer-item:active{background:#edf3fc}
 .user-drawer-item.exit{color:#a6535b;margin-top:auto}
 html[data-theme="dark"] .user-drawer-group-label{color:#a5b3c8}
