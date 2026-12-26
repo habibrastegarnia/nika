@@ -261,7 +261,7 @@ async function saveUser(data, manager, env, editId = null) {
   if (editId) {
     await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,editId,building.id).run();
   } else {
-    await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone) VALUES (?,?,?,?,?,?,?,?)").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone).run();
+    const firstUnit = normalizedRelations.length ? await env.DB.prepare("SELECT unit_number FROM building_units WHERE id=? AND building_id=?").bind(normalizedRelations[0].unitId,building.id).first() : null;\n    const initialPassword = firstUnit ? normalizeDigits(String(firstUnit.unit_number)) : String(data.password || "").trim();\n    if (!initialPassword || initialPassword.length < 6 || initialPassword.length > 128) return json({error:"USER_PASSWORD_REQUIRED"},400);\n    const hashedPassword = await passwordHash(initialPassword);\n    await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone,password_hash) VALUES (?,?,?,?,?,?,?,?,?)").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone, hashedPassword).run();
   }
   for (const relation of normalizedRelations) {
     if (relation.relationId) {
