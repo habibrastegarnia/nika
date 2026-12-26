@@ -467,7 +467,7 @@ async function getUserCharges(request,env){
  const settings=settingsRow?JSON.parse(settingsRow.settings_json):null;
  if(!settings)return json({error:"FINANCE_NOT_CONFIGURED"},404);
  const periods=chargePeriods(settings,role==="owner",true);
- const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? AND p.user_id=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id,user.id).all();
+ const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id).all();
  const rows=payments.results||[],allocations=new Map();
  for(const r of rows){if(!allocations.has(r.period_key))allocations.set(r.period_key,[]);if(r.period_key)allocations.get(r.period_key).push({status:r.status,paymentId:r.id})}
  const shaped=periods.map(p=>{const a=allocations.get(p.key)||[];const status=a.some(x=>x.status==="approved")?"paid":a.some(x=>x.status==="pending")?"pending":"unpaid";return {...p,status}});
