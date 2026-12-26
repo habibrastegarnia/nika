@@ -34,7 +34,7 @@ async function createToken(manager, env) {
   const input = head + "." + body;
   return input + "." + b64url(await hmac(env.JWT_SECRET, input));
 }
-async function getManager(request, env) {
+async function readSignedPayload(request, env) {
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const parts = token.split(".");
@@ -43,8 +43,40 @@ async function getManager(request, env) {
   if (expected !== parts[2]) return null;
   let payload;
   try { payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[1]))); } catch { return null; }
-  if (!payload.sub || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  if (!payload.sub || !Number.isFinite(payload.exp) || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  return payload;
+}
+async function getManager(request, env) {
+  const payload = await readSignedPayload(request, env);
+  if (!payload || payload.typ === "building_user") return null;
   return await env.DB.prepare("SELECT id, full_name, phone, CASE WHEN email LIKE '%@no-email.invalid' THEN NULL ELSE email END AS email, email_verified, created_at FROM managers WHERE id = ?").bind(payload.sub).first();
+}
+async function getBuildingUserSession(request, env) {
+  const payload = await readSignedPayload(request, env);
+  if (!payload || payload.typ !== "building_user" || !payload.building_id || !payload.building_name) return null;
+  return {
+    id: payload.sub,
+    fullName: payload.full_name || "",
+    phone: payload.phone || "",
+    buildingId: payload.building_id,
+    buildingName: payload.building_name,
+    relations: Array.isArray(payload.relations) ? payload.relations : []
+  };
+}
+async function createBuildingUserToken(user, env) {
+  const head = b64url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const body = b64url(enc.encode(JSON.stringify({
+    typ: "building_user",
+    sub: user.id,
+    full_name: user.full_name,
+    phone: user.phone,
+    building_id: user.building_id,
+    building_name: user.building_name,
+    relations: user.relations || [],
+    exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30
+  })));
+  const input = head + "." + body;
+  return input + "." + b64url(await hmac(env.JWT_SECRET, input));
 }
 async function bodyJson(request) {
   const length = Number(request.headers.get("content-length") || 0);
@@ -134,6 +166,48 @@ async function login(data, env) {
   if (!manager || !(await passwordVerify(password, manager.password_hash))) return json({ error: "INVALID_CREDENTIALS" }, 401);
   delete manager.password_hash;
   return json({ ok: true, token: await createToken(manager, env), manager });
+}
+async function loginBuildingUser(data, env) {
+  const phone = normalizeDigits(String(data.phone || "").trim());
+  const password = String(data.password || "");
+  if (!validPhone(phone) || !password || password.length > 128 || !env.JWT_SECRET) return json({ error: "INVALID_CREDENTIALS" }, 401);
+  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(phone).all();
+  const matches = [];
+  for (const row of rows.results || []) {
+    let verified = false;
+    if (row.password_hash) {
+      verified = await passwordVerify(password, row.password_hash);
+    } else if (row.default_unit_number !== null && row.default_unit_number !== undefined) {
+      verified = password === normalizeDigits(String(row.default_unit_number));
+      if (verified) {
+        const migratedHash = await passwordHash(password);
+        await env.DB.prepare("UPDATE building_users SET password_hash=? WHERE id=? AND password_hash IS NULL").bind(migratedHash, row.id).run();
+      }
+    }
+    if (verified) matches.push(row);
+  }
+  if (matches.length !== 1) {
+    return json({ error: matches.length > 1 ? "AMBIGUOUS_USER_LOGIN" : "INVALID_CREDENTIALS" }, 401);
+  }
+  const user = matches[0];
+  const relationRows = await env.DB.prepare("SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? ORDER BY u.floor_number,u.unit_number,r.created_at").bind(user.id,user.building_id).all();
+  const relations = (relationRows.results || []).map(r => ({
+    unitNumber: r.unit_number,
+    floorNumber: r.floor_number,
+    relationType: r.relation_type
+  }));
+  const sessionUser = { ...user, relations };
+  return json({
+    ok: true,
+    token: await createBuildingUserToken(sessionUser, env),
+    user: {
+      id: user.id,
+      fullName: user.full_name || "",
+      phone: user.phone,
+      buildingName: user.building_name,
+      relations
+    }
+  });
 }
 async function saveBuilding(data, manager, env) {
   const name = String(data.name || "").trim();
@@ -259,7 +333,14 @@ async function saveUser(data, manager, env, editId = null) {
     }
   }
   if (editId) {
-    await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,editId,building.id).run();
+    const newPassword = String(data.password || "").trim();
+    if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) return json({error:"INVALID_USER_PASSWORD"},400);
+    if (newPassword) {
+      const hashedPassword = await passwordHash(newPassword);
+      await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=?,password_hash=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,hashedPassword,editId,building.id).run();
+    } else {
+      await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,editId,building.id).run();
+    }
   } else {
     const firstUnit = normalizedRelations.length ? await env.DB.prepare("SELECT unit_number FROM building_units WHERE id=? AND building_id=?").bind(normalizedRelations[0].unitId,building.id).first() : null;
     const initialPassword = firstUnit ? normalizeDigits(String(firstUnit.unit_number)) : String(data.password || "").trim();
@@ -354,6 +435,11 @@ export default {
         response = await verifySignup(await bodyJson(request), env);
       } else if (url.pathname === "/auth/login" && request.method === "POST") {
         response = await login(await bodyJson(request), env);
+      } else if (url.pathname === "/auth/user-login" && request.method === "POST") {
+        response = await loginBuildingUser(await bodyJson(request), env);
+      } else if (url.pathname === "/auth/user-me" && request.method === "GET") {
+        const user = await getBuildingUserSession(request, env);
+        response = user ? json({ user }) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/auth/me" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? json({ manager }) : json({ error: "UNAUTHORIZED" }, 401);
