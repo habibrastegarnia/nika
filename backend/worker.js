@@ -280,6 +280,52 @@ async function deleteUser(id, manager, env) {
   return json({ok:true});
 }
 
+async function getManagerRoles(manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const rows = await env.DB.prepare("SELECT r.id,r.title,r.description,r.is_active,r.created_at,r.updated_at,a.user_id,u.full_name,u.phone FROM manager_roles r LEFT JOIN manager_role_assignments a ON a.role_id=r.id LEFT JOIN building_users u ON u.id=a.user_id WHERE r.building_id=? ORDER BY r.created_at,r.title").bind(building.id).all();
+  const permissions = await env.DB.prepare("SELECT rp.role_id,p.id,p.permission_key,p.category,p.title,p.description FROM manager_role_permissions rp JOIN permissions p ON p.id=rp.permission_id JOIN manager_roles r ON r.id=rp.role_id WHERE r.building_id=? ORDER BY p.category,p.title").bind(building.id).all();
+  const byRole = new Map();
+  for (const p of permissions.results || []) {
+    if (!byRole.has(p.role_id)) byRole.set(p.role_id, []);
+    byRole.get(p.role_id).push({ id:p.id, key:p.permission_key, category:p.category, title:p.title, description:p.description });
+  }
+  return json({ roles:(rows.results || []).map(r=>({ id:r.id,title:r.title,description:r.description,isActive:!!r.is_active,createdAt:r.created_at,updatedAt:r.updated_at,userId:r.user_id||null,userName:r.full_name||null,userPhone:r.phone||null,permissions:byRole.get(r.id)||[] })) });
+}
+async function saveManagerRole(data, manager, env, editId = null) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({ error:"BUILDING_NOT_FOUND" },404);
+  const title = String(data.title || "").trim();
+  const description = String(data.description || "").trim().slice(0,500) || null;
+  const isActive = data.isActive === false || data.isActive === 0 ? 0 : 1;
+  const userId = String(data.userId || "").trim() || null;
+  if (title.length < 2 || title.length > 80) return json({error:"INVALID_ROLE_TITLE",message:"عنوان نقش باید بین ۲ تا ۸۰ نویسه باشد."},400);
+  const duplicate = await env.DB.prepare("SELECT id FROM manager_roles WHERE building_id=? AND title=? COLLATE NOCASE AND (? IS NULL OR id!=?) LIMIT 1").bind(building.id,title,editId,editId).first();
+  if (duplicate) return json({error:"ROLE_TITLE_EXISTS",message:"این عنوان نقش قبلاً ثبت شده است."},409);
+  if (userId) {
+    const user = await env.DB.prepare("SELECT id FROM building_users WHERE id=? AND building_id=?").bind(userId,building.id).first();
+    if (!user) return json({error:"USER_NOT_FOUND"},404);
+  }
+  const roleId = editId || crypto.randomUUID();
+  if (editId) {
+    const existing = await env.DB.prepare("SELECT id FROM manager_roles WHERE id=? AND building_id=?").bind(editId,building.id).first();
+    if (!existing) return json({error:"ROLE_NOT_FOUND"},404);
+  }
+  const statements = editId
+    ? [env.DB.prepare("UPDATE manager_roles SET title=?,description=?,is_active=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(title,description,isActive,roleId,building.id),env.DB.prepare("DELETE FROM manager_role_assignments WHERE role_id=?").bind(roleId)]
+    : [env.DB.prepare("INSERT INTO manager_roles (id,building_id,title,description,is_active) VALUES (?,?,?,?,?)").bind(roleId,building.id,title,description,isActive)];
+  if (userId) statements.push(env.DB.prepare("INSERT INTO manager_role_assignments (id,building_id,role_id,user_id) VALUES (?,?,?,?)").bind(crypto.randomUUID(),building.id,roleId,userId));
+  await env.DB.batch(statements);
+  return json({ok:true,id:roleId,updated:!!editId},editId?200:201);
+}
+async function deleteManagerRole(id, manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({error:"BUILDING_NOT_FOUND"},404);
+  const result = await env.DB.prepare("DELETE FROM manager_roles WHERE id=? AND building_id=?").bind(id,building.id).run();
+  if (!result.meta?.changes) return json({error:"ROLE_NOT_FOUND"},404);
+  return json({ok:true});
+}
+
 async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
@@ -325,6 +371,18 @@ export default {
       } else if (url.pathname.startsWith("/units/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteUnit(decodeURIComponent(url.pathname.slice(7)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/manager-roles" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getManagerRoles(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/manager-roles" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveManagerRole(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/manager-roles/") && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveManagerRole(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(14))) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/manager-roles/") && request.method === "DELETE") {
+        const manager = await getManager(request, env);
+        response = manager ? await deleteManagerRole(decodeURIComponent(url.pathname.slice(14)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/users" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getUsers(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
