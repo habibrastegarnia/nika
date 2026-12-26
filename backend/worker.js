@@ -514,7 +514,7 @@ async function registerOfficialDocument(data, manager, env) {
     ).bind(building.id, documentType, jalali.year),
     env.DB.prepare(
       "INSERT INTO official_documents (id,building_id,document_type,document_number,jalali_year,jalali_month,sequence_number,issue_date,title,description,created_by) " +
-      "SELECT ?,?,?,? || '-' || substr(CAST(jalali_year AS TEXT),-2) || '-' || printf('%02d',?) || '-' || printf('%04d',last_sequence),jalali_year,?,last_sequence,?,?,?,?,? " +
+      "SELECT ?,?,?,? || '-' || substr(CAST(jalali_year AS TEXT),-2) || '-' || printf('%02d',?) || '-' || printf('%04d',last_sequence),jalali_year,?,last_sequence,?,?,?,? " +
       "FROM official_document_number_counters WHERE building_id=? AND document_type=? AND jalali_year=? " +
       "RETURNING id,document_type,document_number,issue_date,title,description,created_at"
     ).bind(id, building.id, documentType, prefix, jalali.month, jalali.month, jalali.date, title, description, manager.id, building.id, documentType, jalali.year)
