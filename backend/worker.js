@@ -256,6 +256,42 @@ async function saveBuilding(data, manager, env) {
   await env.DB.batch(statements);
   return json({ ok: true, building: { id: buildingId, name, address, residentialFloors: floors, parkingFloors: parking, unitsPerFloor: perFloor, totalUnits: total, hasLogo: !!logoBytes } }, 201);
 }
+
+async function updateBuilding(data, manager, env) {
+  const name = String(data.name || "").trim();
+  const address = String(data.address || "").trim();
+  const floors = Number(data.residentialFloors);
+  const parking = Number(data.parkingFloors ?? 0);
+  const perFloor = data.unitsPerFloor;
+  const existing = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  if (!existing) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  if (name.length < 2 || name.length > 160 || address.length < 5 || address.length > 1000 ||
+      !Number.isInteger(floors) || floors !== Number(existing.residential_floors) ||
+      !Number.isInteger(parking) || parking < 0 || parking > 20 ||
+      !Array.isArray(perFloor) || perFloor.length !== floors ||
+      perFloor.some(n => !Number.isInteger(n) || n < 1 || n > 100)) {
+    return json({ error: "INVALID_BUILDING_DATA" }, 400);
+  }
+  const savedFloors = await env.DB.prepare("SELECT floor_number,units_count FROM building_floors WHERE building_id = ? ORDER BY floor_number").bind(existing.id).all();
+  const floorRows = savedFloors.results || [];
+  if (floorRows.length !== perFloor.length || floorRows.some((row, i) => Number(row.floor_number) !== i + 1 || Number(row.units_count) !== perFloor[i])) {
+    return json({ error: "BUILDING_STRUCTURE_LOCKED" }, 409);
+  }
+  let logoBytes = null;
+  let logoMime = null;
+  if (data.logoBase64) {
+    logoMime = String(data.logoMime || "").toLowerCase();
+    if (!["image/png", "image/jpeg", "image/webp"].includes(logoMime)) return json({ error: "INVALID_LOGO_TYPE" }, 400);
+    const raw = String(data.logoBase64).replace(/^data:[^;]+;base64,/, "");
+    if (raw.length > 280000) return json({ error: "LOGO_TOO_LARGE" }, 413);
+    try { logoBytes = unb64(raw); } catch { return json({ error: "INVALID_LOGO" }, 400); }
+    if (logoBytes.byteLength > 200000) return json({ error: "LOGO_TOO_LARGE" }, 413);
+  }
+  await env.DB.prepare("UPDATE buildings SET name=?,address=?,parking_floors=?,logo_mime=COALESCE(?,logo_mime),logo_data=COALESCE(?,logo_data),updated_at=CURRENT_TIMESTAMP WHERE id=? AND manager_id=?")
+    .bind(name, address, parking, logoMime, logoBytes, existing.id, manager.id).run();
+  return await getBuilding(manager, env);
+}
+
 async function getUnits(manager, env) {
   const building = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
@@ -764,6 +800,9 @@ export default {
       } else if (url.pathname === "/building" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/building" && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        response = manager ? await updateBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/units" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getUnits(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
