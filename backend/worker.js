@@ -68,7 +68,10 @@ async function getBuildingUserManagerAccess(request, env) {
   if (!user) return json({ error: "UNAUTHORIZED" }, 401);
   const rows = await env.DB.prepare("SELECT r.id,r.title FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 ORDER BY r.title")
     .bind(user.buildingId,user.id,user.buildingId).all();
-  return json({ hasAccess: (rows.results || []).length > 0, roles: (rows.results || []).map(r => ({ id:r.id,title:r.title })) });
+  const permissionRows = await env.DB.prepare("SELECT DISTINCT p.permission_key,p.category,p.title,p.description FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 ORDER BY p.category,p.title")
+    .bind(user.buildingId,user.id,user.buildingId).all();
+  const permissions = (permissionRows.results || []).map(p => ({ key:p.permission_key,category:p.category,title:p.title,description:p.description }));
+  return json({ hasAccess: permissions.length > 0, roles: (rows.results || []).map(r => ({ id:r.id,title:r.title })), permissions });
 }
 
 async function createBuildingUserToken(user, env) {
