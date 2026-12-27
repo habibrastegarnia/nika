@@ -682,6 +682,50 @@ async function reviewChargePayment(id,data,manager,env){
  return json({ok:true,status});
 }
 
+async function getExpenseCategories(manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const rows=await env.DB.prepare("SELECT id,building_id,parent_id,name,sort_order,created_at,updated_at FROM expense_categories WHERE building_id=? ORDER BY sort_order,name").bind(b.id).all();
+ return json({categories:rows.results||[]});
+}
+async function saveExpenseCategory(data,manager,env,id=null){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const name=String(data.name||"").trim();
+ const parentId=data.parentId?String(data.parentId):null;
+ if(!name||name.length>80)return json({error:"INVALID_CATEGORY_NAME"},400);
+ if(parentId){
+  const parent=await env.DB.prepare("SELECT id FROM expense_categories WHERE id=? AND building_id=? AND parent_id IS NULL").bind(parentId,b.id).first();
+  if(!parent)return json({error:"INVALID_CATEGORY_PARENT"},400);
+ }
+ if(id){
+  const current=await env.DB.prepare("SELECT id,parent_id FROM expense_categories WHERE id=? AND building_id=?").bind(id,b.id).first();
+  if(!current)return json({error:"CATEGORY_NOT_FOUND"},404);
+  if(current.parent_id!==null&&parentId!==current.parent_id)return json({error:"CATEGORY_PARENT_IMMUTABLE"},400);
+  if(current.parent_id===null&&parentId!==null)return json({error:"CATEGORY_PARENT_IMMUTABLE"},400);
+  await env.DB.prepare("UPDATE expense_categories SET name=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(name,id,b.id).run();
+  return json({ok:true,id});
+ }
+ const sibling=parentId
+  ? await env.DB.prepare("SELECT COALESCE(MAX(sort_order),0)+1 AS next_order FROM expense_categories WHERE building_id=? AND parent_id=?").bind(b.id,parentId).first()
+  : await env.DB.prepare("SELECT COALESCE(MAX(sort_order),0)+1 AS next_order FROM expense_categories WHERE building_id=? AND parent_id IS NULL").bind(b.id).first();
+ const newId=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO expense_categories (id,building_id,parent_id,name,sort_order) VALUES (?,?,?,?,?)").bind(newId,b.id,parentId,name,Number(sibling?.next_order)||1).run();
+ return json({ok:true,id:newId},201);
+}
+async function deleteExpenseCategory(id,manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const current=await env.DB.prepare("SELECT id,parent_id FROM expense_categories WHERE id=? AND building_id=?").bind(id,b.id).first();
+ if(!current)return json({error:"CATEGORY_NOT_FOUND"},404);
+ if(current.parent_id===null){
+  await env.DB.batch([
+   env.DB.prepare("DELETE FROM expense_categories WHERE building_id=? AND parent_id=?").bind(b.id,id),
+   env.DB.prepare("DELETE FROM expense_categories WHERE id=? AND building_id=?").bind(id,b.id)
+  ]);
+ }else{
+  await env.DB.prepare("DELETE FROM expense_categories WHERE id=? AND building_id=?").bind(id,b.id).run();
+ }
+ return json({ok:true});
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -748,6 +792,18 @@ export default {
       } else if (url.pathname.startsWith("/manager-roles/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteManagerRole(decodeURIComponent(url.pathname.slice(14)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/expense-categories" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getExpenseCategories(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/expense-categories" && request.method === "POST") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveExpenseCategory(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/expense-categories/") && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        response = manager ? await saveExpenseCategory(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(19))) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname.startsWith("/expense-categories/") && request.method === "DELETE") {
+        const manager = await getManager(request, env);
+        response = manager ? await deleteExpenseCategory(decodeURIComponent(url.pathname.slice(19)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/finance-settings" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getFinanceSettings(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
