@@ -800,7 +800,7 @@ export default {
         response = manager ? await saveExpenseCategory(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname.startsWith("/expense-categories/") && request.method === "PUT") {
         const manager = await getManager(request, env);
-        response = manager ? await saveExpenseCategory(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(19))) : json({ error: "UNAUTHORIZED" }, 401);
+        response = manager ? await saveExpenseCategory(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(20))) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname.startsWith("/expense-categories/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteExpenseCategory(decodeURIComponent(url.pathname.slice(19)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
