@@ -729,9 +729,44 @@ async function api(path,method='GET',body=null,auth=true){
  let data={};try{data=await res.json()}catch{}
  return {ok:res.ok,status:res.status,data};
 }
+async function optimizeImage(file,purpose){
+ const profiles={
+  logo:{maxDimension:512,maxBytes:200000,minDimension:192,qualities:[0.88,0.82,0.76,0.70,0.64,0.58]},
+  receipt:{maxDimension:1800,maxBytes:450000,minDimension:640,qualities:[0.88,0.84,0.80,0.76,0.72,0.68]}
+ };
+ const profile=profiles[purpose];
+ if(!profile)throw new Error('نوع تصویر پشتیبانی نمی‌شود.');
+ if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('فرمت تصویر باید PNG، JPG یا WebP باشد.');
+ if(file.size>20*1024*1024)throw new Error('حجم تصویر اولیه بیش از ۲۰ مگابایت است.');
+ let bitmap;
+ try{bitmap=await createImageBitmap(file)}catch{throw new Error('خواندن تصویر امکان‌پذیر نیست.')}
+ try{
+  let scale=Math.min(1,profile.maxDimension/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('بهینه‌سازی تصویر در این مرورگر پشتیبانی نمی‌شود.');
+  let result=null;
+  while(true){
+   const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.width=width;canvas.height=height;
+   ctx.clearRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height);
+   for(const quality of profile.qualities){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+    if(blob&&blob.type==='image/webp'&&blob.size<=profile.maxBytes){result=blob;break}
+   }
+   if(result)break;
+   if(Math.max(width,height)<=profile.minDimension)break;
+   scale*=0.85;
+  }
+  if(!result)throw new Error('حجم تصویر پس از بهینه‌سازی هنوز بیش از حد مجاز است.');
+  const data=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود.'));reader.readAsDataURL(result);
+  });
+  return {data,base64:data.split(',')[1],mime:result.type,size:result.size,width:canvas.width,height:canvas.height};
+ }finally{bitmap.close?.()}
+}
 function apiError(r){
  const e=r?.data?.error;
- const messages={INVALID_USER_DATA:'اطلاعات واردشده معتبر نیست.',EMAIL_SENDING_NOT_CONFIGURED:'ارسال ایمیل هنوز روی سرور راه‌اندازی نشده است. در حال حاضر ثبت‌نام با تأیید ایمیل ممکن نیست.',EMAIL_DELIVERY_FAILED:'ارسال کد تأیید ناموفق بود.',ACCOUNT_EXISTS:'این شماره موبایل قبلاً ثبت شده است.',INVALID_OTP:'کد تأیید اشتباه است.',OTP_EXPIRED_OR_MISSING:'کد تأیید منقضی شده یا وجود ندارد.',OTP_ATTEMPTS_EXCEEDED:'تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است.',BUILDING_ALREADY_EXISTS:'برای این حساب قبلاً ساختمان ثبت شده است.',INVALID_BUILDING_DATA:'اطلاعات ساختمان را بررسی کنید.',BUILDING_STRUCTURE_LOCKED:'ساختار طبقات و تعداد واحدها پس از ثبت قابل تغییر نیست.',INVALID_UNITS_DATA:'اطلاعات واحد را بررسی کنید.',UNIT_ALREADY_EXISTS:'این شماره واحد قبلاً در این طبقه ثبت شده است.',LOGO_TOO_LARGE:'حجم لوگو باید کمتر از ۲۰۰ کیلوبایت باشد.',INVALID_LOGO_TYPE:'فرمت لوگو باید PNG، JPG یا WebP باشد.',UNAUTHORIZED:'نشست شما معتبر نیست؛ دوباره وارد شوید.',INVALID_CREDENTIALS:'شماره موبایل یا رمز عبور صحیح نیست.',FINANCE_NOT_CONFIGURED:'تنظیمات مالی ساختمان هنوز ثبت نشده است.',INVALID_FINANCE_SETTINGS:'مبالغ تنظیمات مالی معتبر نیستند.',INVALID_INSTALLMENTS:'مجموع اقساط باید با مبلغ کل شارژ مالکانه برابر باشد.',INVALID_PERIODS:'دوره‌های انتخاب‌شده معتبر نیستند.',PERIOD_ALREADY_SUBMITTED:'برای یکی از دوره‌های انتخاب‌شده قبلاً واریزی ثبت شده است.',INVALID_PAYMENT_DATA:'مبلغ، تاریخ یا کد پیگیری واریز معتبر نیست.',INVALID_RECEIPT_IMAGE:'تصویر فیش معتبر نیست یا حجم آن بیش از حد مجاز است.',PAYMENT_NOT_PENDING:'این واریزی قبلاً بررسی شده است.',UNIT_ACCESS_DENIED:'دسترسی به این واحد یا نقش مجاز نیست.',EXPENSE_CATEGORY_EXISTS:'این عنوان قبلاً در همین سرفصل ثبت شده است.',INVALID_EXPENSE_CATEGORY:'عنوان باید بین ۱ تا ۸۰ نویسه باشد.',INVALID_EXPENSE_PARENT:'سرفصل انتخاب‌شده معتبر نیست.',EXPENSE_CATEGORY_NOT_FOUND:'این سرفصل یا زیرشاخه پیدا نشد.',INVALID_OFFICIAL_DOCUMENT_DATA:'نوع سند و عنوان معتبر را وارد کنید.',DOCUMENT_SEQUENCE_LIMIT_REACHED:'ظرفیت شماره‌گذاری این بخش در سال جاری تکمیل شده است.'};
+ const messages={INVALID_USER_DATA:'اطلاعات واردشده معتبر نیست.',EMAIL_SENDING_NOT_CONFIGURED:'ارسال ایمیل هنوز روی سرور راه‌اندازی نشده است. در حال حاضر ثبت‌نام با تأیید ایمیل ممکن نیست.',EMAIL_DELIVERY_FAILED:'ارسال کد تأیید ناموفق بود.',ACCOUNT_EXISTS:'این شماره موبایل قبلاً ثبت شده است.',INVALID_OTP:'کد تأیید اشتباه است.',OTP_EXPIRED_OR_MISSING:'کد تأیید منقضی شده یا وجود ندارد.',OTP_ATTEMPTS_EXCEEDED:'تعداد تلاش‌های وارد کردن کد بیش از حد مجاز است.',BUILDING_ALREADY_EXISTS:'برای این حساب قبلاً ساختمان ثبت شده است.',INVALID_BUILDING_DATA:'اطلاعات ساختمان را بررسی کنید.',BUILDING_STRUCTURE_LOCKED:'ساختار طبقات و تعداد واحدها پس از ثبت قابل تغییر نیست.',INVALID_UNITS_DATA:'اطلاعات واحد را بررسی کنید.',UNIT_ALREADY_EXISTS:'این شماره واحد قبلاً در این طبقه ثبت شده است.',LOGO_TOO_LARGE:'حجم لوگوی بهینه‌شده بیش از حد مجاز است.',INVALID_LOGO_TYPE:'فرمت لوگو باید PNG، JPG یا WebP باشد.',UNAUTHORIZED:'نشست شما معتبر نیست؛ دوباره وارد شوید.',INVALID_CREDENTIALS:'شماره موبایل یا رمز عبور صحیح نیست.',FINANCE_NOT_CONFIGURED:'تنظیمات مالی ساختمان هنوز ثبت نشده است.',INVALID_FINANCE_SETTINGS:'مبالغ تنظیمات مالی معتبر نیستند.',INVALID_INSTALLMENTS:'مجموع اقساط باید با مبلغ کل شارژ مالکانه برابر باشد.',INVALID_PERIODS:'دوره‌های انتخاب‌شده معتبر نیستند.',PERIOD_ALREADY_SUBMITTED:'برای یکی از دوره‌های انتخاب‌شده قبلاً واریزی ثبت شده است.',INVALID_PAYMENT_DATA:'مبلغ، تاریخ یا کد پیگیری واریز معتبر نیست.',INVALID_RECEIPT_IMAGE:'تصویر فیش معتبر نیست یا حجم آن بیش از حد مجاز است.',PAYMENT_NOT_PENDING:'این واریزی قبلاً بررسی شده است.',UNIT_ACCESS_DENIED:'دسترسی به این واحد یا نقش مجاز نیست.',EXPENSE_CATEGORY_EXISTS:'این عنوان قبلاً در همین سرفصل ثبت شده است.',INVALID_EXPENSE_CATEGORY:'عنوان باید بین ۱ تا ۸۰ نویسه باشد.',INVALID_EXPENSE_PARENT:'سرفصل انتخاب‌شده معتبر نیست.',EXPENSE_CATEGORY_NOT_FOUND:'این سرفصل یا زیرشاخه پیدا نشد.',INVALID_OFFICIAL_DOCUMENT_DATA:'نوع سند و عنوان معتبر را وارد کنید.',DOCUMENT_SEQUENCE_LIMIT_REACHED:'ظرفیت شماره‌گذاری این بخش در سال جاری تکمیل شده است.'};
  return messages[e]||('درخواست انجام نشد. کد خطا: '+(r?.status||'ارتباط با سرور برقرار نشد'));
 }
 async function run(action){
@@ -888,7 +923,7 @@ function bindCharge(){
  document.querySelectorAll('[data-charge-close]').forEach(b=>b.onclick=()=>{state.chargeModal=false;state.chargeDetail=null;state.chargeHistoryOpen=false;state.chargeImage=null;render()});
  document.querySelector('[data-charge-all]')?.addEventListener('click',()=>{state.chargeHistoryOpen=true;render()});
  document.querySelectorAll('.jalali-date').forEach(x=>x.onclick=()=>openJalaliPicker(x));
- const file=document.querySelector('#chargeFile');if(file)file.onchange=()=>{const f=file.files[0];if(!f||f.size>500000||!['image/png','image/jpeg','image/webp'].includes(f.type)){alert('تصویر معتبر با حجم کمتر از ۵۰۰ کیلوبایت انتخاب کنید.');return}const r=new FileReader();r.onload=()=>{state.chargeImage={data:r.result,mime:f.type};render()};r.readAsDataURL(f)};
+ const file=document.querySelector('#chargeFile');if(file)file.onchange=async()=>{const f=file.files[0];if(!f)return;try{const optimized=await optimizeImage(f,'receipt');state.chargeImage={data:optimized.data,mime:optimized.mime};render()}catch(error){state.chargeImage=null;alert(error.message)}};
  document.querySelector('#chargeSend')?.addEventListener('click',()=>{const paidAt=document.querySelector('[name=chargePaidAt]').value,bankTrace=document.querySelector('[name=chargeTrace]').value.trim(),u=state.userSession||{};if(!paidAt||bankTrace.length<4){alert('تاریخ واریز و کد پیگیری را وارد کنید.');return}run(async()=>{const role=userRelationLabel(u),amount=state.chargeData.periods.filter(p=>state.chargeSelected.includes(p.key)).reduce((n,p)=>n+p.amount,0),r=await api('/user/charge-payments','POST',{unitNumber:userUnitNumber(u),role,periodKeys:state.chargeSelected,amount,paidAt,bankTrace,imageMime:state.chargeImage?.mime||'',imageBase64:state.chargeImage?.data||''});if(!r.ok){state.message=apiError(r);return}state.chargeModal=false;state.chargeImage=null;state.message='واریزی برای بررسی مدیر ثبت شد.';refresh()})});
 }
 
@@ -1227,7 +1262,7 @@ function render(){
   $('#edit-building').onclick=()=>{state.editingBuilding=true;state.message='';render()};
   $('#back-settings').onclick=()=>setScreen('settings');
  }else{
-  app.innerHTML='<section class="panel">'+alertBox(msg)+field('نام ساختمان','buildingName','text','نام ساختمان')+'<label class="field"><span>آدرس کامل</span><textarea name="address" placeholder="نشانی کامل ساختمان"></textarea></label>'+field('تعداد طبقات مسکونی','floors','number','مثلاً ۴')+'<div class="field"><span>تعداد واحدهای هر طبقه</span><div class="floor-list" id="floor-list"></div></div>'+field('تعداد طبقات پارکینگ','parking','number','۰')+'<div class="building-logo-edit-preview" id="building-logo-preview">'+(b?.logoBase64&&b?.logoMime?'<img alt="پیش‌نمایش لوگوی ساختمان" src="data:'+b.logoMime+';base64,'+b.logoBase64+'">':'<span>پیش‌نمایش لوگوی ساختمان</span>')+'</div><div class="upload"><label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" id="choose-logo">انتخاب لوگوی ساختمان</button></label><span id="logo-label">'+(b?.hasLogo?'لوگوی فعلی حفظ می‌شود؛ برای تغییر، تصویر جدید انتخاب کنید.':'لوگویی انتخاب نشده است (حداکثر ۲۰۰ کیلوبایت).')+'</span></div><button class="primary" id="save" '+(state.busy?'disabled':'')+'>'+btn(b?'ذخیره تغییرات':'ذخیره اطلاعات ساختمان')+'</button><button class="linkbtn" id="back-settings">بازگشت</button></section>';
+  app.innerHTML='<section class="panel">'+alertBox(msg)+field('نام ساختمان','buildingName','text','نام ساختمان')+'<label class="field"><span>آدرس کامل</span><textarea name="address" placeholder="نشانی کامل ساختمان"></textarea></label>'+field('تعداد طبقات مسکونی','floors','number','مثلاً ۴')+'<div class="field"><span>تعداد واحدهای هر طبقه</span><div class="floor-list" id="floor-list"></div></div>'+field('تعداد طبقات پارکینگ','parking','number','۰')+'<div class="building-logo-edit-preview" id="building-logo-preview">'+(b?.logoBase64&&b?.logoMime?'<img alt="پیش‌نمایش لوگوی ساختمان" src="data:'+b.logoMime+';base64,'+b.logoBase64+'">':'<span>پیش‌نمایش لوگوی ساختمان</span>')+'</div><div class="upload"><label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" id="choose-logo">انتخاب لوگوی ساختمان</button></label><span id="logo-label">'+(b?.hasLogo?'لوگوی فعلی حفظ می‌شود؛ برای تغییر، تصویر جدید انتخاب کنید.':'تصویر هنگام انتخاب به‌صورت خودکار بهینه‌سازی می‌شود.')+'</span></div><button class="primary" id="save" '+(state.busy?'disabled':'')+'>'+btn(b?'ذخیره تغییرات':'ذخیره اطلاعات ساختمان')+'</button><button class="linkbtn" id="back-settings">بازگشت</button></section>';
   const floors=$('[name=floors]');floors.min=1;floors.max=20;floors.value=b?.residentialFloors||window._floors||1;
   const list=$('#floor-list');
   function updateFloors(){let n=Math.max(1,Math.min(20,parseInt(floors.value)||1));window._floors=n;const old=[...list.querySelectorAll('input')].map(x=>x.value);list.innerHTML=Array.from({length:n},(_,i)=>'<div class="floor-row"><span class="floor-tag">طبقه '+(i+1)+'</span><label class="field"><input class="unit-count" type="number" min="1" max="100" placeholder="تعداد واحد" value="'+(b?.unitsPerFloor?.[i]??old[i]??'')+'" '+(b?'disabled':'')+'></label></div>').join('');list.querySelectorAll('input').forEach(x=>x.oninput=calcTotal);calcTotal()}
@@ -1235,7 +1270,7 @@ function render(){
   floors.oninput=()=>{if(!b)updateFloors()};if(b)floors.disabled=true;updateFloors();
   if(b){$('[name=buildingName]').value=b.name||'';$('[name=address]').value=b.address||'';$('[name=parking]').value=b.parkingFloors??0}
   $('#choose-logo').onclick=()=>$('#logo').click();
-  $('#logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>200000){state.logoBase64='';$('#logo-label').textContent='حجم فایل بیشتر از ۲۰۰ کیلوبایت است.';return}if(!['image/png','image/jpeg','image/webp'].includes(f.type)){state.logoBase64='';$('#logo-label').textContent='فرمت فایل پشتیبانی نمی‌شود.';return}state.logoBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]);rd.onerror=reject;rd.readAsDataURL(f)});state.logoMime=f.type;const preview=$('#building-logo-preview');if(preview)preview.innerHTML='<img alt="پیش‌نمایش لوگوی ساختمان" src="data:'+state.logoMime+';base64,'+state.logoBase64+'">';$('#logo-label').textContent='لوگو انتخاب شد: '+f.name};
+  $('#logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;state.logoBase64='';try{const optimized=await optimizeImage(f,'logo');state.logoBase64=optimized.base64;state.logoMime=optimized.mime;const preview=$('#building-logo-preview');if(preview)preview.innerHTML='<img alt="پیش‌نمایش لوگوی ساختمان" src="'+optimized.data+'">';$('#logo-label').textContent='لوگو بهینه‌سازی شد: '+f.name+' · '+Math.round(optimized.size/1024)+' کیلوبایت'}catch(error){state.logoMime='';$('#logo-label').textContent=error.message}};
   $('#save').onclick=()=>{const name=$('[name=buildingName]').value.trim(),address=$('[name=address]').value.trim(),residentialFloors=parseInt(floors.value)||0,parkingFloors=parseInt($('[name=parking]').value)||0,unitsPerFloor=[...list.querySelectorAll('input')].map(x=>parseInt(x.value)||0);if(name.length<2||address.length<5||unitsPerFloor.some(n=>n<1)){state.message='نام، آدرس و تعداد واحدهای تمام طبقات را کامل کنید.';return render()}run(async()=>{const payload={name,address,residentialFloors,parkingFloors,unitsPerFloor};if(state.logoBase64){payload.logoBase64=state.logoBase64;payload.logoMime=state.logoMime}const r=await api('/building',b?'PUT':'POST',payload);if(!r.ok){state.message=apiError(r);return}state.building={...state.building,...r.data.building,logoBase64:state.logoBase64||state.building?.logoBase64,logoMime:state.logoMime||state.building?.logoMime};state.logoBase64='';state.logoMime='';state.editingBuilding=false;state.message='';setScreen('building')})};
   $('#back-settings').onclick=()=>{state.editingBuilding=false;state.logoBase64='';state.logoMime='';setScreen('settings')};
  }
