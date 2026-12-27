@@ -414,6 +414,34 @@ async function saveManagerRole(data, manager, env, editId = null) {
   await env.DB.batch(statements);
   return json({ok:true,id:roleId,updated:!!editId},editId?200:201);
 }
+async function saveManagerRolePermissions(data, roleId, manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({ error:"BUILDING_NOT_FOUND" },404);
+  const role = await env.DB.prepare("SELECT id FROM manager_roles WHERE id=? AND building_id=?").bind(roleId,building.id).first();
+  if (!role) return json({ error:"ROLE_NOT_FOUND" },404);
+  if (!Array.isArray(data.permissionKeys) || data.permissionKeys.length > 100 ||
+      data.permissionKeys.some(key => typeof key !== "string" || !/^[a-z0-9_]{2,100}$/.test(key))) {
+    return json({ error:"INVALID_PERMISSION_KEYS",message:"فهرست دسترسی‌ها معتبر نیست." },400);
+  }
+  const keys = [...new Set(data.permissionKeys)];
+  let permissions = [];
+  if (keys.length) {
+    const placeholders = keys.map(() => "?").join(",");
+    const result = await env.DB.prepare("SELECT id,permission_key FROM permissions WHERE permission_key IN (" + placeholders + ")").bind(...keys).all();
+    permissions = result.results || [];
+    if (permissions.length !== keys.length) {
+      const known = new Set(permissions.map(p => p.permission_key));
+      return json({ error:"UNKNOWN_PERMISSION_KEY",unknown:keys.filter(key => !known.has(key)) },400);
+    }
+  }
+  const statements = [env.DB.prepare("DELETE FROM manager_role_permissions WHERE role_id=?").bind(roleId)];
+  for (const permission of permissions) {
+    statements.push(env.DB.prepare("INSERT INTO manager_role_permissions (role_id,permission_id) VALUES (?,?)").bind(roleId,permission.id));
+  }
+  await env.DB.batch(statements);
+  return json({ ok:true,roleId,permissionCount:permissions.length });
+}
+
 async function deleteManagerRole(id, manager, env) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
   if (!building) return json({error:"BUILDING_NOT_FOUND"},404);
@@ -667,6 +695,10 @@ export default {
       } else if (url.pathname === "/manager-roles" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveManagerRole(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (/^\/manager-roles\/[^/]+\/permissions$/.test(url.pathname) && request.method === "PUT") {
+        const manager = await getManager(request, env);
+        const roleId = decodeURIComponent(url.pathname.split("/")[2]);
+        response = manager ? await saveManagerRolePermissions(await bodyJson(request), roleId, manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname.startsWith("/manager-roles/") && request.method === "PUT") {
         const manager = await getManager(request, env);
         response = manager ? await saveManagerRole(await bodyJson(request), manager, env, decodeURIComponent(url.pathname.slice(14))) : json({ error: "UNAUTHORIZED" }, 401);
