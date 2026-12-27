@@ -547,26 +547,69 @@ async function getFinanceSettings(manager,env){
  const row=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(b.id).first();
  return json({settings:row?JSON.parse(row.settings_json):null});
 }
+function parseJalaliDate(value){
+ const match=normalizeDigits(String(value||"").trim().replace(/-/g,"/")).match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+ if(!match)return null;
+ const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+ if(year<1||month<1||month>12||day<1||day>31)return null;
+ return {year,month,day,value:match[1]+"/"+match[2].padStart(2,"0")+"/"+match[3].padStart(2,"0")};
+}
+function parseMonthlyDueDay(value){
+ const normalized=normalizeDigits(String(value||"").trim());
+ const match=normalized.match(/(\d{1,2})$/);
+ const day=match?Number(match[1]):0;
+ return day>=1&&day<=31?String(day):"";
+}
+function jalaliToday(){
+ const parts=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
+ const values=Object.fromEntries(parts.filter(x=>x.type!=="literal").map(x=>[x.type,Number(x.value)]));
+ return {year:values.year,month:values.month,day:values.day};
+}
 async function saveFinanceSettings(data,manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
  const num=v=>Number(normalizeDigits(String(v??"").replace(/[^0-9۰-۹٠-٩]/g,"")));
  const monthlyAmount=num(data.monthlyAmount),ownerAmount=num(data.ownerAmount);
  const currency=data.currency==="rial"?"rial":"toman";
- const monthlyEffective=String(data.monthlyEffective||"").trim(),monthlyDue=String(data.monthlyDue||"").trim(),ownerEffective=String(data.ownerEffective||"").trim(),ownerDue=String(data.ownerDue||"").trim();
+ const monthlyEffective=String(data.monthlyEffective||"").trim(),monthlyDue=parseMonthlyDueDay(data.monthlyDue),ownerEffective=String(data.ownerEffective||"").trim(),ownerDue=String(data.ownerDue||"").trim();
+ const effectiveParts=parseJalaliDate(monthlyEffective);
  const paymentMode=data.paymentMode==="installments"?"installments":"once";
  const installments=Array.isArray(data.installments)?data.installments.slice(0,24).map(x=>({amount:num(x.amount),due:String(x.due||"").trim()})):[];
- if(!Number.isSafeInteger(monthlyAmount)||monthlyAmount<0||!Number.isSafeInteger(ownerAmount)||ownerAmount<0||(!monthlyAmount&&!ownerAmount))return json({error:"INVALID_FINANCE_SETTINGS"},400);
+ if(!Number.isSafeInteger(monthlyAmount)||monthlyAmount<0||!Number.isSafeInteger(ownerAmount)||ownerAmount<0||(!monthlyAmount&&!ownerAmount)||(monthlyAmount>0&&(!effectiveParts||!monthlyDue)))return json({error:"INVALID_FINANCE_SETTINGS"},400);
  if(paymentMode==="installments"&&(!installments.length||installments.some(x=>!Number.isSafeInteger(x.amount)||x.amount<=0)||installments.reduce((n,x)=>n+x.amount,0)!==ownerAmount))return json({error:"INVALID_INSTALLMENTS"},400);
- const settings={currency,monthlyAmount,monthlyEffective,monthlyDue,ownerAmount,ownerEffective,ownerDue,paymentMode,installments};
+ const previousRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(b.id).first();
+ const previous=previousRow?JSON.parse(previousRow.settings_json):null;
+ const monthlyRules=Array.isArray(previous?.monthlyRules)?previous.monthlyRules.slice():[];
+ if(previous&&Number(previous.monthlyAmount)>0&&previous.monthlyEffective){
+  const prior={amount:Number(previous.monthlyAmount),effective:String(previous.monthlyEffective),dueDay:parseMonthlyDueDay(previous.monthlyDue)};
+  if(!monthlyRules.some(x=>Number(x.amount)===prior.amount&&String(x.effective)===prior.effective&&String(x.dueDay)===prior.dueDay))monthlyRules.push(prior);
+ }
+ if(effectiveParts){
+  const current={amount:monthlyAmount,effective:effectiveParts.value,dueDay:monthlyDue};
+  if(!monthlyRules.some(x=>Number(x.amount)===current.amount&&String(x.effective)===current.effective&&String(x.dueDay)===current.dueDay))monthlyRules.push(current);
+ }
+ monthlyRules.sort((a,b)=>String(a.effective).localeCompare(String(b.effective)));
+ const settings={currency,monthlyAmount,monthlyEffective:effectiveParts?.value||monthlyEffective,monthlyDue,monthlyRules,ownerAmount,ownerEffective,ownerDue,paymentMode,installments};
  await env.DB.prepare("INSERT INTO finance_settings (building_id,settings_json,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(building_id) DO UPDATE SET settings_json=excluded.settings_json,updated_at=CURRENT_TIMESTAMP").bind(b.id,JSON.stringify(settings)).run();
  return json({ok:true,settings});
 }
 function chargePeriods(settings,includeOwner,includeMonthly){
  if(!settings)return [];
  const out=[];
- if(includeMonthly&&Number(settings.monthlyAmount)>0){
-  const year=(String(settings.monthlyEffective||"").match(/^(\d{4})/)||[])[1]||"1405";
-  CHARGE_MONTHS.forEach((month,i)=>out.push({key:"monthly:"+year+":"+(i+1),type:"monthly",label:month,amount:Number(settings.monthlyAmount),due:settings.monthlyDue||"",year}));
+ if(includeMonthly){
+  const fallback=parseJalaliDate(settings.monthlyEffective);
+  const rules=(Array.isArray(settings.monthlyRules)?settings.monthlyRules:[]).map(x=>({amount:Number(x.amount)||0,effective:parseJalaliDate(x.effective),dueDay:parseMonthlyDueDay(x.dueDay??x.due)})).filter(x=>x.effective).sort((a,b)=>a.effective.value.localeCompare(b.effective.value));
+  if(!rules.length&&fallback)rules.push({amount:Number(settings.monthlyAmount)||0,effective:fallback,dueDay:parseMonthlyDueDay(settings.monthlyDue)});
+  const today=jalaliToday(),endOfYearSerial=today.year*12+12;
+  const first=rules.length?Math.min(...rules.map(x=>x.effective.year*12+x.effective.month)):endOfYearSerial+1;
+  for(let serial=first;serial<=endOfYearSerial;serial++){
+   const year=Math.floor((serial-1)/12),month=(serial-1)%12+1;
+   let active=null;
+   for(const rule of rules){if(rule.effective.year*12+rule.effective.month<=serial)active=rule;else break}
+   if(!active||active.amount<=0)continue;
+   if(year===today.year&&month===today.month&&active.effective.year===year&&active.effective.month===month&&active.effective.day>today.day)continue;
+   const monthName=CHARGE_MONTHS[month-1];
+   out.push({key:"monthly:"+year+":"+month,type:"monthly",label:monthName+" "+year.toLocaleString("fa-IR"),amount:active.amount,due:active.dueDay,year,month});
+  }
  }
  if(includeOwner&&Number(settings.ownerAmount)>0){
   if(settings.paymentMode==="installments"&&Array.isArray(settings.installments)&&settings.installments.length){
@@ -605,7 +648,7 @@ async function submitChargePayment(data,request,env){
  const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();if(!settingsRow)return json({error:"FINANCE_NOT_CONFIGURED"},404);
  const settings=JSON.parse(settingsRow.settings_json),periods=chargePeriods(settings,role==="owner",true);
  const keys=[...new Set(Array.isArray(data.periodKeys)?data.periodKeys.map(String):[])];
- if(!keys.length||keys.length>24)return json({error:"INVALID_PERIODS"},400);
+ if(!keys.length||keys.length>240)return json({error:"INVALID_PERIODS"},400);
  const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>p.type==="owner"&&role!=="owner"))return json({error:"INVALID_PERIODS"},400);
  const total=selected.reduce((n,p)=>n+p.amount,0),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,"")));
  const paidAt=String(data.paidAt||"").trim(),bankTrace=String(data.bankTrace||"").trim();
