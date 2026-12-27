@@ -63,6 +63,14 @@ async function getBuildingUserSession(request, env) {
     relations: Array.isArray(payload.relations) ? payload.relations : []
   };
 }
+async function getBuildingUserManagerAccess(request, env) {
+  const user = await getBuildingUserSession(request, env);
+  if (!user) return json({ error: "UNAUTHORIZED" }, 401);
+  const rows = await env.DB.prepare("SELECT r.id,r.title FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 ORDER BY r.title")
+    .bind(user.buildingId,user.id,user.buildingId).all();
+  return json({ hasAccess: (rows.results || []).length > 0, roles: (rows.results || []).map(r => ({ id:r.id,title:r.title })) });
+}
+
 async function createBuildingUserToken(user, env) {
   const head = b64url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const body = b64url(enc.encode(JSON.stringify({
@@ -621,6 +629,8 @@ export default {
       } else if (url.pathname === "/auth/user-me" && request.method === "GET") {
         const user = await getBuildingUserSession(request, env);
         response = user ? json({ user }) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/auth/user-manager-access" && request.method === "GET") {
+        response = await getBuildingUserManagerAccess(request, env);
       } else if (url.pathname === "/auth/me" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? json({ manager }) : json({ error: "UNAUTHORIZED" }, 401);
