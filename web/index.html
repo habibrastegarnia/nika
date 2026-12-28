@@ -1086,6 +1086,9 @@ async function loadManagerModule(kind){
 function managerModuleMarkup(kind){
  const titles={rules:"مدیریت قوانین و مقررات",issues:"مدیریت گزارش مشکلات ساختمان",lost:"مدیریت اشیای گمشده و پیداشده"};
  const items=state.managerModuleItems||[],draft=state.managerModuleDraft||{};
+ const counts=kind==='rules'?[items.filter(x=>x.status==='published').length,items.filter(x=>x.status==='draft').length]:kind==='issues'?[items.filter(x=>x.status==='new').length,items.filter(x=>x.status==='reviewing').length,items.filter(x=>x.status==='resolved').length]:[items.filter(x=>x.status==='open').length,items.filter(x=>x.status==='claimed').length,items.filter(x=>x.status==='closed').length];
+ const countLabels=kind==='rules'?['منتشرشده','پیش‌نویس']:kind==='issues'?['جدید','در حال پیگیری','برطرف‌شده']:['فعال','تحویل‌شده','مختومه'];
+ const summary='<div class="profile-info-grid" style="margin:12px 0">'+counts.map((n,i)=>'<article class="profile-info-card"><span class="profile-info-label">'+countLabels[i]+'</span><strong>'+n.toLocaleString('fa-IR')+'</strong></article>').join('')+'</div>';
  const field=(label,id,value,placeholder)=>'<label class="field"><span>'+label+'</span><input id="'+id+'" value="'+esc(value||'')+'" placeholder="'+placeholder+'"></label>';
  const area=(label,id,value,placeholder)=>'<label class="field"><span>'+label+'</span><textarea id="'+id+'" rows="4" placeholder="'+placeholder+'">'+esc(value||'')+'</textarea></label>';
  let form='';
@@ -1097,7 +1100,7 @@ function managerModuleMarkup(kind){
   const meta=kind==='rules'?(item.doc_type==='rule'?'قانون':item.doc_type==='regulation'?'آیین‌نامه':'دستورالعمل')+' · '+(item.status==='published'?'منتشرشده':'پیش‌نویس'):kind==='issues'?(item.location?esc(item.location)+' · ':'')+(item.status==='new'?'جدید':item.status==='reviewing'?'در حال پیگیری':'برطرف‌شده'):(item.item_type==='lost'?'گمشده':'پیداشده')+' · '+(item.status==='open'?'فعال':item.status==='claimed'?'تحویل‌شده':'مختومه');
   return '<article class="profile-info-card" style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><strong>'+title+'</strong><button type="button" class="user-edit-icon" data-module-edit="'+id+'">'+iconPencil+'</button></div><small style="color:var(--muted)">'+meta+'</small><p style="white-space:pre-wrap;line-height:1.9;margin:8px 0">'+body+'</p>'+(kind==='issues'&&item.manager_note?'<div style="border-top:1px solid var(--line);padding-top:8px;font-size:12px">پاسخ مدیریت: '+esc(item.manager_note)+'</div>':'')+'</article>';
  }).join(''):'<div class="profile-empty-state">هنوز موردی در این بخش ثبت نشده است.</div>';
- return '<section class="profile-section"><div class="manager-panel-top"><h2>'+titles[kind]+'</h2><button type="button" class="manager-panel-back" id="module-back">بازگشت</button></div>'+alertBox(state.message||'')+form+'<div class="profile-section-title" style="margin-top:20px">موارد ثبت‌شده</div>'+rows+'</section>';
+ return '<section class="profile-section"><div class="manager-panel-top"><h2>'+titles[kind]+'</h2><button type="button" class="manager-panel-back" id="module-back">بازگشت</button></div>'+alertBox(state.message||'')+summary+form+'<div class="profile-section-title" style="margin-top:20px">موارد ثبت‌شده</div>'+rows+'</section>';
 }
 function bindManagerModule(kind){
  const back=$('#module-back');if(back)back.onclick=()=>{state.managerModuleDraft=null;setScreen('manager-panel')};
