@@ -70,6 +70,47 @@ async function getBuildingUserSession(request, env) {
     relations: Array.isArray(payload.relations) ? payload.relations : []
   };
 }
+
+async function getActiveBuildingRule(buildingId, env) {
+  return await env.DB.prepare("SELECT id,version,title,body,is_enforced FROM building_rules WHERE building_id=? AND is_active=1 ORDER BY version DESC LIMIT 1").bind(buildingId).first();
+}
+async function getUserRuleAcceptance(request, env) {
+  const user = await getBuildingUserSession(request, env);
+  if (!user) return json({ error: "UNAUTHORIZED" }, 401);
+  const rule = await getActiveBuildingRule(user.buildingId, env);
+  if (!rule) return json({ required: false, enabled: false, rule: null });
+  const accepted = await env.DB.prepare("SELECT id FROM building_rule_acceptances WHERE user_id=? AND rule_id=? LIMIT 1").bind(user.id,rule.id).first();
+  return json({ required: !!rule.is_enforced && !accepted, enabled: !!rule.is_enforced, rule: { id:rule.id,version:rule.version,title:rule.title,body:rule.body } });
+}
+async function saveUserRuleAcceptance(data, request, env) {
+  const user = await getBuildingUserSession(request, env);
+  if (!user) return json({ error: "UNAUTHORIZED" }, 401);
+  if (data.accepted !== true) return json({ error: "ACCEPTANCE_REQUIRED" }, 400);
+  const rule = await getActiveBuildingRule(user.buildingId, env);
+  if (!rule || !rule.is_enforced) return json({ error: "RULE_ACCEPTANCE_NOT_REQUIRED" }, 409);
+  const existing = await env.DB.prepare("SELECT id FROM building_rule_acceptances WHERE user_id=? AND rule_id=? LIMIT 1").bind(user.id,rule.id).first();
+  if (existing) return json({ ok:true,alreadyAccepted:true });
+  const device = data.device && typeof data.device === "object" ? data.device : {};
+  const clean = (value,max) => { const result=String(value??"").trim(); return result ? result.slice(0,max) : null; };
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT OR IGNORE INTO building_rule_acceptances (id,building_id,rule_id,rule_version,user_id,full_name_snapshot,ip_address,user_agent,device_type,device_model,os_name,os_version,installation_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id,user.buildingId,rule.id,rule.version,user.id,user.fullName||"",request.headers.get("cf-connecting-ip")||null,request.headers.get("user-agent")||null,clean(device.type,40),clean(device.model,120),clean(device.os,80),clean(device.osVersion,40),clean(device.installationId,100)).run();
+  const saved = await env.DB.prepare("SELECT id,accepted_at FROM building_rule_acceptances WHERE user_id=? AND rule_id=? LIMIT 1").bind(user.id,rule.id).first();
+  return json({ ok:true,acceptanceId:saved?.id||id,acceptedAt:saved?.accepted_at||null });
+}
+async function getBuildingRuleAcceptances(manager, env) {
+  const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();
+  if (!building) return json({ error:"BUILDING_NOT_FOUND" },404);
+  const rows = await env.DB.prepare("SELECT a.id,a.user_id,a.full_name_snapshot,a.rule_version,a.accepted_at,a.ip_address,a.device_type,a.device_model,a.os_name,a.os_version,a.installation_id,u.phone FROM building_rule_acceptances a JOIN building_users u ON u.id=a.user_id WHERE a.building_id=? ORDER BY a.accepted_at DESC").bind(building.id).all();
+  return json({ acceptances:rows.results||[] });
+}
+async function hasRequiredRuleAcceptance(user, env) {
+  const rule = await getActiveBuildingRule(user.buildingId,env);
+  if (!rule || !rule.is_enforced) return false;
+  const accepted = await env.DB.prepare("SELECT id FROM building_rule_acceptances WHERE user_id=? AND rule_id=? LIMIT 1").bind(user.id,rule.id).first();
+  return !accepted;
+}
+
 async function getBuildingUserManagerAccess(request, env) {
   const user = await getBuildingUserSession(request, env);
   if (!user) return json({ error: "UNAUTHORIZED" }, 401);
@@ -253,7 +294,7 @@ async function saveBuilding(data, manager, env) {
   const existing = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (existing) return json({ error: "BUILDING_ALREADY_EXISTS" }, 409);
   const buildingId = crypto.randomUUID();
-  const statements = [env.DB.prepare("INSERT INTO buildings (id,manager_id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data) VALUES (?,?,?,?,?,?,?,?,?)").bind(buildingId, manager.id, name, address, floors, parking, total, logoMime, logoBytes)];
+  const statements = [env.DB.prepare("INSERT INTO buildings (id,manager_id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data) VALUES (?,?,?,?,?,?,?,?,?)").bind(buildingId, manager.id, name, address, floors, parking, total, logoMime, logoBytes), env.DB.prepare("INSERT INTO building_rules (id,building_id,version,title,body,is_active,is_enforced) VALUES (?,?,1,?,?,1,0)").bind(crypto.randomUUID(),buildingId,"قوانین و مقررات اولیه ساختمان","تمامی مالکان، ساکنان و استفاده‌کنندگان از واحدهای ساختمان موظف‌اند قوانین و مقررات ساختمان و کلیه مصوبات هیأت‌مدیره را رعایت کنند. این تعهد در تمام مدت مالکیت یا سکونت و ارتباط با ساختمان لازم‌الرعایه است.")];
   for (let i = 0; i < floors; i++) {
     statements.push(env.DB.prepare("INSERT INTO building_floors (id,building_id,floor_number,units_count) VALUES (?,?,?,?)").bind(crypto.randomUUID(), buildingId, i + 1, perFloor[i]));
     for (let unit = 1; unit <= perFloor[i]; unit++) {
@@ -784,7 +825,17 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     let response;
     try {
-      if (url.pathname === "/health" && request.method === "GET") {
+      const sessionPayload = await readSignedPayload(request, env);
+      const isUserAcceptanceRoute = url.pathname === "/auth/user-me" || url.pathname === "/user/rules/acceptance" || url.pathname === "/health";
+      if (sessionPayload?.typ === "building_user" && !isUserAcceptanceRoute) {
+        const gatedUser = await getBuildingUserSession(request, env);
+        if (gatedUser && await hasRequiredRuleAcceptance(gatedUser, env)) {
+          response = json({ error:"RULE_ACCEPTANCE_REQUIRED" },403);
+        }
+      }
+      if (response) {
+        // A pending mandatory rules acceptance blocks all authenticated user API routes.
+      } else if (url.pathname === "/health" && request.method === "GET") {
         response = json({ ok: true, service: "building-app-api", database: !!env.DB, emailBinding: !!env.EMAIL, emailSenderConfigured: !!env.MAIL_FROM, tokenSecretConfigured: !!env.JWT_SECRET });
       } else if (url.pathname === "/auth/register" && request.method === "POST") {
         response = await registerManager(await bodyJson(request), env);
@@ -796,6 +847,13 @@ export default {
         response = await login(await bodyJson(request), env);
       } else if (url.pathname === "/auth/user-login" && request.method === "POST") {
         response = await loginBuildingUser(await bodyJson(request), env);
+      } else if (url.pathname === "/user/rules/acceptance" && request.method === "GET") {
+        response = await getUserRuleAcceptance(request, env);
+      } else if (url.pathname === "/user/rules/acceptance" && request.method === "POST") {
+        response = await saveUserRuleAcceptance(await bodyJson(request), request, env);
+      } else if (url.pathname === "/building/rule-acceptances" && request.method === "GET") {
+        const manager = await getManager(request, env);
+        response = manager ? await getBuildingRuleAcceptances(manager, env) : json({ error:"UNAUTHORIZED" },401);
       } else if (url.pathname === "/auth/user-me" && request.method === "GET") {
         const user = await getBuildingUserSession(request, env);
         response = user ? json({ user }) : json({ error: "UNAUTHORIZED" }, 401);
