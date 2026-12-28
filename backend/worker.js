@@ -808,8 +808,24 @@ export default {
         const manager = await getManager(request, env);
         response = manager ? await saveBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/building" && request.method === "PUT") {
+        console.log("nika building PUT received", {
+          contentLength: request.headers.get("content-length"),
+          contentType: request.headers.get("content-type"),
+          authorizationPresent: !!request.headers.get("authorization")
+        });
         const manager = await getManager(request, env);
-        response = manager ? await updateBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+        if (!manager) {
+          response = json({ error: "UNAUTHORIZED" }, 401);
+        } else {
+          const data = await bodyJson(request);
+          console.log("nika building PUT parsed", {
+            logoPresent: !!data.logoBase64,
+            logoBase64Length: typeof data.logoBase64 === "string" ? data.logoBase64.length : 0,
+            logoMime: data.logoMime || null
+          });
+          response = await updateBuilding(data, manager, env);
+          console.log("nika building PUT completed", { status: response.status });
+        }
       } else if (url.pathname === "/units" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getUnits(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
