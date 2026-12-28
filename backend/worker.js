@@ -1035,13 +1035,13 @@ export default {
         response = await getUserSuggestions(request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "POST") {
         response = await createUserSuggestion(await bodyJson(request),request,env);
-      } else if (/^\\/user-suggestions\\/[^/]+$/.test(url.pathname) && request.method === "GET") {
+      } else if (/^\/user-suggestions\\/[^/]+$/.test(url.pathname) && request.method === "GET") {
         response = await getUserSuggestionDetail(decodeURIComponent(url.pathname.split("/")[2]),request,env);
-      } else if (/^\\/user-suggestions\\/[^/]+\\/comments$/.test(url.pathname) && request.method === "POST") {
+      } else if (/^\/user-suggestions\\/[^/]+\\/comments$/.test(url.pathname) && request.method === "POST") {
         response = await addUserSuggestionComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (url.pathname === "/manager/user-suggestions" && request.method === "GET") {
         response = await getManagedUserSuggestions(request,env);
-      } else if (/^\\/manager/user-suggestions\\/[^/]+\\/close$/.test(url.pathname) && request.method === "POST") {
+      } else if (/^\/manager/user-suggestions\\/[^/]+\\/close$/.test(url.pathname) && request.method === "POST") {
         response = await closeUserSuggestion(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
       } else if (url.pathname === "/expense-categories" && request.method === "GET") {
         const manager = await getManager(request, env);
