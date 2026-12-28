@@ -1408,7 +1408,172 @@ function render(){
    const filterType=document.querySelector('#archive-filter-type');if(filterType)filterType.value=state.archiveType||'';
    $('#register-official-document').onclick=()=>{const documentType=$('[name=archiveType]').value,title=$('[name=archiveTitle]').value.trim(),description=$('[name=archiveDescription]').value.trim();if(!documentType||title.length<2){state.message='بخش بایگانی و عنوان معتبر سند را وارد کنید.';return render()}run(async()=>{const saved=await api('/official-documents','POST',{documentType,title,description});if(!saved.ok){state.message=apiError(saved);return}const fresh=await api('/official-documents');state.archiveDocuments=fresh.ok?fresh.data.documents||[]:[saved.data.document];state.archiveType='';state.archiveQuery='';state.message='سند ثبت شد. شماره یکتای آن: '+saved.data.document.document_number;render()})};
    $('#archive-search').onclick=()=>run(async()=>{state.archiveType=$('#archive-filter-type').value;state.archiveQuery=$('#archive-filter-query').value.trim();const params=new URLSearchParams();if(state.archiveType)params.set('type',state.archiveType);if(state.archiveQuery)params.set('q',state.archiveQuery);const r=await api('/official-documents'+(params.toString()?'?'+params.toString():''));if(!r.ok){state.message=apiError(r);return}state.archiveDocuments=r.data.documents||[];render()});
-   document.querySelectorAll('[data-print-document]').forEach(button=>button.onclick=()=>{const d=(state.archiveDocuments||[]).find(x=>String(x.id)===button.dataset.printDocument);if(!d)return;const popup=window.open('','_blank','width=900,height=1100');if(!popup){state.message='اجازه باز شدن پنجره چاپ را بدهید.';return}const safe=value=>esc(value??'');const b=state.building||{};const logo=b.logoBase64&&b.logoMime?'data:'+b.logoMime+';base64,'+b.logoBase64:'';const fallbackLogo='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g fill="none" stroke="#9b4938" stroke-width="7" stroke-linejoin="round"><path d="M18 96V42L60 12l42 30v54M38 96V52l22-16 22 16v44M60 36v60"/></g></svg>';const logoMarkup='<img class="brand-logo" src="'+(logo||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackLogo))+'" alt="لوگوی ساختمان">';const watermark=logoMarkup.replace('class="brand-logo"','class="watermark-logo"');const phone=state.manager?.phone||state.manager?.mobile||'';popup.document.write('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safe(d.document_number)+'</title><style>@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;width:210mm;min-height:297mm}body{font-family:Tahoma,Arial,sans-serif;color:#45413d;background:#fff;padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheet{position:relative;width:210mm;min-height:297mm;overflow:hidden;padding:15mm 16mm 24mm;background:#fff;border:2mm solid #682f29}.sheet:before{content:"";position:absolute;inset:0 auto 0 0;width:10mm;background:linear-gradient(180deg,#682f29,#9b4938 48%,#682f29);border-right:1px solid #d2ad78}.top-swoosh{position:absolute;top:-2mm;left:-3mm;width:112mm;height:52mm;background:linear-gradient(135deg,#682f29 0%,#9b4938 72%,#b86a53 100%);border-bottom:2px solid #d2ad78;border-radius:0 0 48mm 0;z-index:0}.top-swoosh:after{content:"";position:absolute;left:0;bottom:-7mm;width:100%;height:13mm;background:#682f29;border-radius:0 0 30mm 0;opacity:.95}.brand{position:relative;z-index:2;display:flex;align-items:center;gap:5mm;margin-right:2mm;min-height:39mm}.brand-copy{min-width:60mm}.brand-logo{width:27mm;height:27mm;object-fit:contain;background:#fff;border-radius:3mm;padding:1mm}.brand h1{font-size:22pt;color:#682f29;margin:0 0 2mm;font-weight:800}.brand .subtitle{font-size:12pt;color:#9b4938;font-weight:700}.meta{position:absolute;z-index:2;top:17mm;left:17mm;width:62mm;color:#682f29;font-size:10pt;line-height:2.5}.meta div{border-bottom:1px dotted #b68b73;padding:1mm 0}.content{position:relative;z-index:1;margin:24mm 4mm 0;min-height:170mm;padding:8mm 4mm;font-size:12pt;line-height:2.2}.watermark-logo{position:absolute;z-index:0;width:86mm;height:86mm;object-fit:contain;opacity:.055;filter:grayscale(1);left:50%;top:52%;transform:translate(-50%,-50%);pointer-events:none}.doc-title{font-size:16pt;font-weight:700;color:#682f29;margin:0 0 10mm;padding-bottom:4mm;border-bottom:1px solid #d2ad78}.doc-number{direction:ltr;display:inline-block;font-size:12pt;color:#682f29;border:1px solid #d2ad78;border-radius:2mm;padding:2mm 5mm;margin:0 0 7mm}.description{white-space:pre-wrap}.footer{position:absolute;z-index:2;bottom:0;right:0;left:0;min-height:18mm;padding:5mm 14mm;background:#682f29;color:#fff;border-top:2px solid #d2ad78;font-size:9pt;display:flex;align-items:center;justify-content:space-between;gap:5mm}.footer span{max-width:70%;overflow-wrap:anywhere}.footer .phone{direction:ltr;white-space:nowrap}.bottom-accent{position:absolute;bottom:18mm;right:0;width:40mm;height:16mm;background:#9b4938;border-top:1px solid #d2ad78;border-radius:28mm 0 0 0;z-index:1}@media screen{body{background:#e8e4de;padding:12px}.sheet{margin:0 auto;box-shadow:0 8px 30px #0002}}@media print{body{background:#fff}.sheet{margin:0;box-shadow:none}}</style></head><body><main class="sheet"><div class="top-swoosh"></div><header class="brand">'+logoMarkup+'<div class="brand-copy"><h1>'+safe(b.name||'ساختمان نیکا')+'</h1><div class="subtitle">مجتمع مسکونی</div></div></header><section class="meta"><div>تاریخ: '+safe(d.issue_date||'—')+'</div><div>شماره: '+safe(d.document_number||'—')+'</div><div>پیوست: —</div></section><section class="content">'+watermark+'<h2 class="doc-title">'+safe(d.title||'سند رسمی')+'</h2><div class="doc-number">'+safe(d.document_number)+'</div><div class="description">'+safe(d.description||'')+'</div></section><div class="bottom-accent"></div><footer class="footer"><span>نشانی: '+safe(b.address||'')+'</span>'+(phone?'<span class="phone">تلفن: '+safe(phone)+'</span>':'')+'</footer></main><script>window.onload=()=>window.print()<\/script></body></html>');popup.document.close()});
+   document.querySelectorAll('[data-print-document]').forEach(button=>button.onclick=()=>{const d=(state.archiveDocuments||[]).find(x=>String(x.id)===button.dataset.printDocument);if(!d)return;const popup=window.open('','_blank','width=900,height=1100');if(!popup){state.message='اجازه باز شدن پنجره چاپ را بدهید.';return}const safe=value=>esc(value??'');const b=state.building||{};const logo=b.logoBase64&&b.logoMime?'data:'+b.logoMime+';base64,'+b.logoBase64:'';const fallbackLogo='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g fill="none" stroke="#9b4938" stroke-width="7" stroke-linejoin="round"><path d="M18 96V42L60 12l42 30v54M38 96V52l22-16 22 16v44M60 36v60"/></g></svg>';const logoMarkup='<img class="brand-logo" src="'+(logo||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fallbackLogo))+'" alt="لوگوی ساختمان">';const watermark=logoMarkup.replace('class="brand-logo"','class="watermark-logo"');const phone=state.manager?.phone||state.manager?.mobile||'';popup.document.write('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safe(d.document_number)+'</title><style>@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;width:210mm;min-height:297mm}body{font-family:Tahoma,Arial,sans-serif;color:#45413d;background:#fff;padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheet{position:relative;width:210mm;min-height:297mm;overflow:hidden;padding:15mm 16mm 24mm;background:#fff;border:2mm solid #682f29}.sheet:before{content:"";position:absolute;inset:0 auto 0 0;width:10mm;background:linear-gradient(180deg,#682f29,#9b4938 48%,#682f29);border-right:1px solid #d2ad78}.top-swoosh{position:absolute;top:-2mm;left:-3mm;width:112mm;height:52mm;background:linear-gradient(135deg,#682f29 0%,#9b4938 72%,#b86a53 100%);border-bottom:2px solid #d2ad78;border-radius:0 0 48mm 0;z-index:0}.top-swoosh:after{content:"";position:absolute;left:0;bottom:-7mm;width:100%;height:13mm;background:#682f29;border-radius:0 0 30mm 0;opacity:.95}.brand{position:relative;z-index:2;display:flex;align-items:center;gap:5mm;margin-right:2mm;min-height:39mm}.brand-copy{min-width:60mm}.brand-logo{width:27mm;height:27mm;object-fit:contain;background:#fff;border-radius:3mm;padding:1mm}.brand h1{font-size:22pt;color:#682f29;margin:0 0 2mm;font-weight:800}.brand .subtitle{font-size:12pt;color:#9b4938;font-weight:700}.meta{position:absolute;z-index:2;top:17mm;left:17mm;width:62mm;color:#682f29;font-size:10pt;line-height:2.5}.meta div{border-bottom:1px dotted #b68b73;padding:1mm 0}.content{position:relative;z-index:1;margin:24mm 4mm 0;min-height:170mm;padding:8mm 4mm;font-size:12pt;line-height:2.2}.watermark-logo{position:absolute;z-index:0;width:86mm;height:86mm;object-fit:contain;opacity:.055;filter:grayscale(1);left:50%;top:52%;transform:translate(-50%,-50%);pointer-events:none}.doc-title{font-size:16pt;font-weight:700;color:#682f29;margin:0 0 10mm;padding-bottom:4mm;border-bottom:1px solid #d2ad78}.doc-number{direction:ltr;display:inline-block;font-size:12pt;color:#682f29;border:1px solid #d2ad78;border-radius:2mm;padding:2mm 5mm;margin:0 0 7mm}.description{white-space:pre-wrap}.footer{position:absolute;z-index:2;bottom:0;right:0;left:0;min-height:18mm;padding:5mm 14mm;background:#682f29;color:#fff;border-top:2px solid #d2ad78;font-size:9pt;display:flex;align-items:center;justify-content:space-between;gap:5mm}.footer span{max-width:70%;overflow-wrap:anywhere}.footer .phone{direction:ltr;white-space:nowrap}.bottom-accent{position:absolute;bottom:18mm;right:0;width:40mm;height:16mm;background:#9b4938;border-top:1px solid #d2ad78;border-radius:28mm 0 0 0;z-index:1}@media screen{body{background:#e8e4de;padding:12px}.sheet{margin:0 auto;box-shadow:0 8px 30px #0002}}@media print{body{background:#fff}.sheet{margin:0;box-shadow:none}}
+
+/* Nika unified navy and burgundy visual identity — visual-only layer */
+:root{
+ --nika-navy:#26394f;--nika-navy-deep:#1e3045;--nika-burgundy:#a20f2d;
+ --nika-burgundy-dark:#850d26;--nika-surface:#fff;--nika-canvas:#f2f4f8;
+ --nika-line:#e2e6ed;--nika-text:#253246;--nika-muted:#7c8797;
+ --nika-blue:#526b88;--nika-green:#2f8057;--nika-amber:#a96b17;--nika-red:#b52b3c;
+}
+html,body{background:var(--nika-canvas);color:var(--nika-text)}
+body{background:linear-gradient(180deg,#e9edf3 0,#f4f5f8 230px,var(--nika-canvas) 100%)}
+.preview{background:var(--nika-canvas);box-shadow:0 12px 48px #1c2b4018}
+.top{background:var(--nika-navy);border-bottom-color:#34485f;color:#fff}
+.brand,.top .brand,.top strong{color:#fff}
+.top small{color:#d1d9e3}
+.brandmark{background:var(--nika-burgundy);border-radius:11px}
+.page-head h1,.records h2{color:var(--nika-navy)}
+.eyebrow{color:var(--nika-burgundy)}
+.page-head p,.note,.unit-count,.empty-rows{color:var(--nika-muted)}
+.panel,.menu-card,.table-wrap,.user-roster-wrap,.compact-roster-scroll,
+.user-detail-dialog,.date-dialog,.expense-modal,.relation-card,
+.finance-card,.finance-hub-card,.profile-info-card,.profile-date-card,
+.profile-notification-card,.profile-request-card,.user-profile-card,
+.user-switcher-sheet,.user-drawer,.user-dashboard-header,.unit-record,
+.expense-group,.finance-installment,.manager-role-item,.manager-permission-section{
+ background:var(--nika-surface);border-color:var(--nika-line);
+ box-shadow:0 7px 22px #26394f0b;
+}
+.panel{border-radius:18px}
+.menu-card{border-radius:16px;color:var(--nika-navy)}
+.menu-card .tile,.screen-icon,.profile-info-icon,.finance-hub-icon,
+.manager-role-item .manager-role-icon{background:#edf0f5;color:var(--nika-navy)}
+.menu-card small,.field span,.profile-info-label,.profile-info-card small,
+.profile-request-card small,.detail-field span,.user-profile-role,
+.user-profile-line span,.floor-row .floor-tag,.upload span{color:var(--nika-muted)}
+.field input,.field textarea,select,.date-nav select,.date-nav input{
+ background:#fafbfd;border-color:#d9dfe8;color:var(--nika-text);border-radius:11px
+}
+.field input:focus,.field textarea:focus{border-color:var(--nika-navy);box-shadow:0 0 0 3px #26394f16}
+.primary,.user-switcher-confirm{
+ background:linear-gradient(115deg,var(--nika-burgundy),var(--nika-burgundy-dark));
+ color:#fff;box-shadow:0 6px 15px #a20f2d26;border-radius:12px
+}
+.secondary,.date-actions button,.date-nav button,.date-days button,
+.finance-segment button,.theme-switch-options button,.user-switcher-option,
+.user-switcher-close,.date-close,.user-detail-close{
+ background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-navy);border-radius:11px
+}
+.linkbtn{color:var(--nika-burgundy)}
+.row-actions button,.upload button,.user-edit-icon{
+ background:#f4f5f8;border-color:#dfe3e9;color:var(--nika-navy)
+}
+.logout,.user-drawer-item.exit{color:var(--nika-burgundy)}
+.total{background:#eef1f5;border-color:#dce2e9;color:var(--nika-navy)}
+.total strong{color:var(--nika-burgundy)}
+.records th,.user-roster-table th,.compact-roster th,.unit-grid-head{
+ background:#edf0f4;color:var(--nika-navy)
+}
+.records td,.user-roster-table td,.compact-roster td{border-color:#e8ebf0}
+.user-roster-table td.roster-unit,.compact-roster td.compact-unit,
+.unit-grid-head>span:first-child,.unit-number{
+ background:#e9edf3;color:var(--nika-navy)
+}
+.user-roster-table td.roster-role.owner,.compact-role.owner,
+.detail-person.owner,.unit-person.owner,.owner .role-tag{
+ background:#edf1f8;color:#425e83
+}
+.user-roster-table td.roster-role.resident,.compact-role.resident,
+.detail-person.resident,.unit-person.resident,.resident .role-tag{
+ background:#edf5f0;color:#347552
+}
+.date-days button.selected,.theme-switch-options button.active,
+.finance-segment button.active,.user-switcher-option.active{
+ background:var(--nika-burgundy);border-color:var(--nika-burgundy);color:#fff
+}
+.alert.success,.profile-request-status.approved{background:#edf6f0;color:var(--nika-green);border-color:#d7e9dc}
+.alert.error{background:#fbefef;color:var(--nika-red);border-color:#f0d9dc}
+.user-dashboard-header{background:var(--nika-navy);border-color:#34485f;color:#fff}
+.user-dashboard-header .user-profile-name,
+.user-dashboard-header .user-profile-line strong,
+.user-dashboard-header .user-profile-line span{color:#fff}
+.user-unit-avatar{background:var(--nika-burgundy);color:#fff}
+.user-menu-trigger{color:#fff}
+.user-bottom-nav{background:#fff;border-color:#e2e6ed;box-shadow:0 -5px 18px #26394f0c}
+.user-nav-item{color:#748093}
+.user-nav-item.active{color:var(--nika-burgundy)}
+.user-nav-item.active svg{color:var(--nika-burgundy)}
+.user-drawer{background:#fff;border-color:#e2e6ed}
+.user-drawer-head{background:var(--nika-navy);color:#fff}
+.user-drawer-item{color:var(--nika-navy)}
+.user-drawer-item:active{background:#f0f2f6}
+.manager-category-tile,.manager-permission-tile{background:#fff;border-color:#e2e6ed;color:var(--nika-navy)}
+.manager-category-icon,.manager-permission-icon{background:#edf0f5;color:var(--nika-navy)}
+.manager-panel-back{color:var(--nika-burgundy)}
+.finance-hub-card{color:var(--nika-navy)}
+.finance-hub-card.monthly .finance-hub-icon,
+.finance-hub-card.owner .finance-hub-icon,
+.finance-hub-card.expenses .finance-hub-icon{background:#edf0f5;color:var(--nika-navy)}
+.finance-add{background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-burgundy)}
+.expense-parent{background:#edf0f4}
+.expense-toggle{color:var(--nika-navy)}
+.expense-add-child,.expense-add-main{background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-burgundy)}
+.foot{color:#929baa}
+/* Dark mode keeps the same navy/burgundy identity with deeper surfaces */
+html[data-theme="dark"]{background:#101a28;color:#e8edf4}
+html[data-theme="dark"] body{background:linear-gradient(180deg,#17263a 0,#101a28 280px);color:#e8edf4}
+html[data-theme="dark"] .preview{background:#111c2b}
+html[data-theme="dark"] .top,html[data-theme="dark"] .user-dashboard-header{background:#1d3046;border-color:#344a63}
+html[data-theme="dark"] .brand,html[data-theme="dark"] .top small{color:#f3f5f8}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .menu-card,
+html[data-theme="dark"] .table-wrap,html[data-theme="dark"] .user-roster-wrap,
+html[data-theme="dark"] .compact-roster-scroll,html[data-theme="dark"] .user-detail-dialog,
+html[data-theme="dark"] .date-dialog,html[data-theme="dark"] .expense-modal,
+html[data-theme="dark"] .relation-card,html[data-theme="dark"] .finance-card,
+html[data-theme="dark"] .finance-hub-card,html[data-theme="dark"] .profile-info-card,
+html[data-theme="dark"] .profile-date-card,html[data-theme="dark"] .profile-notification-card,
+html[data-theme="dark"] .profile-request-card,html[data-theme="dark"] .user-profile-card,
+html[data-theme="dark"] .user-switcher-sheet,html[data-theme="dark"] .user-drawer,
+html[data-theme="dark"] .user-bottom-nav,html[data-theme="dark"] .unit-record,
+html[data-theme="dark"] .expense-group,html[data-theme="dark"] .finance-installment,
+html[data-theme="dark"] .manager-role-item,html[data-theme="dark"] .manager-permission-section{
+ background:#1a293c;border-color:#35475e;color:#e8edf4;box-shadow:none
+}
+html[data-theme="dark"] .page-head h1,html[data-theme="dark"] .records h2,
+html[data-theme="dark"] .menu-card,html[data-theme="dark"] .finance-card-title,
+html[data-theme="dark"] .manager-panel-top h2{color:#edf2f8}
+html[data-theme="dark"] .eyebrow,html[data-theme="dark"] .linkbtn,
+html[data-theme="dark"] .manager-panel-back{color:#e5a0ae}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] select,html[data-theme="dark"] .date-nav select,
+html[data-theme="dark"] .date-nav input{background:#111d2c;border-color:#40536a;color:#edf2f8}
+html[data-theme="dark"] .primary,html[data-theme="dark"] .user-switcher-confirm{
+ background:linear-gradient(115deg,#a8203e,#84142d);color:#fff
+}
+html[data-theme="dark"] .secondary,html[data-theme="dark"] .date-actions button,
+html[data-theme="dark"] .date-nav button,html[data-theme="dark"] .date-days button,
+html[data-theme="dark"] .finance-segment button,html[data-theme="dark"] .theme-switch-options button,
+html[data-theme="dark"] .user-switcher-option,html[data-theme="dark"] .user-switcher-close,
+html[data-theme="dark"] .date-close,html[data-theme="dark"] .user-detail-close{
+ background:#263950;border-color:#40536a;color:#dce5ef
+}
+html[data-theme="dark"] .date-days button.selected,
+html[data-theme="dark"] .theme-switch-options button.active,
+html[data-theme="dark"] .finance-segment button.active,
+html[data-theme="dark"] .user-switcher-option.active{background:#a8203e;border-color:#a8203e;color:#fff}
+html[data-theme="dark"] .user-bottom-nav{background:#17263a;border-color:#34475e}
+html[data-theme="dark"] .user-nav-item{color:#aab7c8}
+html[data-theme="dark"] .user-nav-item.active{color:#e5a0ae}
+html[data-theme="dark"] .user-drawer-head{background:#1d3046;color:#fff}
+html[data-theme="dark"] .user-drawer-item{color:#e8edf4}
+html[data-theme="dark"] .records th,html[data-theme="dark"] .user-roster-table th,
+html[data-theme="dark"] .compact-roster th,html[data-theme="dark"] .unit-grid-head{
+ background:#263950;color:#dce5ef
+}
+html[data-theme="dark"] .total{background:#243950;border-color:#3a506b;color:#dce5ef}
+html[data-theme="dark"] .total strong{color:#f0a8b7}
+html[data-theme="dark"] .user-unit-avatar{background:#a8203e}
+html[data-theme="dark"] .manager-category-tile,html[data-theme="dark"] .manager-permission-tile{
+ background:#1a293c;border-color:#35475e;color:#e8edf4
+}
+html[data-theme="dark"] .manager-category-icon,html[data-theme="dark"] .manager-permission-icon,
+html[data-theme="dark"] .menu-card .tile,html[data-theme="dark"] .screen-icon{
+ background:#263950;color:#d7e2ef
+}
+
+</style></head><body><main class="sheet"><div class="top-swoosh"></div><header class="brand">'+logoMarkup+'<div class="brand-copy"><h1>'+safe(b.name||'ساختمان نیکا')+'</h1><div class="subtitle">مجتمع مسکونی</div></div></header><section class="meta"><div>تاریخ: '+safe(d.issue_date||'—')+'</div><div>شماره: '+safe(d.document_number||'—')+'</div><div>پیوست: —</div></section><section class="content">'+watermark+'<h2 class="doc-title">'+safe(d.title||'سند رسمی')+'</h2><div class="doc-number">'+safe(d.document_number)+'</div><div class="description">'+safe(d.description||'')+'</div></section><div class="bottom-accent"></div><footer class="footer"><span>نشانی: '+safe(b.address||'')+'</span>'+(phone?'<span class="phone">تلفن: '+safe(phone)+'</span>':'')+'</footer></main><script>window.onload=()=>window.print()<\/script></body></html>');popup.document.close()});
    $('#back-settings').onclick=()=>{state.message='';setScreen('settings')};
 }else if(state.screen==='access'){app.innerHTML=alertBox(msg)+accessMarkup();bindAccess();
  }else if(state.screen==='managers'){
