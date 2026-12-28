@@ -572,7 +572,6 @@ async function getOfficialDocuments(request, manager, env) {
   const building = await managerBuilding(manager, env);
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) url.pathname = url.pathname.slice(4);
   const type = url.searchParams.get("type") || "";
   const query = String(url.searchParams.get("q") || "").trim().slice(0, 120);
   if (type && !OFFICIAL_DOCUMENT_TYPES[type]) return json({ error: "INVALID_DOCUMENT_TYPE" }, 400);
