@@ -1063,7 +1063,7 @@ export default {
         response = await addUserSuggestionComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (url.pathname === "/user-suggestion-notifications" && request.method === "GET") {
         response = await getUserSuggestionNotifications(request,env);
-      } else if (/^\/user-suggestion-notifications\/[^/]+\\/read$/.test(url.pathname) && request.method === "POST") {
+      } else if (/^\/user-suggestion-notifications\/[^/]+\/read$/.test(url.pathname) && request.method === "POST") {
         response = await markUserSuggestionNotificationRead(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/manager/user-suggestions" && request.method === "GET") {
         response = await getManagedUserSuggestions(request,env);
