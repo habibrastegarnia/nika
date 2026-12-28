@@ -5,5 +5,19 @@ export async function onRequest({ request }) {
   upstream.port = "";
   upstream.pathname = upstream.pathname.replace(/^\/api(?=\/|$)/, "") || "/";
 
-  return fetch(new Request(upstream.toString(), request));
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+  headers.delete("content-length");
+
+  const init = {
+    method: request.method,
+    headers,
+    redirect: "manual"
+  };
+
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    init.body = await request.arrayBuffer();
+  }
+
+  return fetch(new Request(upstream.toString(), init));
 }
