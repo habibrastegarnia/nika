@@ -606,7 +606,7 @@ html[data-theme="dark"] .access-save-note{color:#a5b3c8}
  <div class="foot"></div>
 </div>
 <script>
-const API='https://building-app-api.habib-rastegarnia.workers.dev';
+const API='/api';
 const $=s=>document.querySelector(s);
 const state={token:localStorage.getItem('nika_web_token')||'',authType:localStorage.getItem('nika_web_auth_type')||'manager',userSession:null,userManagerAccess:false,userManagerRoles:[],managerPermissions:[],managerPermissionCategory:null,theme:localStorage.getItem('nika_theme')==='dark'?'dark':'light',screen:'login',busy:false,pendingEmail:'',logoBase64:'',logoMime:'',editingBuilding:false,building:null,units:[],users:[],floorCount:8,editingUnitId:null,editingUserId:null,editingRelations:[],userDraft:null,managerRoles:[],managerUsers:[],editingManagerRoleId:null,accessRoleId:null,accessSelections:[],accessOpenGroups:['finance'],chargeData:null,chargeModal:false,chargeHistoryOpen:false,chargeType:'monthly',chargeSelected:[],chargeImage:null,archiveDocuments:[],archiveType:'',archiveQuery:''};
 function applyTheme(theme){
