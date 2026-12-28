@@ -818,7 +818,7 @@ async function hasUserSuggestionManagement(user,env){
 async function getUserSuggestions(request,env){
  const user=await getBuildingUserSession(request,env);
  if(!user)return json({error:"UNAUTHORIZED"},401);
- const rows=await env.DB.prepare("SELECT s.id,s.type,s.title,s.body,s.visibility,s.status,s.closure_reason,s.closed_at,s.created_at,u.full_name AS author_name,(SELECT COUNT(*) FROM user_suggestion_comments c WHERE c.topic_id=s.id) AS comment_count FROM user_suggestions s JOIN building_users u ON u.id=s.author_id WHERE s.building_id=? AND (s.visibility='public' OR s.author_id=?) ORDER BY s.created_at DESC").bind(user.buildingId,user.id).all();
+ const rows=await env.DB.prepare("SELECT s.id,s.type,s.title,s.body,s.visibility,s.status,s.closure_reason,s.closed_at,s.created_at,u.full_name AS author_name,(SELECT COUNT(*) FROM user_suggestion_comments c WHERE c.topic_id=s.id) AS comment_count FROM user_suggestions s JOIN building_users u ON u.id=s.author_id WHERE s.building_id=? AND (s.visibility='public' OR s.author_id=? OR EXISTS (SELECT 1 FROM user_suggestion_comments pc WHERE pc.topic_id=s.id AND pc.author_id=?)) ORDER BY s.created_at DESC").bind(user.buildingId,user.id,user.id).all();
  return json({topics:rows.results||[]});
 }
 async function createUserSuggestion(data,request,env){
@@ -836,7 +836,8 @@ async function getUserSuggestionDetail(id,request,env){
  const topic=await env.DB.prepare("SELECT s.id,s.building_id,s.author_id,s.type,s.title,s.body,s.visibility,s.status,s.closure_reason,s.closed_at,s.created_at,s.closed_by,u.full_name AS author_name,cu.full_name AS closed_by_name FROM user_suggestions s JOIN building_users u ON u.id=s.author_id LEFT JOIN building_users cu ON cu.id=s.closed_by WHERE s.id=? AND s.building_id=?").bind(id,user.buildingId).first();
  if(!topic)return json({error:"SUGGESTION_NOT_FOUND"},404);
  const canManage=await hasUserSuggestionManagement(user,env);
- if(topic.visibility==="private"&&topic.author_id!==user.id&&!canManage)return json({error:"FORBIDDEN"},403);
+ const participant=topic.author_id===user.id||!!(await env.DB.prepare("SELECT 1 AS ok FROM user_suggestion_comments WHERE topic_id=? AND author_id=? LIMIT 1").bind(id,user.id).first());
+ if(topic.visibility==="private"&&!participant&&!canManage)return json({error:"FORBIDDEN"},403);
  const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,c.author_id,u.full_name AS author_name FROM user_suggestion_comments c JOIN building_users u ON u.id=c.author_id WHERE c.topic_id=? AND c.building_id=? ORDER BY c.created_at,c.id").bind(id,user.buildingId).all();
  return json({topic,comments:rows.results||[],canManage});
 }
@@ -845,12 +846,14 @@ async function addUserSuggestionComment(id,data,request,env){
  if(!user)return json({error:"UNAUTHORIZED"},401);
  const topic=await env.DB.prepare("SELECT id,author_id,visibility,status FROM user_suggestions WHERE id=? AND building_id=?").bind(id,user.buildingId).first();
  if(!topic)return json({error:"SUGGESTION_NOT_FOUND"},404);
- if(topic.visibility==="private"&&topic.author_id!==user.id&&!await hasUserSuggestionManagement(user,env))return json({error:"FORBIDDEN"},403);
+ const participant=topic.author_id===user.id||!!(await env.DB.prepare("SELECT 1 AS ok FROM user_suggestion_comments WHERE topic_id=? AND author_id=? LIMIT 1").bind(id,user.id).first());
+ if(topic.visibility==="private"&&!participant&&!await hasUserSuggestionManagement(user,env))return json({error:"FORBIDDEN"},403);
  if(topic.status==="closed")return json({error:"SUGGESTION_CLOSED"},409);
  const body=String(data.body||"").trim();
  if(body.length<1||body.length>3000)return json({error:"INVALID_SUGGESTION_COMMENT"},400);
  const commentId=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO user_suggestion_comments (id,topic_id,building_id,author_id,body) VALUES (?,?,?,?,?)").bind(commentId,id,user.buildingId,user.id,body).run();
+ await notifyUserSuggestionParticipants(id,user.buildingId,user.id,"comment",commentId,env);
  return json({ok:true,id:commentId},201);
 }
 async function getManagedUserSuggestions(request,env){
@@ -869,7 +872,26 @@ async function closeUserSuggestion(id,data,request,env){
   const existing=await env.DB.prepare("SELECT status FROM user_suggestions WHERE id=? AND building_id=?").bind(id,access.user.buildingId).first();
   return existing?json({error:"SUGGESTION_ALREADY_CLOSED"},409):json({error:"SUGGESTION_NOT_FOUND"},404);
  }
+ await notifyUserSuggestionParticipants(id,access.user.buildingId,access.user.id,"closed",null,env);
  return json({ok:true,status:"closed"});
+}
+async function notifyUserSuggestionParticipants(topicId,buildingId,actorId,eventType,commentId,env){
+ const rows=await env.DB.prepare("SELECT author_id AS user_id FROM user_suggestions WHERE id=? UNION SELECT DISTINCT author_id AS user_id FROM user_suggestion_comments WHERE topic_id=?").bind(topicId,topicId).all();
+ const recipients=(rows.results||[]).map(r=>r.user_id).filter(id=>id&&id!==actorId);
+ if(!recipients.length)return;
+ await env.DB.batch(recipients.map(recipientId=>env.DB.prepare("INSERT INTO user_suggestion_notifications (id,building_id,recipient_id,topic_id,comment_id,event_type) VALUES (?,?,?,?,?,?)").bind(crypto.randomUUID(),buildingId,recipientId,topicId,commentId,eventType)));
+}
+async function getUserSuggestionNotifications(request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT n.id,n.topic_id,n.event_type,n.created_at,n.read_at,s.title,s.visibility,CASE WHEN n.event_type='closed' THEN s.closure_reason ELSE c.body END AS preview,CASE WHEN n.event_type='closed' THEN closed_user.full_name ELSE comment_user.full_name END AS actor_name FROM user_suggestion_notifications n JOIN user_suggestions s ON s.id=n.topic_id LEFT JOIN user_suggestion_comments c ON c.id=n.comment_id LEFT JOIN building_users comment_user ON comment_user.id=c.author_id LEFT JOIN building_users closed_user ON closed_user.id=s.closed_by WHERE n.recipient_id=? AND n.building_id=? ORDER BY n.created_at DESC LIMIT 50").bind(user.id,user.buildingId).all();
+ return json({notifications:rows.results||[]});
+}
+async function markUserSuggestionNotificationRead(id,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const result=await env.DB.prepare("UPDATE user_suggestion_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND recipient_id=? AND building_id=?").bind(id,user.id,user.buildingId).run();
+ return result.meta?.changes?json({ok:true}):json({error:"NOTIFICATION_NOT_FOUND"},404);
 }
 
 async function getExpenseCategories(manager,env){
@@ -1039,6 +1061,10 @@ export default {
         response = await getUserSuggestionDetail(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (/^\/user-suggestions\/[^/]+\/comments$/.test(url.pathname) && request.method === "POST") {
         response = await addUserSuggestionComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/user-suggestion-notifications" && request.method === "GET") {
+        response = await getUserSuggestionNotifications(request,env);
+      } else if (/^\\/user-suggestion-notifications\\/[^/]+\\/read$/.test(url.pathname) && request.method === "POST") {
+        response = await markUserSuggestionNotificationRead(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/manager/user-suggestions" && request.method === "GET") {
         response = await getManagedUserSuggestions(request,env);
       } else if (/^\/manager\/user-suggestions\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
