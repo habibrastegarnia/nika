@@ -775,6 +775,41 @@ async function reviewChargePayment(id,data,manager,env){
  return json({ok:true,status});
 }
 
+
+async function getEmergencyContactsForUser(user,env){
+ const rows=await env.DB.prepare("SELECT id,title,full_name,phone,sort_order FROM emergency_contacts WHERE building_id=? ORDER BY sort_order,title,full_name").bind(user.buildingId).all();
+ return json({contacts:rows.results||[]});
+}
+async function requireBuildingPermission(request,env,permissionKey){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return {error:json({error:"UNAUTHORIZED"},401)};
+ const permission=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key=? LIMIT 1").bind(user.buildingId,user.id,user.buildingId,permissionKey).first();
+ return permission?{user}:{error:json({error:"FORBIDDEN"},403)};
+}
+async function saveEmergencyContact(data,request,env,id=null){
+ const access=await requireBuildingPermission(request,env,"manage_emergency_contacts");
+ if(access.error)return access.error;
+ const title=String(data.title||"").trim(),fullName=String(data.fullName||"").trim(),phone=String(data.phone||"").trim();
+ if(title.length<2||title.length>100||fullName.length<2||fullName.length>120||phone.length<5||phone.length>30)return json({error:"INVALID_CONTACT_DATA",message:"عنوان، نام و شماره تماس را کامل و معتبر وارد کنید."},400);
+ if(id){
+  const existing=await env.DB.prepare("SELECT id FROM emergency_contacts WHERE id=? AND building_id=?").bind(id,access.user.buildingId).first();
+  if(!existing)return json({error:"CONTACT_NOT_FOUND"},404);
+  await env.DB.prepare("UPDATE emergency_contacts SET title=?,full_name=?,phone=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(title,fullName,phone,id,access.user.buildingId).run();
+  return json({ok:true,id,updated:true});
+ }
+ const order=await env.DB.prepare("SELECT COALESCE(MAX(sort_order),0)+1 AS next_order FROM emergency_contacts WHERE building_id=?").bind(access.user.buildingId).first();
+ const newId=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO emergency_contacts (id,building_id,title,full_name,phone,sort_order,created_by) VALUES (?,?,?,?,?,?,?)").bind(newId,access.user.buildingId,title,fullName,phone,Number(order?.next_order)||1,access.user.id).run();
+ return json({ok:true,id:newId},201);
+}
+async function deleteEmergencyContact(id,request,env){
+ const access=await requireBuildingPermission(request,env,"manage_emergency_contacts");
+ if(access.error)return access.error;
+ const result=await env.DB.prepare("DELETE FROM emergency_contacts WHERE id=? AND building_id=?").bind(id,access.user.buildingId).run();
+ if(!result.meta?.changes)return json({error:"CONTACT_NOT_FOUND"},404);
+ return json({ok:true});
+}
+
 async function getExpenseCategories(manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
  const rows=await env.DB.prepare("SELECT id,building_id,parent_id,name,sort_order,created_at,updated_at FROM expense_categories WHERE building_id=? ORDER BY sort_order,name").bind(b.id).all();
@@ -925,7 +960,7 @@ export default {
       } else if (url.pathname.startsWith("/manager-roles/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteManagerRole(decodeURIComponent(url.pathname.slice(14)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
-      } else if (url.pathname === "/expense-categories" && request.method === "GET") {
+      } else if (url.pathname === "/emergency-contacts" && request.method === "GET") {\n        const user = await getBuildingUserSession(request, env);\n        response = user ? await getEmergencyContactsForUser(user, env) : json({ error:"UNAUTHORIZED" },401);\n      } else if (url.pathname === "/emergency-contacts" && request.method === "POST") {\n        response = await saveEmergencyContact(await bodyJson(request),request,env);\n      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "PUT") {\n        response = await saveEmergencyContact(await bodyJson(request),request,env,decodeURIComponent(url.pathname.split("/")[2]));\n      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {\n        response = await deleteEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),request,env);\n      } else if (url.pathname === "/expense-categories" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getExpenseCategories(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/expense-categories" && request.method === "POST") {
