@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS lost_found_items (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_lost_found_items_building ON lost_found_items(building_id,status,created_at);
+
+-- Separate additive tables for the three manager modules; existing building data remains unchanged.
