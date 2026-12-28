@@ -1380,7 +1380,7 @@ function render(){
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','شماره موبایل')+field('رمز عبور','password','password','رمز عبور')+'<button class="primary" id="user-login" '+(state.busy?'disabled':'')+'>'+btn('ورود')+'</button><button class="linkbtn" id="back-login">بازگشت به ورود مدیر</button></section>');
  $('#user-login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/user-login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;state.authType='user';state.userSession=r.data.user;localStorage.setItem('nika_web_token',state.token);localStorage.setItem('nika_web_auth_type','user');await continueUserSession()})};
  $('#back-login').onclick=()=>{state.message='';setScreen('login')};
- }else if(['user-dashboard','user-profile','user-messages','user-charge','manager-panel','manager-emergency-contacts','manager-user-suggestions'].includes(state.screen)||state.screen.startsWith('user-menu-')){
+ }else if(['user-dashboard','user-profile','user-messages','user-charge','manager-panel','manager-emergency-contacts','manager-user-suggestions','manager-module-rules','manager-module-issues','manager-module-lost'].includes(state.screen)||state.screen.startsWith('user-menu-')){
  app.innerHTML=userDashboardMarkup();bindUserDashboard();
  }else if(state.screen==='register'){
  app.innerHTML=shell('ثبت‌نام مدیر','برای ساخت حساب اولیه، نام، شماره موبایل و رمز عبور را وارد کنید. بخش ایمیل در طراحی حفظ شده و فعلاً غیرفعال است.',
