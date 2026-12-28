@@ -965,9 +965,9 @@ export default {
         response = user ? await getEmergencyContactsForUser(user, env) : json({ error:"UNAUTHORIZED" },401);
       } else if (url.pathname === "/emergency-contacts" && request.method === "POST") {
         response = await saveEmergencyContact(await bodyJson(request),request,env);
-      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+      } else if (/^\/emergency-contacts\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await saveEmergencyContact(await bodyJson(request),request,env,decodeURIComponent(url.pathname.split("/")[2]));
-      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
+      } else if (/^\/emergency-contacts\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
         response = await deleteEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/expense-categories" && request.method === "GET") {
         const manager = await getManager(request, env);
