@@ -960,7 +960,16 @@ export default {
       } else if (url.pathname.startsWith("/manager-roles/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteManagerRole(decodeURIComponent(url.pathname.slice(14)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
-      } else if (url.pathname === "/emergency-contacts" && request.method === "GET") {\n        const user = await getBuildingUserSession(request, env);\n        response = user ? await getEmergencyContactsForUser(user, env) : json({ error:"UNAUTHORIZED" },401);\n      } else if (url.pathname === "/emergency-contacts" && request.method === "POST") {\n        response = await saveEmergencyContact(await bodyJson(request),request,env);\n      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "PUT") {\n        response = await saveEmergencyContact(await bodyJson(request),request,env,decodeURIComponent(url.pathname.split("/")[2]));\n      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {\n        response = await deleteEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),request,env);\n      } else if (url.pathname === "/expense-categories" && request.method === "GET") {
+      } else if (url.pathname === "/emergency-contacts" && request.method === "GET") {
+        const user = await getBuildingUserSession(request, env);
+        response = user ? await getEmergencyContactsForUser(user, env) : json({ error:"UNAUTHORIZED" },401);
+      } else if (url.pathname === "/emergency-contacts" && request.method === "POST") {
+        response = await saveEmergencyContact(await bodyJson(request),request,env);
+      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await saveEmergencyContact(await bodyJson(request),request,env,decodeURIComponent(url.pathname.split("/")[2]));
+      } else if (/^\\/emergency-contacts\\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
+        response = await deleteEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),request,env);
+      } else if (url.pathname === "/expense-categories" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getExpenseCategories(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/expense-categories" && request.method === "POST") {
