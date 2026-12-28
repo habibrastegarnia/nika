@@ -1041,7 +1041,7 @@ export default {
         response = await addUserSuggestionComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (url.pathname === "/manager/user-suggestions" && request.method === "GET") {
         response = await getManagedUserSuggestions(request,env);
-      } else if (/^\/manager/user-suggestions\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
+      } else if (/^\/manager\/user-suggestions\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
         response = await closeUserSuggestion(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
       } else if (url.pathname === "/expense-categories" && request.method === "GET") {
         const manager = await getManager(request, env);
