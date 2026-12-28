@@ -493,6 +493,15 @@ async function deleteManagerRole(id, manager, env) {
   return json({ok:true});
 }
 
+async function getBuildingForUser(user, env) {
+  const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE id = ?").bind(user.buildingId).first();
+  if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
+  const floors = await env.DB.prepare("SELECT floor_number,units_count FROM building_floors WHERE building_id = ? ORDER BY floor_number").bind(building.id).all();
+  const result = { id: building.id, name: building.name, address: building.address, residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
+  if (building.logo_data) result.logoBase64 = b64(new Uint8Array(building.logo_data));
+  return json({ building: result });
+}
+
 async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
@@ -803,7 +812,11 @@ export default {
         response = manager ? await registerOfficialDocument(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/building" && request.method === "GET") {
         const manager = await getManager(request, env);
-        response = manager ? await getBuilding(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+        if (manager) response = await getBuilding(manager, env);
+        else {
+          const user = await getBuildingUserSession(request, env);
+          response = user ? await getBuildingForUser(user, env) : json({ error: "UNAUTHORIZED" }, 401);
+        }
       } else if (url.pathname === "/building" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveBuilding(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
