@@ -1250,6 +1250,7 @@ function bindUserDashboard(){
   const v=b.dataset.userNav;
   closeDrawer();
   if(v==='exit'){logout();return}
+   if(v==='messages')state.suggestionNotificationsLoaded=false;
   setScreen(v==='profile'?'user-profile':v==='messages'?'user-messages':v==='charge'?'user-charge':'user-dashboard');
  });
  if(state.screen==='user-charge')bindCharge();
