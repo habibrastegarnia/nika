@@ -47,7 +47,7 @@ else if(page==='archive')c.innerHTML=head(page)+body(tiles(['اسناد ورود
 else c.innerHTML=head(page)+body(empty('موردی برای نمایش وجود ندارد.'));
 }
 function setSlide(n){slideIndex=(n+5)%5;$$('.fund-slide').forEach((el,i)=>el.classList.toggle('active',i===slideIndex));$$('[data-slide-to]').forEach((el,i)=>el.classList.toggle('active',i===slideIndex));}
-function setMessageSlide(n){messageSlideIndex=(n+3)%3;$('.user-message-track').style.transform='translateX('+(-messageSlideIndex*100)+'%)';$$('.message-dots i').forEach((el,i)=>el.classList.toggle('active',i===messageSlideIndex));}
+function setMessageSlide(n){const cards=$('.user-message-card'),total=cards.length;if(!total)return;messageSlideIndex=(n+total)%total;cards.forEach((el,i)=>{el.classList.remove('is-current','is-prev','is-next','is-hidden');const d=(i-messageSlideIndex+total)%total;if(d===0)el.classList.add('is-current');else if(d===1)el.classList.add('is-next');else if(d===total-1)el.classList.add('is-prev');else el.classList.add('is-hidden');const label=el.querySelector('.user-message-index');if(label)label.textContent=(i+1)+'/'+total;});$('.message-dots i').forEach((el,i)=>el.classList.toggle('active',i===messageSlideIndex));}
 function go(p){if(!names[p])return;page=p;$('#drawer').hidden=true;$('#drawer').classList.remove('open');render();window.scrollTo(0,0)}
 function toast(t){let x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2100)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-slide-next]')){setSlide(slideIndex+1);return}if(e.target.closest('[data-slide-prev]')){setSlide(slideIndex-1);return}if(e.target.closest('[data-message-next]')){setMessageSlide(messageSlideIndex+1);return}if(e.target.closest('[data-message-prev]')){setMessageSlide(messageSlideIndex-1);return}let dot=e.target.closest('[data-slide-to]');if(dot){setSlide(+dot.dataset.slideTo);return}let p=e.target.closest('[data-page]');if(p){go(p.dataset.page);return}let c=e.target.closest('[data-cat]');if(c){draft.category=c.dataset.cat;render();return}let pr=e.target.closest('[data-priority]');if(pr){draft.priority=pr.dataset.priority;render();return}let it=e.target.closest('[data-issue]');if(it){selected=+it.dataset.issue;issueView='detail';render();return}let mt=e.target.closest('[data-msg]');if(mt){msgTab=mt.dataset.msg;render();return}let lt=e.target.closest('[data-lost]');if(lt){lostTab=lt.dataset.lost;render();return}let a=e.target.closest('[data-do]')?.dataset.do;if(!a)return;
@@ -65,10 +65,14 @@ if(a==='demo')toast('این نسخه مستقل و نمایشی است.');
 $('#menu-toggle').onclick=()=>{$('#drawer').hidden=false;requestAnimationFrame(()=>$('#drawer').classList.add('open'))};
 $('#drawer').onclick=e=>{if(e.target===$('#drawer')){$('#drawer').classList.remove('open');setTimeout(()=>$('#drawer').hidden=true,250)}};
 $('#theme-toggle').onclick=()=>{localStorage.setItem('nika-front-theme',document.documentElement.dataset.theme==='dark'?'light':'dark');render()};
-let touchStartX=0,touchStartY=0;
-document.addEventListener('touchstart',e=>{const area=e.target.closest('[data-swipe]');if(area){touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;}},{passive:true});
-document.addEventListener('touchend',e=>{const area=e.target.closest('[data-swipe]');if(!area)return;const dx=e.changedTouches[0].clientX-touchStartX,dy=e.changedTouches[0].clientY-touchStartY;if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2){if(area.dataset.swipe==='fund')setSlide(slideIndex+(dx<0?1:-1));else setMessageSlide(messageSlideIndex+(dx<0?1:-1));}},{passive:true});
-setInterval(()=>{if(page==='home'){setSlide(slideIndex+1);setMessageSlide(messageSlideIndex+1)}},5200);
-
+let touchStartX=0,touchStartY=0,activeSwipeArea=null,resumeAutoTimer=null,autoTimer=null,fundDirection=1,messageDirection=1;
+function startAuto(){clearInterval(autoTimer);autoTimer=setInterval(()=>{if(page==='home'){setSlide(slideIndex+fundDirection);setMessageSlide(messageSlideIndex+messageDirection)}},5200)}
+function pauseAuto(){clearInterval(autoTimer);clearTimeout(resumeAutoTimer)}
+function resumeAuto(){clearTimeout(resumeAutoTimer);resumeAutoTimer=setTimeout(startAuto,5000)}
+document.addEventListener('touchstart',e=>{const area=e.target.closest('[data-swipe]');if(!area)return;activeSwipeArea=area;touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;pauseAuto();},{passive:true});
+document.addEventListener('touchend',e=>{const area=activeSwipeArea;if(!area)return;const dx=e.changedTouches[0].clientX-touchStartX,dy=e.changedTouches[0].clientY-touchStartY;if(area.dataset.swipe==='fund'&&Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2){fundDirection=dx<0?1:-1;setSlide(slideIndex+fundDirection)}else if(area.dataset.swipe==='messages'&&Math.abs(dy)>38&&Math.abs(dy)>Math.abs(dx)*1.2){messageDirection=dy<0?1:-1;setMessageSlide(messageSlideIndex+messageDirection)}activeSwipeArea=null;resumeAuto();},{passive:true});
+document.addEventListener('touchcancel',()=>{if(activeSwipeArea){activeSwipeArea=null;resumeAuto()}},{passive:true});
 render();
+setMessageSlide(0);
+startAuto();
 ;
