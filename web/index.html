@@ -575,6 +575,44 @@ html[data-theme="dark"] .messages-submit{background:var(--nika-accent-strong);co
 @media(max-width:360px){.messages-panel{padding:11px}.messages-tabs{gap:3px}.messages-tab{font-size:10px}}
 
 
+/* Messages page — visual alignment with the approved building-issues and charge pages */
+.messages-page{gap:14px;padding:14px 14px 24px;color:var(--nika-text-strong)}
+.messages-tabs{gap:5px;padding:5px;background:var(--nika-surface);border:1px solid var(--nika-border);border-radius:15px;box-shadow:0 3px 10px #1c2d460d}
+.messages-tab{min-height:64px;padding:7px 3px;border-radius:11px;color:var(--nika-muted);font-weight:700;gap:6px}
+.messages-tab svg{width:23px;height:23px}
+.messages-tab.active{background:#f7edf0;color:#941735}
+.messages-tab.active:after{display:none}
+.messages-tab-icon{min-height:25px}
+.messages-unread{top:-5px;right:-9px}
+.messages-panel{gap:13px;padding:15px;background:var(--nika-surface);border:1px solid var(--nika-border);border-radius:18px;box-shadow:0 4px 14px #1c2d460d}
+.messages-panel-title{gap:9px;font-size:14px;font-weight:850}
+.messages-panel-title svg{width:23px;height:23px;color:#941735}
+.messages-hint{font-size:11px;line-height:1.9}
+.messages-field{gap:7px;color:var(--nika-text-strong);font-size:11px;font-weight:700}
+.messages-input,.messages-textarea{border-radius:12px;padding:12px 13px;background:var(--nika-surface-soft);font-size:12px}
+.messages-textarea{min-height:104px}
+.messages-actions{padding-top:2px}
+.messages-attach{gap:7px;font-size:11px;font-weight:700}
+.messages-attach svg{width:21px;height:21px;color:#526987}
+.messages-submit{min-height:42px;padding:10px 18px;border-radius:12px;background:#941735;color:#fff;font-size:12px;font-weight:850;box-shadow:0 4px 11px #94173520}
+.messages-list{gap:8px}
+.messages-item{gap:7px;padding:12px;border:1px solid var(--nika-border);border-radius:13px;background:var(--nika-surface);box-shadow:0 2px 8px #1c2d4608}
+.messages-item:last-child{border-bottom:1px solid var(--nika-border)}
+.messages-kind{font-size:10px}
+.messages-kind svg{width:16px;height:16px}
+.messages-time{font-size:9px}
+.messages-item strong{font-size:12px;font-weight:850;color:var(--nika-text-strong)}
+.messages-item p{font-size:11px;line-height:1.9}
+.messages-latest-head strong{font-size:14px;font-weight:850}
+.messages-latest-head span{font-size:10px}
+.messages-file-name{font-size:10px}
+html[data-theme="dark"] .messages-tabs{background:var(--nika-surface);border-color:var(--nika-border);box-shadow:none}
+html[data-theme="dark"] .messages-tab.active{background:#3a2631;color:#f0b8c8}
+html[data-theme="dark"] .messages-panel,html[data-theme="dark"] .messages-item{box-shadow:none}
+html[data-theme="dark"] .messages-panel-title svg{color:#e49ab0}
+html[data-theme="dark"] .messages-submit{background:#a52a4c;color:#fff;box-shadow:none}
+@media(max-width:360px){.messages-page{padding:10px 10px 20px;gap:11px}.messages-tabs{gap:3px;padding:4px}.messages-tab{min-height:59px}.messages-panel{padding:12px}.messages-actions{align-items:flex-end}}
+ 
 /* Access permissions: compact category accordion, shared light/dark palette */
 .access-role-select{display:block;width:100%;margin:0 0 16px;padding:13px 14px;border:1px solid #dfe6f0;border-radius:12px;background:#fbfcff;color:#17233b;font:inherit;font-size:13px;outline:none}
 .access-groups{display:grid;gap:0;margin:8px 0 18px}
