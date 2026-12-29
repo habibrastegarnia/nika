@@ -236,3 +236,12 @@ html[data-theme=dark] .fund-slide{background:#26352e}
 html[data-theme=dark] .fund-slide.capital{background:#3a453c}
 html[data-theme=dark] .fund-slide.expenses{background:#354251}
 @media(max-width:360px){.fund-amount{font-size:19px}.fund-carousel{padding:12px}.fund-slide{padding:12px}.fund-metrics strong{font-size:10px}.message-filter{padding:10px 2px}}
+
+/* final consistency pass */
+.home-action i{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;width:42px;height:42px;display:grid;place-items:center}
+.home-action i svg{width:31px;height:31px;stroke:var(--brand)}
+.home-action:nth-child(2) i svg{stroke:#c1834e}.home-action:nth-child(3) i svg{stroke:#7184a5}.home-action:nth-child(4) i svg{stroke:#8a79a8}
+.issue-intro-card p{display:none}
+.upload-tile small{display:none}
+.calendar-grid span{border-radius:50%;aspect-ratio:1;display:grid;place-items:center}
+.calendar-grid span.today{background:var(--brand);color:#fff}
