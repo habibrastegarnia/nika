@@ -263,3 +263,20 @@ html[data-theme=dark] .fund-slide.expenses{background:#354251}
 .user-menu-trigger{order:3}
 .theme-toggle{order:1}
 .home-section-head>button{display:none}
+
+/* FRONT5.2 fixed-height fund slides and vertical three-card message carousel */
+.fund-slides{position:relative;height:300px;min-height:300px;overflow:hidden}
+.fund-slide{position:absolute;inset:0;width:100%;height:100%;min-height:0;box-sizing:border-box;display:none}
+.fund-slide.active{display:flex}
+.fund-slides{touch-action:pan-y}
+.user-message-slider{position:relative;height:232px;overflow:hidden;touch-action:pan-x}
+.user-message-track{display:block;position:relative;width:100%;height:100%;direction:rtl;transform:none!important;transition:none}
+.user-message-card{position:absolute;top:50%;right:0;left:0;width:100%;min-width:0;min-height:112px;box-sizing:border-box;transform:translateY(-50%) scale(.88);opacity:0;filter:blur(4px);pointer-events:none;z-index:0;transition:transform .42s cubic-bezier(.2,.75,.25,1),opacity .42s ease,filter .42s ease}
+.user-message-card.is-current{transform:translateY(-50%) scale(1);opacity:1;filter:blur(0);pointer-events:auto;z-index:3}
+.user-message-card.is-prev{transform:translateY(calc(-50% - 67px)) scale(.9);opacity:.48;filter:blur(1.5px);z-index:1}
+.user-message-card.is-next{transform:translateY(calc(-50% + 67px)) scale(.9);opacity:.48;filter:blur(1.5px);z-index:1}
+.user-message-card.is-hidden{display:none}
+.message-slider-controls{position:absolute;right:0;left:0;bottom:2px;z-index:5;padding:0 8px 4px;pointer-events:none}
+.message-slider-controls button{pointer-events:auto}
+.message-dots{pointer-events:none}
+@media(max-width:370px){.fund-slides{height:300px;min-height:300px}.user-message-slider{height:224px}.user-message-card{padding:11px 9px;gap:8px}.user-message-card p{font-size:9px}}
