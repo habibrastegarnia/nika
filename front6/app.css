@@ -460,3 +460,6 @@ html[data-theme="dark"] .issue-item-icon{background:#2b3a50;color:#d4deeb}
 
 .issue-item-status.referred{background:#e2edff;color:#285d9f}
 html[data-theme="dark"] .issue-item-status.referred{background:#263b59;color:#a8c9ff}
+
+/* FRONT6.1: compact location pin beside the field label */
+.issue-field>strong svg{width:13px;height:13px;display:inline-block;vertical-align:middle;}
