@@ -71,3 +71,4 @@ document.addEventListener('touchend',e=>{const area=e.target.closest('[data-swip
 setInterval(()=>{if(page==='home'){setSlide(slideIndex+1);setMessageSlide(messageSlideIndex+1)}},5200);
 
 render();
+;
