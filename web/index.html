@@ -259,17 +259,17 @@ html[data-theme="dark"] .date-empty{background:transparent}
 html[data-theme="dark"] .alert{background:#392b20;color:#ffd2a8;border-color:#62472d}
 html[data-theme="dark"] .alert.error{background:#3a252b;color:#ffc6ce;border-color:#69404a}
 html[data-theme="dark"] .alert.success{background:#1d382d;color:#b9edce;border-color:#315c48}
-html[data-theme="dark"] .theme-switch-row{color:#aebbd0}
+html[data-theme="dark"] .theme-switch-row{background:#1b293e;border-color:#35465f;color:#dce7f5}
+html[data-theme="dark"] .theme-switch-options{background:#111d2d;border-color:#35465f}
+html[data-theme="dark"] .theme-switch-options button{color:#a7b6ca}
+html[data-theme="dark"] .theme-switch-options button.active{background:#315f98;color:#fff}
 html[data-theme="dark"] .foot{color:#8294ad}
 
 
-.theme-switch-row{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:0 0 10px;color:#718096;font-size:11px;font-weight:600}
-.theme-switch-options{display:flex;align-items:center}
-{width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#64748b;transition:background .18s ease,color .18s ease}
-:active{background:#e8edf3}
- svg{width:19px;height:19px;display:block}
-html[data-theme="dark"] {color:#dce7f5}
-html[data-theme="dark"] :active{background:#263950}
+.theme-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 0 14px;border:1px solid #e4eaf2;border-radius:14px;background:#fff;color:#405675;font-size:12px;font-weight:700}
+.theme-switch-options{display:flex;gap:4px;padding:3px;border:1px solid #e2e9f2;border-radius:10px;background:#f3f6fb}
+.theme-switch-options button{border:0;border-radius:8px;padding:7px 13px;background:transparent;color:#60718a;font-size:12px;font-weight:700}
+.theme-switch-options button.active{background:#dce9fb;color:#28558f;box-shadow:0 1px 3px #1e3d641c}
 
 /* Manager roles: lightweight mobile-first icon layout */
 .manager-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;margin:8px 0 20px}
@@ -477,11 +477,11 @@ body{background:var(--nika-bg)!important}
 .field input:focus,.field textarea:focus{border-color:var(--nika-accent)!important;box-shadow:0 0 0 3px #7a87961c!important}
 .primary,.user-switcher-confirm{background:linear-gradient(120deg,#596675,#424d5c)!important;color:#fff!important;box-shadow:none!important}
 .secondary,.date-actions button,.date-nav button,.date-days button,.finance-segment button,
-.user-switcher-option,.user-switcher-close,.date-close,.user-detail-close{
+.theme-switch-options button,.user-switcher-option,.user-switcher-close,.date-close,.user-detail-close{
  background:var(--nika-surface-soft)!important;color:var(--nika-text)!important;border-color:var(--nika-border)!important
 }
 .secondary,.linkbtn,.row-actions button,.upload button,.user-edit-icon,.user-nav-item.active,
-.user-switcher-option.active,.active{color:var(--nika-accent-strong)!important}
+.user-switcher-option.active,.theme-switch-options button.active{color:var(--nika-accent-strong)!important}
 .linkbtn{background:transparent!important}
 .logout,.user-drawer-item.exit{color:var(--nika-danger-text)!important}
 .total{background:var(--nika-accent-soft)!important;border-color:var(--nika-border)!important;color:var(--nika-text)!important}
@@ -755,7 +755,7 @@ body{background:linear-gradient(180deg,#e9edf3 0,#f4f5f8 230px,var(--nika-canvas
  color:#fff;box-shadow:0 6px 15px #a20f2d26;border-radius:12px
 }
 .secondary,.date-actions button,.date-nav button,.date-days button,
-.finance-segment button,.user-switcher-option,
+.finance-segment button,.theme-switch-options button,.user-switcher-option,
 .user-switcher-close,.date-close,.user-detail-close{
  background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-navy);border-radius:11px
 }
@@ -782,7 +782,7 @@ body{background:linear-gradient(180deg,#e9edf3 0,#f4f5f8 230px,var(--nika-canvas
 .detail-person.resident,.unit-person.resident,.resident .role-tag{
  background:#edf5f0;color:#347552
 }
-.date-days button.selected,.active,
+.date-days button.selected,.theme-switch-options button.active,
 .finance-segment button.active,.user-switcher-option.active{
  background:var(--nika-burgundy);border-color:var(--nika-burgundy);color:#fff
 }
@@ -847,13 +847,13 @@ html[data-theme="dark"] .primary,html[data-theme="dark"] .user-switcher-confirm{
 }
 html[data-theme="dark"] .secondary,html[data-theme="dark"] .date-actions button,
 html[data-theme="dark"] .date-nav button,html[data-theme="dark"] .date-days button,
-html[data-theme="dark"] .finance-segment button,html[data-theme="dark"] 
+html[data-theme="dark"] .finance-segment button,html[data-theme="dark"] .theme-switch-options button,
 html[data-theme="dark"] .user-switcher-option,html[data-theme="dark"] .user-switcher-close,
 html[data-theme="dark"] .date-close,html[data-theme="dark"] .user-detail-close{
  background:#263950;border-color:#40536a;color:#dce5ef
 }
 html[data-theme="dark"] .date-days button.selected,
-html[data-theme="dark"] .active,
+html[data-theme="dark"] .theme-switch-options button.active,
 html[data-theme="dark"] .finance-segment button.active,
 html[data-theme="dark"] .user-switcher-option.active{background:#a8203e;border-color:#a8203e;color:#fff}
 html[data-theme="dark"] .user-bottom-nav{background:#17263a;border-color:#34475e}
@@ -898,13 +898,11 @@ function applyTheme(theme){
  document.documentElement.dataset.theme=selected;
  const meta=document.querySelector('meta[name="theme-color"]');
  if(meta)meta.setAttribute('content',selected==='dark'?'#151a22':'#eff1f4');
- const toggle=document.querySelector('[data-theme-toggle]');
- if(toggle){
-  const next=selected==='dark'?'light':'dark';
-  toggle.setAttribute('aria-label',next==='dark'?'تغییر به حالت تاریک':'تغییر به حالت روشن');
-  toggle.setAttribute('title',next==='dark'?'حالت تاریک':'حالت روشن');
-  toggle.innerHTML=selected==='dark'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>';
- }
+ document.querySelectorAll('[data-theme-choice]').forEach(button=>{
+  const active=button.dataset.themeChoice===selected;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',active?'true':'false');
+ });
 }
 applyTheme(state.theme);
 const iconBuilding='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V2h12v20M6 12H4a2 2 0 0 0-2 2v8h20v-8a2 2 0 0 0-2-2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>';
@@ -1540,7 +1538,7 @@ function userDashboardMarkup(){
  const buildingLogo=buildingInfo.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(buildingInfo.logoMime||'image/png')+';base64,'+buildingInfo.logoBase64+'" style="width:56px;height:56px;object-fit:contain;border-radius:14px;background:#ffffff22;padding:5px">':'<span class="profile-info-icon" style="width:56px;height:56px;color:#fff;background:#ffffff22;border-radius:14px;display:grid;place-items:center">'+icons.building+'</span>';
  const buildingInfoContent='<div class="user-profile-page"><section style="background:#963f32;color:#fff;border-radius:20px;padding:18px;display:grid;gap:12px">'+buildingLogo+'<strong style="font-size:23px">'+esc(buildingInfo.name||u.buildingName||'ساختمان')+'</strong><div style="font-size:12px;line-height:1.9;opacity:.9">'+esc(buildingInfo.address||'')+'</div></section><section class="profile-info-grid"><article class="profile-info-card"><span class="profile-info-icon">'+icons.building+'</span><span class="profile-info-label">طبقات مسکونی</span><strong>'+esc(buildingInfo.residentialFloors??'—')+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.profile+'</span><span class="profile-info-label">تعداد واحدها</span><strong>'+esc(buildingInfo.totalUnits??'—')+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.phone+'</span><span class="profile-info-label">طبقات پارکینگ</span><strong>'+esc(buildingInfo.parkingFloors??'—')+'</strong></article></section><div style="font-size:11px;color:#8290a4;text-align:center">اطلاعات از پایگاه داده ساختمان دریافت شده است.</div></div>';
  const content=state.screen.startsWith('manager-module-')?managerModuleMarkup(state.screen.slice(15)):state.screen==='manager-emergency-contacts'?managerEmergencyContactsMarkup():state.screen==='manager-user-suggestions'?userSuggestionsMarkup(true):managerPanel?managerPanelMarkup():currentMenu?(state.screen==='user-menu-building'?buildingInfoContent:state.screen==='user-menu-emergency'?emergencyContactsMarkup():state.screen==='user-menu-feedback'?userSuggestionsMarkup(false):state.screen==='user-menu-about'?aboutNikaMarkup():state.screen==='user-menu-issues'?issueReportsMarkup():'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>'):profile?'<div class="user-profile-page"><section class="profile-section"><div class="profile-section-title">مشخصات حساب</div><div class="profile-info-grid"><article class="profile-info-card"><span class="profile-info-icon">'+icons.profile+'</span><span class="profile-info-label">نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.phone+'</span><span class="profile-info-label">شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong><small>نام کاربری</small></article></div><article class="profile-date-card"><span class="profile-info-icon">'+icons.calendar+'</span><span class="profile-info-label">تاریخ عضویت</span><strong>'+esc(membershipDate)+'</strong></article></section>'+profileUnits+'<section class="profile-section"><div class="profile-section-title">درخواست‌های من</div><div class="profile-request-list">'+requestContent+'</div></section><section class="profile-section"><div class="profile-section-title">تنظیمات اعلان‌ها</div><div class="profile-notification-card"><div class="profile-notification-heading">'+icons.bell+'<strong>نحوه دریافت اعلان‌ها</strong></div><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="phone" '+(notificationMode==='phone'?'checked':'')+'><span>نمایش در گوشی موبایل و داخل اپ</span></label><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="app" '+(notificationMode==='app'?'checked':'')+'><span>فقط داخل اپ نیکا</span></label></div></section></div>':messages?messagesMarkup():state.screen==='user-charge'?chargeMarkup():'';
- const themeControl='<div class="theme-switch-row"><span>حالت نمایش</span><div class="theme-switch-options"><button type="button" data-theme-toggle aria-label="تغییر به حالت تاریک" title="حالت تاریک"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg></button></div></div>';
+ const themeControl='<div class="theme-switch-row"><span>حالت نمایش</span><div class="theme-switch-options"><button type="button" data-theme-choice="light" aria-pressed="false">روشن</button><button type="button" data-theme-choice="dark" aria-pressed="false">تاریک</button></div></div>';
  const switcher='<div class="user-switcher-overlay '+(state.switcherOpen?'open':'')+'" id="user-switcher" '+(state.switcherOpen?'':'hidden')+'><section class="user-switcher-sheet" role="dialog" aria-modal="true" aria-label="تغییر واحد و نقش"><div class="user-switcher-handle"></div><div class="user-switcher-title"><span>تغییر واحد و نقش</span><button type="button" class="user-switcher-close" id="user-switcher-close" aria-label="بستن">×</button></div><div class="user-switcher-label">واحد فعال</div>'+(unitOptions.length?unitOptions.map(r=>'<button type="button" class="user-switcher-option '+(String(r.unitNumber)===String(unit)?'active':'')+'" data-switch-unit="'+esc(r.unitNumber)+'"><span>واحد '+esc(r.unitNumber)+'</span>'+(String(r.unitNumber)===String(unit)?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">واحدی برای این حساب ثبت نشده است.</div>')+'<div class="user-switcher-label">نقش مرتبط با واحد</div>'+(roleOptions.length?roleOptions.map(r=>'<button type="button" class="user-switcher-option '+(r===role?'active':'')+'" data-switch-role="'+r+'"><span>'+r+'</span>'+(r===role?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">نقشی برای این واحد ثبت نشده است.</div>')+'<button type="button" class="user-switcher-confirm" id="user-switcher-confirm">تأیید و ادامه</button></section></div>';
  return '<div class="user-dashboard-wrap '+(state.screen==='user-charge'?'charge-active':'')+(state.screen==='user-menu-issues'?' issue-screen':'')+'"><header class="user-dashboard-header"><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button><button type="button" class="user-profile-summary" id="user-switcher-open" aria-label="تغییر واحد و نقش"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></button>'+(state.userManagerAccess?'<button type="button" class="user-manager-entry" id="user-manager-entry" aria-label="پنل مدیریت" title="پنل مدیریت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v4"/><path d="m14.305 7.53.923-.382"/><path d="m15.228 4.852-.923-.383"/><path d="m16.852 3.228-.383-.924"/><path d="m16.852 8.772-.383.923"/><path d="m19.148 3.228.383-.924"/><path d="m19.53 9.696-.382-.924"/><path d="m20.772 4.852.924-.383"/><path d="m20.772 7.148.924.383"/><path d="M22 13v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M8 21h8"/><circle cx="18" cy="6" r="3"/></svg></button>':'')+'</header><section class="user-dashboard-content">'+(state.screen==='user-dashboard'?themeControl:'')+content+'</section>'+switcher+'<div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
 }
@@ -1595,7 +1593,7 @@ function bindIssueReports(){
 }
 
 function bindUserDashboard(){
- const themeToggle=document.querySelector('[data-theme-toggle]');if(themeToggle)themeToggle.onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('nika_theme',state.theme);applyTheme(state.theme)};
+ document.querySelectorAll('[data-theme-choice]').forEach(button=>button.onclick=()=>{state.theme=button.dataset.themeChoice;localStorage.setItem('nika_theme',state.theme);applyTheme(state.theme)});
  const toggle=document.querySelector('#user-menu-toggle'),drawer=document.querySelector('#user-drawer');
  const switcher=document.querySelector('#user-switcher'),switcherOpen=document.querySelector('#user-switcher-open');
  let closeTimer=null,switcherTimer=null;
