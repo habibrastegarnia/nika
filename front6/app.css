@@ -457,3 +457,6 @@ html[data-theme="dark"] .issue-intro-card,html[data-theme="dark"] .issue-form-ca
 html[data-theme="dark"] .issue-category,html[data-theme="dark"] .issue-field textarea,html[data-theme="dark"] .issue-field input,html[data-theme="dark"] .upload-tile{background:#263448;border-color:#3a4a60;color:#edf1f7}
 html[data-theme="dark"] .issue-intro-card strong,html[data-theme="dark"] .issue-list-heading strong,html[data-theme="dark"] .issue-item-copy strong,html[data-theme="dark"] .issue-form-title,html[data-theme="dark"] .issue-field>strong,html[data-theme="dark"] .issue-detail-note strong{color:#edf1f7}
 html[data-theme="dark"] .issue-item-icon{background:#2b3a50;color:#d4deeb}
+
+.issue-item-status.referred{background:#e2edff;color:#285d9f}
+html[data-theme="dark"] .issue-item-status.referred{background:#263b59;color:#a8c9ff}
