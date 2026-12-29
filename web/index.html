@@ -977,6 +977,97 @@ html[data-theme="dark"] .charge-screen .charge-total-icon,html[data-theme="dark"
 html[data-theme="dark"] .charge-screen .charge-card footer{border-color:#35465f}
 html[data-theme="dark"] .charge-screen .charge-history span,html[data-theme="dark"] .charge-screen .charge-amount small{color:#aab8ca}
 @media(max-height:700px){.charge-screen .user-dashboard-header{margin-bottom:7px;padding:6px 10px}.charge-screen .charge-page{gap:6px;padding-bottom:7px}.charge-screen .charge-total,.charge-screen .charge-card{padding:8px 11px}.charge-screen .charge-total-icon{width:42px;height:42px}.charge-screen .charge-card-icon{width:32px;height:32px}.charge-screen .charge-card-icon svg{width:20px;height:20px}.charge-screen .charge-card footer{padding-top:6px}.charge-screen .charge-card footer button{padding:7px 10px}}
+
+/* Whole user workspace — complete the approved navy/burgundy visual language */
+.user-dashboard-wrap{
+ --nika-bg:#f2f4f8;--nika-page:#f2f4f8;--nika-surface:#fff;--nika-surface-soft:#f7f8fa;
+ --nika-text:#526074;--nika-text-strong:#253246;--nika-muted:#7c8797;--nika-border:#e2e6ed;
+ --nika-accent:#a20f2d;--nika-accent-strong:#a20f2d;--nika-accent-soft:#f7e9ed;
+ --nika-shadow:0 7px 22px #26394f0b;
+ --line:var(--nika-border);--card:var(--nika-surface);--text:var(--nika-text-strong);
+ --muted:var(--nika-muted);--soft:#edf0f4;
+ background:var(--nika-page);color:var(--nika-text);
+}
+.user-dashboard-wrap .user-dashboard-content{color:var(--nika-text)}
+.user-dashboard-wrap .profile-section-title,
+.user-dashboard-wrap .manager-panel-top h2,
+.user-dashboard-wrap .about-section-head,
+.user-dashboard-wrap .about-hero h2,
+.user-dashboard-wrap .about-guide strong,
+.user-dashboard-wrap .about-update strong{color:var(--nika-navy)}
+.user-dashboard-wrap .profile-info-card,
+.user-dashboard-wrap .profile-date-card,
+.user-dashboard-wrap .profile-notification-card,
+.user-dashboard-wrap .profile-request-card,
+.user-dashboard-wrap .user-profile-card,
+.user-dashboard-wrap .about-hero,
+.user-dashboard-wrap .about-section{
+ background:var(--nika-surface);border-color:var(--nika-border);
+ box-shadow:var(--nika-shadow);
+}
+.user-dashboard-wrap .about-brand-symbol,
+.user-dashboard-wrap .about-guide-art{background:#f6e9ed;color:var(--nika-burgundy)}
+.user-dashboard-wrap .about-section-head .about-head-icon,
+.user-dashboard-wrap .about-feature{background:#edf0f4;color:var(--nika-navy)}
+.user-dashboard-wrap .about-feature svg{color:var(--nika-burgundy)}
+.user-dashboard-wrap .about-feature strong{color:var(--nika-navy)}
+.user-dashboard-wrap .about-update .about-guide-art{background:#edf0f4;color:var(--nika-navy)}
+.user-dashboard-wrap .profile-info-icon{color:var(--nika-blue)}
+.user-dashboard-wrap .profile-empty-state{border-color:var(--nika-border);color:var(--nika-muted)}
+.user-dashboard-wrap .manager-category-tile,
+.user-dashboard-wrap .manager-permission-tile{border-color:var(--nika-border)}
+.user-dashboard-wrap .manager-category-icon,
+.user-dashboard-wrap .manager-permission-icon{background:#edf0f4;color:var(--nika-navy)}
+.user-dashboard-wrap .manager-panel-back,
+.user-dashboard-wrap .linkbtn{color:var(--nika-burgundy)}
+.user-dashboard-wrap .primary{background:linear-gradient(115deg,var(--nika-burgundy),var(--nika-burgundy-dark));}
+.user-dashboard-wrap .field input,
+.user-dashboard-wrap .field textarea,
+.user-dashboard-wrap .messages-input,
+.user-dashboard-wrap .messages-textarea,
+.user-dashboard-wrap select{border-color:var(--nika-border);background:var(--nika-surface-soft);color:var(--nika-text-strong)}
+.user-dashboard-wrap .field input:focus,
+.user-dashboard-wrap .field textarea:focus,
+.user-dashboard-wrap .messages-input:focus,
+.user-dashboard-wrap .messages-textarea:focus,
+.user-dashboard-wrap select:focus{border-color:var(--nika-burgundy);box-shadow:0 0 0 3px #a20f2d16;outline:none}
+html[data-theme="dark"] .user-dashboard-wrap{
+ --nika-bg:#101a28;--nika-page:#111c2b;--nika-surface:#1a293c;--nika-surface-soft:#202f43;
+ --nika-text:#c7d0da;--nika-text-strong:#e8edf4;--nika-muted:#aab7c8;--nika-border:#35475e;
+ --nika-accent:#e5a0ae;--nika-accent-strong:#e5a0ae;--nika-accent-soft:#3c2a35;
+ --nika-shadow:none;--line:var(--nika-border);--card:var(--nika-surface);
+ --text:var(--nika-text-strong);--muted:var(--nika-muted);--soft:#263950;
+ background:var(--nika-page);color:var(--nika-text);
+}
+html[data-theme="dark"] .user-dashboard-wrap .profile-section-title,
+html[data-theme="dark"] .user-dashboard-wrap .manager-panel-top h2,
+html[data-theme="dark"] .user-dashboard-wrap .about-section-head,
+html[data-theme="dark"] .user-dashboard-wrap .about-hero h2,
+html[data-theme="dark"] .user-dashboard-wrap .about-guide strong,
+html[data-theme="dark"] .user-dashboard-wrap .about-update strong,
+html[data-theme="dark"] .user-dashboard-wrap .about-feature strong{color:#e8edf4}
+html[data-theme="dark"] .user-dashboard-wrap .profile-info-card,
+html[data-theme="dark"] .user-dashboard-wrap .profile-date-card,
+html[data-theme="dark"] .user-dashboard-wrap .profile-notification-card,
+html[data-theme="dark"] .user-dashboard-wrap .profile-request-card,
+html[data-theme="dark"] .user-dashboard-wrap .user-profile-card,
+html[data-theme="dark"] .user-dashboard-wrap .about-hero,
+html[data-theme="dark"] .user-dashboard-wrap .about-section{background:#1a293c;border-color:#35475e;box-shadow:none}
+html[data-theme="dark"] .user-dashboard-wrap .about-brand-symbol,
+html[data-theme="dark"] .user-dashboard-wrap .about-guide-art{background:#3c2a35;color:#e5a0ae}
+html[data-theme="dark"] .user-dashboard-wrap .about-section-head .about-head-icon,
+html[data-theme="dark"] .user-dashboard-wrap .about-feature,
+html[data-theme="dark"] .user-dashboard-wrap .about-update .about-guide-art,
+html[data-theme="dark"] .user-dashboard-wrap .manager-category-icon,
+html[data-theme="dark"] .user-dashboard-wrap .manager-permission-icon{background:#263950;color:#dce5ef}
+html[data-theme="dark"] .user-dashboard-wrap .about-feature svg{color:#e5a0ae}
+html[data-theme="dark"] .user-dashboard-wrap .profile-info-icon{color:#b7cbe3}
+html[data-theme="dark"] .user-dashboard-wrap .profile-empty-state{border-color:#40536a;color:#aab7c8}
+html[data-theme="dark"] .user-dashboard-wrap .field input,
+html[data-theme="dark"] .user-dashboard-wrap .field textarea,
+html[data-theme="dark"] .user-dashboard-wrap .messages-input,
+html[data-theme="dark"] .user-dashboard-wrap .messages-textarea,
+html[data-theme="dark"] .user-dashboard-wrap select{background:#111d2c;border-color:#40536a;color:#edf2f8}
 </style>
 <!-- pages-production-refresh-20261225 -->
 </head>
