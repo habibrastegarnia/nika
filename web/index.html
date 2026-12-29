@@ -1042,9 +1042,15 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function btn(label){return state.busy?'<span class="spinner"></span> لطفاً صبر کنید…':label}
 async function api(path,method='GET',body=null,auth=true){
  const headers={};if(body){headers['Content-Type']='application/json'}if(auth&&state.token)headers.Authorization='Bearer '+state.token;
- const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
- let data={};try{data=await res.json()}catch{}
- return {ok:res.ok,status:res.status,data};
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+ try{
+  const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});
+  let data={};try{data=await res.json()}catch{}
+  return {ok:res.ok,status:res.status,data};
+ }catch(error){
+  if(error?.name==='AbortError')throw new Error('پاسخ سرور بیش از ۲۰ ثانیه طول کشید. دوباره تلاش کنید.');
+  throw error;
+ }finally{clearTimeout(timeout)}
 }
 async function optimizeImage(file,purpose){
  const profiles={
@@ -1088,7 +1094,7 @@ function apiError(r){
 }
 async function run(action){
  if(state.busy)return;state.busy=true;render();
- try{await action()}catch(e){state.message='ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.'}
+ try{await action()}catch(e){state.message=e?.message||'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.'}
  state.busy=false;render();
 }
 function shell(head,sub,content,eyebrow='نسخهٔ اول نیکا'){return '<div class="page-head"><div class="eyebrow">'+eyebrow+'</div><h1>'+head+'</h1><p>'+sub+'</p></div>'+content}
