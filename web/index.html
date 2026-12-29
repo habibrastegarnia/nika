@@ -575,6 +575,13 @@ html[data-theme="dark"] .messages-submit{background:var(--nika-accent-strong);co
 @media(max-width:360px){.messages-panel{padding:11px}.messages-tabs{gap:3px}.messages-tab{font-size:10px}}
 
 
+/* Distinct colors for message categories in the recent-message list */
+.messages-kind--send{color:#3868a6}
+.messages-kind--receive{color:#19836f}
+.messages-kind--public{color:#a04462}
+html[data-theme="dark"] .messages-kind--send{color:#8fb8f0}
+html[data-theme="dark"] .messages-kind--receive{color:#72cfb7}
+html[data-theme="dark"] .messages-kind--public{color:#e6a0b7}
 /* Messages page — visual alignment with the approved building-issues and charge pages */
 .messages-page{gap:14px;padding:14px 14px 24px;color:var(--nika-text-strong)}
 .messages-tabs{gap:5px;padding:5px;background:var(--nika-surface);border:1px solid var(--nika-border);border-radius:15px;box-shadow:0 3px 10px #1c2d460d}
@@ -1379,7 +1386,7 @@ function messagesMarkup(){
  ['receive','دریافتی','دیروز · ۱۶:۴۵','پاسخ مدیریت','درخواست شما در برنامه تعمیرات قرار گرفت.',0],
  ['public','عمومی','۲ روز پیش · ۱۲:۱۰','پیشنهاد برای نظافت مشاعات','پیشنهاد همکاری در حفظ نظافت فضاهای مشترک.',0]
  ];
- const latestHtml=latest.map(x=>'<article class="messages-item"><div class="messages-item-top"><span class="messages-kind">'+icons[x[0]]+x[1]+(x[5]?'<i class="messages-unread-dot"></i>':'')+'</span><time class="messages-time">'+x[2]+'</time></div><strong>'+x[3]+'</strong><p>'+x[4]+'</p></article>').join('');
+ const latestHtml=latest.map(x=>'<article class="messages-item"><div class="messages-item-top"><span class="messages-kind messages-kind--'+x[0]+'">'+icons[x[0]]+x[1]+(x[5]?'<i class="messages-unread-dot"></i>':'')+'</span><time class="messages-time">'+x[2]+'</time></div><strong>'+x[3]+'</strong><p>'+x[4]+'</p></article>').join('');
  return '<div class="messages-page"><nav class="messages-tabs" aria-label="بخش‌های پیام‌ها">'+tabHtml+'</nav>'+pane+'<section class="messages-panel"><div class="messages-latest-head"><strong>آخرین پیام‌ها</strong><span>۵ مورد اخیر · جدید به قدیم</span></div><div class="messages-list">'+latestHtml+'</div></section></div>';
 }
 async function loadSuggestionNotifications(){
