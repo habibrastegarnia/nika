@@ -625,6 +625,251 @@ html[data-theme="dark"] .access-save-note{color:#a5b3c8}
 .about-update p{margin:0;color:var(--muted,#788397);font-size:11px;line-height:1.9}
 .about-footnote{padding:4px 8px;text-align:center;color:var(--muted,#8b95a6);font-size:10px}
 
+
+/* Building issue reports — visual prototype matching the approved reference */
+.issue-report-page{display:grid;gap:14px;padding:14px 14px 24px;color:var(--nika-text-strong,#1d2b43)}
+.issue-intro-card{display:flex;align-items:center;gap:13px;padding:17px 14px;background:var(--nika-surface,#fff);border:1px solid var(--nika-border,#e3e8f0);border-radius:16px;box-shadow:0 4px 13px #1c2d4610;min-height:112px}
+.issue-worker-icon{width:74px;height:76px;flex:none;border-left:2px solid #aeb8c6;display:grid;place-items:center;color:#971a3c}
+.issue-worker-icon svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.issue-intro-card>div:nth-child(2){min-width:0;flex:1}
+.issue-intro-card strong{font-size:clamp(16px,4.2vw,21px);font-weight:850;line-height:1.7;color:var(--nika-text-strong,#1d2b43)}
+.issue-intro-card p{font-size:12px;line-height:1.9;margin:5px 0 0;color:var(--nika-muted,#68758a)}
+.issue-chevron{font-size:34px;color:#526078}
+.issue-new-button{width:100%;border:0;border-radius:15px;background:#941735;color:white;font:inherit;font-weight:850;font-size:19px;padding:17px 12px;box-shadow:0 5px 12px #8c15301c}
+.issue-list-heading{display:flex;align-items:center;justify-content:space-between;margin:9px 2px 0}
+.issue-list-heading strong{font-size:18px;font-weight:850}
+.issue-list-heading span{font-size:25px;color:#263b58}
+.issue-report-list{display:grid;gap:10px}
+.issue-report-item{display:flex;align-items:center;gap:9px;width:100%;min-height:99px;padding:12px 9px;border:1px solid var(--nika-border,#e3e8f0);border-radius:15px;background:var(--nika-surface,#fff);box-shadow:0 3px 10px #1c2d460d;text-align:right;font:inherit}
+.issue-item-chevron{font-size:28px;color:#66748a;flex:none}
+.issue-item-status{padding:7px 10px;border-radius:30px;font-size:10px;font-weight:850;white-space:nowrap}
+.issue-item-status.new{background:#ffedc5;color:#a95c00}
+.issue-item-status.reviewing{background:#f9dce1;color:#9e173c}
+.issue-item-status.referred{background:#dce9ff;color:#28599c}
+.issue-item-status.resolved{background:#d7f4df;color:#08783a}
+.issue-item-copy{min-width:0;flex:1;display:grid;gap:8px}
+.issue-item-copy strong{font-size:13px;line-height:1.7;font-weight:850;color:var(--nika-text-strong,#1d2b43)}
+.issue-item-copy small{font-size:11px;color:var(--nika-muted,#68758a)}
+.issue-item-icon{width:58px;height:58px;flex:none;border-radius:14px;background:#edf1f8;color:#293d5d;display:grid;place-items:center}
+.issue-item-icon svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.issue-item-icon.bulb{color:#293d5d}.issue-item-icon.drop{color:#314d73}.issue-item-icon.tools{color:#334967}.issue-item-icon.bolt{color:#d47a16}
+.issue-hint{background:#e8eef9;color:#3d5578;padding:12px;border-radius:13px;font-size:11px;line-height:1.9}
+.issue-form-card,.issue-detail-card{background:var(--nika-surface,#fff);border:1px solid var(--nika-border,#e3e8f0);border-radius:18px;padding:14px;box-shadow:0 4px 14px #1c2d460d;display:grid;gap:17px}
+.issue-form-title,.issue-field>strong{font-size:13px;font-weight:850;color:var(--nika-text-strong,#1d2b43)}
+.issue-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.issue-category{min-width:0;min-height:67px;border:1px solid #dfe5ee;border-radius:11px;background:#f3f5f9;color:#31435e;display:grid;place-items:center;gap:4px;padding:7px 3px;font:inherit}
+.issue-category span{font-size:22px;font-weight:800;line-height:1}
+.issue-category strong{font-size:9px;line-height:1.4;text-align:center}
+.issue-category.selected{border:2px solid #941735;background:#f9edf1;color:#941735}
+.issue-field{display:grid;gap:8px}
+.issue-field em{color:#cf3047;font-style:normal}
+.issue-field textarea,.issue-field input{width:100%;border:1px solid #dce3ed;border-radius:11px;background:#f4f6fa;color:#23334d;padding:12px;font:inherit;font-size:12px;outline:none}
+.issue-field textarea{min-height:68px;resize:vertical}
+.issue-field>strong span{font-size:18px}
+.issue-priority{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.issue-priority button{border:0;border-radius:25px;padding:10px 4px;font:inherit;font-size:12px;font-weight:800;background:#b9ebcf;color:#176c3a}
+.issue-priority button[data-issue-priority="important"]{background:#ffe3a3;color:#8a4c00}
+.issue-priority button[data-issue-priority="urgent"]{background:#ef5367;color:#fff}
+.issue-priority button.selected{outline:2px solid #263d5e;outline-offset:2px}
+.issue-attachment{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:10px;background:#f0f3f8;color:#30435e;font-size:12px;font-weight:750}
+.issue-form-actions{display:grid;gap:8px}
+.issue-submit,.issue-back-button{border:0;border-radius:11px;background:#941735;color:#fff;padding:12px;font:inherit;font-size:13px;font-weight:850}
+.issue-cancel{border:0;background:transparent;color:var(--nika-muted,#68758a);padding:7px;font:inherit;font-size:12px}
+.issue-detail-top{display:flex;align-items:center;gap:12px}
+.issue-detail-top>div:nth-child(2){display:grid;gap:6px;min-width:0;flex:1}
+.issue-detail-top strong{font-size:14px;line-height:1.7}
+.issue-detail-top small{font-size:10px;color:var(--nika-muted,#68758a)}
+.issue-status{justify-self:start;padding:5px 10px;border-radius:20px;font-size:10px;font-weight:800}
+.issue-status.new{background:#ffedc5;color:#a95c00}.issue-status.reviewing{background:#f9dce1;color:#9e173c}.issue-status.referred{background:#dce9ff;color:#28599c}.issue-status.resolved{background:#d7f4df;color:#08783a}
+.issue-timeline{display:grid;gap:0;padding:6px 4px}
+.issue-timeline>div{position:relative;display:grid;grid-template-columns:15px 1fr auto;align-items:center;gap:8px;padding:8px 0;font-size:10px}
+.issue-timeline>div:before{content:"";position:absolute;right:6px;top:-7px;bottom:-7px;width:2px;background:#d9e0eb}
+.issue-timeline>div:first-child:before{top:50%}.issue-timeline>div:last-child:before{bottom:50%}
+.issue-timeline b{z-index:1;width:13px;height:13px;border-radius:50%;background:#aab7ca;border:3px solid #e8edf5}
+.issue-timeline .done b{background:#138b4b;border-color:#d7f4df}
+.issue-timeline small{font-size:9px;color:var(--nika-muted,#68758a)}
+.issue-detail-note{border-top:1px solid var(--nika-border,#e3e8f0);padding-top:12px;display:grid;gap:7px}
+.issue-detail-note strong{font-size:12px}
+.issue-detail-note p{font-size:11px;line-height:1.9;margin:0;color:var(--nika-muted,#68758a)}
+.issue-photo-placeholder{height:92px;width:112px;border-radius:10px;background:#e8edf4;color:#8492a8;display:grid;place-items:center;font-size:30px}
+.issue-back-button{background:#263b58}
+html[data-theme="dark"] .issue-intro-card,html[data-theme="dark"] .issue-report-item,html[data-theme="dark"] .issue-form-card,html[data-theme="dark"] .issue-detail-card{background:#202b3d;border-color:#36465e}
+html[data-theme="dark"] .issue-intro-card strong,html[data-theme="dark"] .issue-list-heading strong,html[data-theme="dark"] .issue-item-copy strong,html[data-theme="dark"] .issue-form-title,html[data-theme="dark"] .issue-field>strong,html[data-theme="dark"] .issue-detail-top strong,html[data-theme="dark"] .issue-detail-note strong{color:#edf3fb}
+html[data-theme="dark"] .issue-category,html[data-theme="dark"] .issue-field textarea,html[data-theme="dark"] .issue-field input,html[data-theme="dark"] .issue-attachment{background:#182335;color:#dce6f3;border-color:#3a4b64}
+@media(max-width:370px){.issue-report-page{padding:11px 10px 20px;gap:11px}.issue-item-status{font-size:9px;padding:6px 7px}.issue-item-icon{width:49px;height:49px}.issue-item-copy strong{font-size:12px}.issue-category strong{font-size:8px}}
+
+
+.issue-screen .user-dashboard-header{position:sticky;top:0;margin:0 0 12px;border:0;border-radius:0;background:#263a55;color:#fff;box-shadow:none;padding:12px 14px;min-height:62px}
+.issue-screen .user-profile-summary,.issue-screen .user-manager-entry{display:none}
+.issue-screen .user-menu-trigger{order:2;color:#fff;width:38px;height:38px}
+.issue-screen .user-dashboard-header:before{content:"گزارش مشکلات ساختمان";order:1;flex:1;text-align:center;font-size:17px;font-weight:850;color:#fff}
+.issue-screen .user-dashboard-content{background:#f1f4fb;min-height:calc(100dvh - 118px)}
+html[data-theme="dark"] .issue-screen .user-dashboard-content{background:#151e2c}
+
+/* Nika unified navy and burgundy visual identity — visual-only layer */
+:root{
+ --nika-navy:#26394f;--nika-navy-deep:#1e3045;--nika-burgundy:#a20f2d;
+ --nika-burgundy-dark:#850d26;--nika-surface:#fff;--nika-canvas:#f2f4f8;
+ --nika-line:#e2e6ed;--nika-text:#253246;--nika-muted:#7c8797;
+ --nika-blue:#526b88;--nika-green:#2f8057;--nika-amber:#a96b17;--nika-red:#b52b3c;
+}
+html,body{background:var(--nika-canvas);color:var(--nika-text)}
+body{background:linear-gradient(180deg,#e9edf3 0,#f4f5f8 230px,var(--nika-canvas) 100%)}
+.preview{background:var(--nika-canvas);box-shadow:0 12px 48px #1c2b4018}
+.top{background:var(--nika-navy);border-bottom-color:#34485f;color:#fff}
+.brand,.top .brand,.top strong{color:#fff}
+.top small{color:#d1d9e3}
+.brandmark{background:var(--nika-burgundy);border-radius:11px}
+.page-head h1,.records h2{color:var(--nika-navy)}
+.eyebrow{color:var(--nika-burgundy)}
+.page-head p,.note,.unit-count,.empty-rows{color:var(--nika-muted)}
+.panel,.menu-card,.table-wrap,.user-roster-wrap,.compact-roster-scroll,
+.user-detail-dialog,.date-dialog,.expense-modal,.relation-card,
+.finance-card,.finance-hub-card,.profile-info-card,.profile-date-card,
+.profile-notification-card,.profile-request-card,.user-profile-card,
+.user-switcher-sheet,.user-drawer,.user-dashboard-header,.unit-record,
+.expense-group,.finance-installment,.manager-role-item,.manager-permission-section{
+ background:var(--nika-surface);border-color:var(--nika-line);
+ box-shadow:0 7px 22px #26394f0b;
+}
+.panel{border-radius:18px}
+.menu-card{border-radius:16px;color:var(--nika-navy)}
+.menu-card .tile,.screen-icon,.profile-info-icon,.finance-hub-icon,
+.manager-role-item .manager-role-icon{background:#edf0f5;color:var(--nika-navy)}
+.menu-card small,.field span,.profile-info-label,.profile-info-card small,
+.profile-request-card small,.detail-field span,.user-profile-role,
+.user-profile-line span,.floor-row .floor-tag,.upload span{color:var(--nika-muted)}
+.field input,.field textarea,select,.date-nav select,.date-nav input{
+ background:#fafbfd;border-color:#d9dfe8;color:var(--nika-text);border-radius:11px
+}
+.field input:focus,.field textarea:focus{border-color:var(--nika-navy);box-shadow:0 0 0 3px #26394f16}
+.primary,.user-switcher-confirm{
+ background:linear-gradient(115deg,var(--nika-burgundy),var(--nika-burgundy-dark));
+ color:#fff;box-shadow:0 6px 15px #a20f2d26;border-radius:12px
+}
+.secondary,.date-actions button,.date-nav button,.date-days button,
+.finance-segment button,.theme-switch-options button,.user-switcher-option,
+.user-switcher-close,.date-close,.user-detail-close{
+ background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-navy);border-radius:11px
+}
+.linkbtn{color:var(--nika-burgundy)}
+.row-actions button,.upload button,.user-edit-icon{
+ background:#f4f5f8;border-color:#dfe3e9;color:var(--nika-navy)
+}
+.logout,.user-drawer-item.exit{color:var(--nika-burgundy)}
+.total{background:#eef1f5;border-color:#dce2e9;color:var(--nika-navy)}
+.total strong{color:var(--nika-burgundy)}
+.records th,.user-roster-table th,.compact-roster th,.unit-grid-head{
+ background:#edf0f4;color:var(--nika-navy)
+}
+.records td,.user-roster-table td,.compact-roster td{border-color:#e8ebf0}
+.user-roster-table td.roster-unit,.compact-roster td.compact-unit,
+.unit-grid-head>span:first-child,.unit-number{
+ background:#e9edf3;color:var(--nika-navy)
+}
+.user-roster-table td.roster-role.owner,.compact-role.owner,
+.detail-person.owner,.unit-person.owner,.owner .role-tag{
+ background:#edf1f8;color:#425e83
+}
+.user-roster-table td.roster-role.resident,.compact-role.resident,
+.detail-person.resident,.unit-person.resident,.resident .role-tag{
+ background:#edf5f0;color:#347552
+}
+.date-days button.selected,.theme-switch-options button.active,
+.finance-segment button.active,.user-switcher-option.active{
+ background:var(--nika-burgundy);border-color:var(--nika-burgundy);color:#fff
+}
+.alert.success,.profile-request-status.approved{background:#edf6f0;color:var(--nika-green);border-color:#d7e9dc}
+.alert.error{background:#fbefef;color:var(--nika-red);border-color:#f0d9dc}
+.user-dashboard-header{background:var(--nika-navy);border-color:#34485f;color:#fff}
+.user-dashboard-header .user-profile-name,
+.user-dashboard-header .user-profile-line strong,
+.user-dashboard-header .user-profile-line span{color:#fff}
+.user-unit-avatar{background:var(--nika-burgundy);color:#fff}
+.user-menu-trigger{color:#fff}
+.user-bottom-nav{background:#fff;border-color:#e2e6ed;box-shadow:0 -5px 18px #26394f0c}
+.user-nav-item{color:#748093}
+.user-nav-item.active{color:var(--nika-burgundy)}
+.user-nav-item.active svg{color:var(--nika-burgundy)}
+.user-drawer{background:#fff;border-color:#e2e6ed}
+.user-drawer-head{background:var(--nika-navy);color:#fff}
+.user-drawer-item{color:var(--nika-navy)}
+.user-drawer-item:active{background:#f0f2f6}
+.manager-category-tile,.manager-permission-tile{background:#fff;border-color:#e2e6ed;color:var(--nika-navy)}
+.manager-category-icon,.manager-permission-icon{background:#edf0f5;color:var(--nika-navy)}
+.manager-panel-back{color:var(--nika-burgundy)}
+.finance-hub-card{color:var(--nika-navy)}
+.finance-hub-card.monthly .finance-hub-icon,
+.finance-hub-card.owner .finance-hub-icon,
+.finance-hub-card.expenses .finance-hub-icon{background:#edf0f5;color:var(--nika-navy)}
+.finance-add{background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-burgundy)}
+.expense-parent{background:#edf0f4}
+.expense-toggle{color:var(--nika-navy)}
+.expense-add-child,.expense-add-main{background:#f3f5f8;border-color:#dfe4eb;color:var(--nika-burgundy)}
+.foot{color:#929baa}
+/* Dark mode keeps the same navy/burgundy identity with deeper surfaces */
+html[data-theme="dark"]{background:#101a28;color:#e8edf4}
+html[data-theme="dark"] body{background:linear-gradient(180deg,#17263a 0,#101a28 280px);color:#e8edf4}
+html[data-theme="dark"] .preview{background:#111c2b}
+html[data-theme="dark"] .top,html[data-theme="dark"] .user-dashboard-header{background:#1d3046;border-color:#344a63}
+html[data-theme="dark"] .brand,html[data-theme="dark"] .top small{color:#f3f5f8}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .menu-card,
+html[data-theme="dark"] .table-wrap,html[data-theme="dark"] .user-roster-wrap,
+html[data-theme="dark"] .compact-roster-scroll,html[data-theme="dark"] .user-detail-dialog,
+html[data-theme="dark"] .date-dialog,html[data-theme="dark"] .expense-modal,
+html[data-theme="dark"] .relation-card,html[data-theme="dark"] .finance-card,
+html[data-theme="dark"] .finance-hub-card,html[data-theme="dark"] .profile-info-card,
+html[data-theme="dark"] .profile-date-card,html[data-theme="dark"] .profile-notification-card,
+html[data-theme="dark"] .profile-request-card,html[data-theme="dark"] .user-profile-card,
+html[data-theme="dark"] .user-switcher-sheet,html[data-theme="dark"] .user-drawer,
+html[data-theme="dark"] .user-bottom-nav,html[data-theme="dark"] .unit-record,
+html[data-theme="dark"] .expense-group,html[data-theme="dark"] .finance-installment,
+html[data-theme="dark"] .manager-role-item,html[data-theme="dark"] .manager-permission-section{
+ background:#1a293c;border-color:#35475e;color:#e8edf4;box-shadow:none
+}
+html[data-theme="dark"] .page-head h1,html[data-theme="dark"] .records h2,
+html[data-theme="dark"] .menu-card,html[data-theme="dark"] .finance-card-title,
+html[data-theme="dark"] .manager-panel-top h2{color:#edf2f8}
+html[data-theme="dark"] .eyebrow,html[data-theme="dark"] .linkbtn,
+html[data-theme="dark"] .manager-panel-back{color:#e5a0ae}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] select,html[data-theme="dark"] .date-nav select,
+html[data-theme="dark"] .date-nav input{background:#111d2c;border-color:#40536a;color:#edf2f8}
+html[data-theme="dark"] .primary,html[data-theme="dark"] .user-switcher-confirm{
+ background:linear-gradient(115deg,#a8203e,#84142d);color:#fff
+}
+html[data-theme="dark"] .secondary,html[data-theme="dark"] .date-actions button,
+html[data-theme="dark"] .date-nav button,html[data-theme="dark"] .date-days button,
+html[data-theme="dark"] .finance-segment button,html[data-theme="dark"] .theme-switch-options button,
+html[data-theme="dark"] .user-switcher-option,html[data-theme="dark"] .user-switcher-close,
+html[data-theme="dark"] .date-close,html[data-theme="dark"] .user-detail-close{
+ background:#263950;border-color:#40536a;color:#dce5ef
+}
+html[data-theme="dark"] .date-days button.selected,
+html[data-theme="dark"] .theme-switch-options button.active,
+html[data-theme="dark"] .finance-segment button.active,
+html[data-theme="dark"] .user-switcher-option.active{background:#a8203e;border-color:#a8203e;color:#fff}
+html[data-theme="dark"] .user-bottom-nav{background:#17263a;border-color:#34475e}
+html[data-theme="dark"] .user-nav-item{color:#aab7c8}
+html[data-theme="dark"] .user-nav-item.active{color:#e5a0ae}
+html[data-theme="dark"] .user-drawer-head{background:#1d3046;color:#fff}
+html[data-theme="dark"] .user-drawer-item{color:#e8edf4}
+html[data-theme="dark"] .records th,html[data-theme="dark"] .user-roster-table th,
+html[data-theme="dark"] .compact-roster th,html[data-theme="dark"] .unit-grid-head{
+ background:#263950;color:#dce5ef
+}
+html[data-theme="dark"] .total{background:#243950;border-color:#3a506b;color:#dce5ef}
+html[data-theme="dark"] .total strong{color:#f0a8b7}
+html[data-theme="dark"] .user-unit-avatar{background:#a8203e}
+html[data-theme="dark"] .manager-category-tile,html[data-theme="dark"] .manager-permission-tile{
+ background:#1a293c;border-color:#35475e;color:#e8edf4
+}
+html[data-theme="dark"] .manager-category-icon,html[data-theme="dark"] .manager-permission-icon,
+html[data-theme="dark"] .menu-card .tile,html[data-theme="dark"] .screen-icon{
+ background:#263950;color:#d7e2ef
+}
+
+
 </style>
 <!-- pages-production-refresh-20261225 -->
 </head>
@@ -640,7 +885,7 @@ html[data-theme="dark"] .access-save-note{color:#a5b3c8}
 // Trigger production deployment for the API proxy diagnostics.
 const API='/api';
 const $=s=>document.querySelector(s);
-const state={token:localStorage.getItem('nika_web_token')||'',authType:localStorage.getItem('nika_web_auth_type')||'manager',userSession:null,ruleAcceptance:null,publicRules:null,userManagerAccess:false,userManagerRoles:[],managerPermissions:[],managerPermissionCategory:null,theme:localStorage.getItem('nika_theme')==='dark'?'dark':'light',screen:'login',busy:false,pendingEmail:'',logoBase64:'',logoMime:'',editingBuilding:false,building:null,units:[],users:[],floorCount:8,editingUnitId:null,editingUserId:null,editingRelations:[],userDraft:null,managerRoles:[],managerUsers:[],editingManagerRoleId:null,accessRoleId:null,accessSelections:[],accessOpenGroups:['finance'],chargeData:null,chargeModal:false,chargeHistoryOpen:false,chargeType:'monthly',chargeSelected:[],chargeImage:null,archiveDocuments:[],archiveType:'',archiveQuery:'',feedbackTopics:[],feedbackTopic:null,feedbackComments:[],feedbackMode:'public',feedbackCanManage:false,suggestionNotifications:[],suggestionNotificationsLoaded:false};
+const state={token:localStorage.getItem('nika_web_token')||'',authType:localStorage.getItem('nika_web_auth_type')||'manager',userSession:null,ruleAcceptance:null,publicRules:null,userManagerAccess:false,userManagerRoles:[],managerPermissions:[],managerPermissionCategory:null,theme:localStorage.getItem('nika_theme')==='dark'?'dark':'light',screen:'login',busy:false,pendingEmail:'',logoBase64:'',logoMime:'',editingBuilding:false,building:null,units:[],users:[],floorCount:8,editingUnitId:null,editingUserId:null,editingRelations:[],userDraft:null,managerRoles:[],managerUsers:[],editingManagerRoleId:null,accessRoleId:null,accessSelections:[],accessOpenGroups:['finance'],chargeData:null,chargeModal:false,chargeHistoryOpen:false,chargeType:'monthly',chargeSelected:[],chargeImage:null,archiveDocuments:[],archiveType:'',archiveQuery:'',feedbackTopics:[],feedbackTopic:null,feedbackComments:[],feedbackMode:'public',feedbackCanManage:false,suggestionNotifications:[],suggestionNotificationsLoaded:false,issueReportsView:'list',issueReportsSelected:null,issueReportsDraft:null,issueReportsDemo:[{id:'1403-087',title:'خرابی چراغ راهرو طبقه سوم',category:'برق و روشنایی',status:'reviewing',location:'راهرو، طبقه سوم',date:'۱۴۰۳/۰۹/۲۷',priority:'مهم',icon:'bulb'},{id:'1403-076',title:'نشتی آب پارکینگ',category:'تأسیسات و آب',status:'resolved',location:'پارکینگ، کنار ورودی',date:'۱۴۰۳/۰۹/۲۶',priority:'عادی',icon:'drop'},{id:'1403-074',title:'خرابی درب ورودی',category:'مشاعات و ساختمان',status:'referred',location:'ورودی ساختمان',date:'۱۴۰۳/۰۹/۲۵',priority:'مهم',icon:'tools'},{id:'1403-072',title:'قطعی مکرر برق طبقه دوم',category:'برق و روشنایی',status:'new',location:'طبقه دوم',date:'۱۴۰۳/۰۹/۲۴',priority:'فوری',icon:'bolt'}]};
 function applyTheme(theme){
  const selected=theme==='dark'?'dark':'light';
  document.documentElement.dataset.theme=selected;
@@ -797,9 +1042,15 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function btn(label){return state.busy?'<span class="spinner"></span> لطفاً صبر کنید…':label}
 async function api(path,method='GET',body=null,auth=true){
  const headers={};if(body){headers['Content-Type']='application/json'}if(auth&&state.token)headers.Authorization='Bearer '+state.token;
- const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
- let data={};try{data=await res.json()}catch{}
- return {ok:res.ok,status:res.status,data};
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+ try{
+  const res=await fetch(API+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});
+  let data={};try{data=await res.json()}catch{}
+  return {ok:res.ok,status:res.status,data};
+ }catch(error){
+  if(error?.name==='AbortError')throw new Error('پاسخ سرور بیش از ۲۰ ثانیه طول کشید. دوباره تلاش کنید.');
+  throw error;
+ }finally{clearTimeout(timeout)}
 }
 async function optimizeImage(file,purpose){
  const profiles={
@@ -843,7 +1094,7 @@ function apiError(r){
 }
 async function run(action){
  if(state.busy)return;state.busy=true;render();
- try{await action()}catch(e){state.message='ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.'}
+ try{await action()}catch(e){state.message=e?.message||'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.'}
  state.busy=false;render();
 }
 function shell(head,sub,content,eyebrow='نسخهٔ اول نیکا'){return '<div class="page-head"><div class="eyebrow">'+eyebrow+'</div><h1>'+head+'</h1><p>'+sub+'</p></div>'+content}
@@ -1076,6 +1327,54 @@ function aboutNikaMarkup(){
  '<div class="about-footnote">نیکا · سامانه مدیریت ساختمان</div></div>';
 }
 
+
+async function loadManagerModule(kind){
+ const paths={rules:"/manager/building-rules",issues:"/manager/building-issues",lost:"/manager/lost-found"};
+ const r=await api(paths[kind]);
+ if(!r.ok){state.message=apiError(r);return false}
+ state.managerModuleItems=r.data.items||[];state.managerModuleDraft=null;return true;
+}
+function managerModuleMarkup(kind){
+ const titles={rules:"مدیریت قوانین و مقررات",issues:"مدیریت گزارش مشکلات ساختمان",lost:"مدیریت اشیای گمشده و پیداشده"};
+ const items=state.managerModuleItems||[],draft=state.managerModuleDraft||{};
+ const counts=kind==='rules'?[items.filter(x=>x.status==='published').length,items.filter(x=>x.status==='draft').length]:kind==='issues'?[items.filter(x=>x.status==='new').length,items.filter(x=>x.status==='reviewing').length,items.filter(x=>x.status==='resolved').length]:[items.filter(x=>x.status==='open').length,items.filter(x=>x.status==='claimed').length,items.filter(x=>x.status==='closed').length];
+ const countLabels=kind==='rules'?['منتشرشده','پیش‌نویس']:kind==='issues'?['جدید','در حال پیگیری','برطرف‌شده']:['فعال','تحویل‌شده','مختومه'];
+ const summary='<div class="profile-info-grid" style="margin:12px 0">'+counts.map((n,i)=>'<article class="profile-info-card"><span class="profile-info-label">'+countLabels[i]+'</span><strong>'+n.toLocaleString('fa-IR')+'</strong></article>').join('')+'</div>';
+ const field=(label,id,value,placeholder)=>'<label class="field"><span>'+label+'</span><input id="'+id+'" value="'+esc(value||'')+'" placeholder="'+placeholder+'"></label>';
+ const area=(label,id,value,placeholder)=>'<label class="field"><span>'+label+'</span><textarea id="'+id+'" rows="4" placeholder="'+placeholder+'">'+esc(value||'')+'</textarea></label>';
+ let form='';
+ if(kind==="rules")form='<section class="profile-info-card" style="margin:12px 0"><h3>'+(draft.id?'ویرایش سند':'ثبت سند جدید')+'</h3>'+field('عنوان سند','module-title',draft.title,'عنوان کوتاه و روشن')+'<label class="field"><span>نوع سند</span><select id="module-type"><option value="rule" '+(draft.doc_type==='rule'?'selected':'')+'>قانون</option><option value="regulation" '+(draft.doc_type==='regulation'?'selected':'')+'>آیین‌نامه</option><option value="instruction" '+(draft.doc_type==='instruction'?'selected':'')+'>دستورالعمل</option></select></label>'+area('متن سند','module-body',draft.body,'متن کامل سند')+'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" id="module-save-draft">ذخیره پیش‌نویس</button><button class="primary" type="button" id="module-publish">ذخیره و انتشار</button>'+(draft.id?'<button class="linkbtn" type="button" id="module-cancel">انصراف</button>':'')+'</div></section>';
+ if(kind==="issues")form='<section class="profile-info-card" style="margin:12px 0"><h3>'+(draft.id?'ویرایش گزارش':'ثبت گزارش برای پیگیری')+'</h3>'+field('عنوان مشکل','module-title',draft.title,'مثلاً خرابی درب پارکینگ')+field('محل وقوع','module-location',draft.location,'محل مشکل')+area('شرح مشکل','module-body',draft.description,'شرح دقیق مشکل')+'<label class="field"><span>وضعیت پیگیری</span><select id="module-status"><option value="new" '+(draft.status==='new'?'selected':'')+'>جدید</option><option value="reviewing" '+(draft.status==='reviewing'?'selected':'')+'>در حال پیگیری</option><option value="resolved" '+(draft.status==='resolved'?'selected':'')+'>برطرف‌شده</option></select></label>'+area('پاسخ یا توضیح مدیریت','module-note',draft.manager_note,'نتیجه بررسی یا اقدام انجام‌شده')+'<button class="primary" type="button" id="module-save">ذخیره گزارش</button>'+(draft.id?'<button class="linkbtn" type="button" id="module-cancel">انصراف</button>':'')+'</section>';
+ if(kind==="lost")form='<section class="profile-info-card" style="margin:12px 0"><h3>'+(draft.id?'ویرایش آگهی':'ثبت آگهی')+'</h3><label class="field"><span>نوع آگهی</span><select id="module-type"><option value="lost" '+(draft.item_type==='lost'?'selected':'')+'>وسیله‌ای گم کرده‌ام</option><option value="found" '+(draft.item_type==='found'?'selected':'')+'>وسیله‌ای پیدا کرده‌ام</option></select></label>'+field('عنوان وسیله','module-title',draft.title,'نام یا مشخصات وسیله')+field('محل','module-location',draft.location,'محل گم‌شدن یا پیداشدن')+field('تاریخ','module-date',draft.event_date,'تاریخ')+area('توضیحات','module-body',draft.description,'نشانه‌های قابل شناسایی')+'<label class="field"><span>وضعیت آگهی</span><select id="module-status"><option value="open" '+(draft.status==='open'?'selected':'')+'>فعال</option><option value="claimed" '+(draft.status==='claimed'?'selected':'')+'>تحویل به صاحب</option><option value="closed" '+(draft.status==='closed'?'selected':'')+'>مختومه</option></select></label><button class="primary" type="button" id="module-save">ذخیره آگهی</button>'+(draft.id?'<button class="linkbtn" type="button" id="module-cancel">انصراف</button>':'')+'</section>';
+ const rows=items.length?items.map(item=>{
+  const id=esc(item.id),title=esc(item.title),body=esc(item.description||item.body||'');
+  const meta=kind==='rules'?(item.doc_type==='rule'?'قانون':item.doc_type==='regulation'?'آیین‌نامه':'دستورالعمل')+' · '+(item.status==='published'?'منتشرشده':'پیش‌نویس'):kind==='issues'?(item.location?esc(item.location)+' · ':'')+(item.status==='new'?'جدید':item.status==='reviewing'?'در حال پیگیری':'برطرف‌شده'):(item.item_type==='lost'?'گمشده':'پیداشده')+' · '+(item.status==='open'?'فعال':item.status==='claimed'?'تحویل‌شده':'مختومه');
+  return '<article class="profile-info-card" style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><strong>'+title+'</strong><button type="button" class="user-edit-icon" data-module-edit="'+id+'">'+iconPencil+'</button></div><small style="color:var(--muted)">'+meta+'</small><p style="white-space:pre-wrap;line-height:1.9;margin:8px 0">'+body+'</p>'+(kind==='issues'&&item.manager_note?'<div style="border-top:1px solid var(--line);padding-top:8px;font-size:12px">پاسخ مدیریت: '+esc(item.manager_note)+'</div>':'')+'</article>';
+ }).join(''):'<div class="profile-empty-state">هنوز موردی در این بخش ثبت نشده است.</div>';
+ return '<section class="profile-section"><div class="manager-panel-top"><h2>'+titles[kind]+'</h2><button type="button" class="manager-panel-back" id="module-back">بازگشت</button></div>'+alertBox(state.message||'')+summary+form+'<div class="profile-section-title" style="margin-top:20px">موارد ثبت‌شده</div>'+rows+'</section>';
+}
+function bindManagerModule(kind){
+ const back=$('#module-back');if(back)back.onclick=()=>{state.managerModuleDraft=null;setScreen('manager-panel')};
+ document.querySelectorAll('[data-module-edit]').forEach(b=>b.onclick=()=>{const item=(state.managerModuleItems||[]).find(x=>String(x.id)===b.dataset.moduleEdit);state.managerModuleDraft=item||null;render()});
+ const cancel=$('#module-cancel');if(cancel)cancel.onclick=()=>{state.managerModuleDraft=null;render()};
+ const save=async(publish=false)=>{
+  const title=$('#module-title')?.value.trim()||'',body=$('#module-body')?.value.trim()||'',id=state.managerModuleDraft?.id;
+  const path=kind==='rules'?'/manager/building-rules':kind==='issues'?'/manager/building-issues':'/manager/lost-found';
+  let payload;
+  if(kind==='rules')payload={title,body,docType:$('#module-type')?.value||'rule',status:publish?'published':'draft'};
+  else if(kind==='issues')payload={title,description:body,location:$('#module-location')?.value.trim()||'',status:$('#module-status')?.value||'new',managerNote:$('#module-note')?.value.trim()||''};
+  else payload={title,description:body,itemType:$('#module-type')?.value||'lost',location:$('#module-location')?.value.trim()||'',eventDate:$('#module-date')?.value.trim()||'',status:$('#module-status')?.value||'open'};
+  if(!title||body.length<3){state.message='عنوان و توضیحات را کامل وارد کنید.';return render()}
+  const r=await api(path+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',payload);
+  if(!r.ok){state.message=apiError(r);return render()}
+  state.message=kind==='rules'?(publish?'سند منتشر شد.':'پیش‌نویس ذخیره شد.'):'اطلاعات با موفقیت ذخیره شد.';
+  await loadManagerModule(kind);render();
+ };
+ const saveBtn=$('#module-save');if(saveBtn)saveBtn.onclick=()=>run(()=>save(false));
+ const draftBtn=$('#module-save-draft');if(draftBtn)draftBtn.onclick=()=>run(()=>save(false));
+ const publishBtn=$('#module-publish');if(publishBtn)publishBtn.onclick=()=>run(()=>save(true));
+}
+
 function managerEmergencyContactsMarkup(){
  const contacts=Array.isArray(state.emergencyContacts)?state.emergencyContacts:[];
  const rows=contacts.length?contacts.map(c=>'<article class="profile-info-card" style="display:flex;align-items:center;gap:10px;margin-bottom:9px"><div style="flex:1;min-width:0"><strong style="display:block">'+esc(c.title)+'</strong><span style="display:block;color:var(--muted);font-size:12px;margin-top:4px">'+esc(c.full_name)+' · '+esc(c.phone)+'</span></div><button type="button" class="user-edit-icon" data-edit-emergency-contact="'+esc(c.id)+'">'+iconPencil+'</button><button type="button" class="user-edit-icon" data-delete-emergency-contact="'+esc(c.id)+'">'+iconTrash+'</button></article>').join(''):'<div class="profile-empty-state">هنوز مخاطبی ثبت نشده است.</div>';
@@ -1172,7 +1471,7 @@ function managerPanelMarkup(){
  const roleNames=(state.userManagerRoles||[]).map(r=>r.title).filter(Boolean);
  const back='<button type="button" class="manager-panel-back" id="manager-panel-back">'+(selected?'بازگشت به دسته‌بندی‌ها':'بازگشت به داشبورد عمومی')+'</button>';
  if(selected){
-  return '<section class="profile-section"><div class="manager-panel-top"><h2>'+esc(selected.title)+'</h2>'+back+'</div><p class="manager-panel-note">دسترسی‌های فعال شما در این بخش</p><div class="manager-permission-grid">'+selected.items.map(p=>(p.key==='manage_emergency_contacts'||p.key==='manage_user_suggestions')?'<button type="button" class="manager-permission-tile" data-manager-permission="'+p.key+'" style="border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;width:100%"><span class="manager-permission-icon">'+iconFor(p.key)+'</span><strong>'+esc(p.title)+'</strong></button>':'<div class="manager-permission-tile"><span class="manager-permission-icon">'+iconFor(p.key)+'</span><strong>'+esc(p.title)+'</strong></div>').join('')+'</div></section>';
+  return '<section class="profile-section"><div class="manager-panel-top"><h2>'+esc(selected.title)+'</h2>'+back+'</div><p class="manager-panel-note">دسترسی‌های فعال شما در این بخش</p><div class="manager-permission-grid">'+selected.items.map(p=>(['manage_emergency_contacts','manage_user_suggestions','manage_building_rules','manage_building_issues','manage_lost_found'].includes(p.key))?'<button type="button" class="manager-permission-tile" data-manager-permission="'+p.key+'" style="border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;width:100%"><span class="manager-permission-icon">'+iconFor(p.key)+'</span><strong>'+esc(p.title)+'</strong></button>':'<div class="manager-permission-tile"><span class="manager-permission-icon">'+iconFor(p.key)+'</span><strong>'+esc(p.title)+'</strong></div>').join('')+'</div></section>';
  }
  if(!visible.length){
   return '<section class="profile-section"><div class="profile-section-title">پنل مدیریت</div><div class="manager-panel-empty">برای نقش‌های فعال شما هنوز دسترسی فعالی تعریف نشده است.</div>'+back+'</section>';
@@ -1231,11 +1530,44 @@ function userDashboardMarkup(){
  const buildingInfo=state.publicBuilding||{};
  const buildingLogo=buildingInfo.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(buildingInfo.logoMime||'image/png')+';base64,'+buildingInfo.logoBase64+'" style="width:56px;height:56px;object-fit:contain;border-radius:14px;background:#ffffff22;padding:5px">':'<span class="profile-info-icon" style="width:56px;height:56px;color:#fff;background:#ffffff22;border-radius:14px;display:grid;place-items:center">'+icons.building+'</span>';
  const buildingInfoContent='<div class="user-profile-page"><section style="background:#963f32;color:#fff;border-radius:20px;padding:18px;display:grid;gap:12px">'+buildingLogo+'<strong style="font-size:23px">'+esc(buildingInfo.name||u.buildingName||'ساختمان')+'</strong><div style="font-size:12px;line-height:1.9;opacity:.9">'+esc(buildingInfo.address||'')+'</div></section><section class="profile-info-grid"><article class="profile-info-card"><span class="profile-info-icon">'+icons.building+'</span><span class="profile-info-label">طبقات مسکونی</span><strong>'+esc(buildingInfo.residentialFloors??'—')+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.profile+'</span><span class="profile-info-label">تعداد واحدها</span><strong>'+esc(buildingInfo.totalUnits??'—')+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.phone+'</span><span class="profile-info-label">طبقات پارکینگ</span><strong>'+esc(buildingInfo.parkingFloors??'—')+'</strong></article></section><div style="font-size:11px;color:#8290a4;text-align:center">اطلاعات از پایگاه داده ساختمان دریافت شده است.</div></div>';
- const content=state.screen==='manager-emergency-contacts'?managerEmergencyContactsMarkup():state.screen==='manager-user-suggestions'?userSuggestionsMarkup(true):managerPanel?managerPanelMarkup():currentMenu?(state.screen==='user-menu-building'?buildingInfoContent:state.screen==='user-menu-emergency'?emergencyContactsMarkup():state.screen==='user-menu-feedback'?userSuggestionsMarkup(false):state.screen==='user-menu-about'?aboutNikaMarkup():'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>'):profile?'<div class="user-profile-page"><section class="profile-section"><div class="profile-section-title">مشخصات حساب</div><div class="profile-info-grid"><article class="profile-info-card"><span class="profile-info-icon">'+icons.profile+'</span><span class="profile-info-label">نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.phone+'</span><span class="profile-info-label">شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong><small>نام کاربری</small></article></div><article class="profile-date-card"><span class="profile-info-icon">'+icons.calendar+'</span><span class="profile-info-label">تاریخ عضویت</span><strong>'+esc(membershipDate)+'</strong></article></section>'+profileUnits+'<section class="profile-section"><div class="profile-section-title">درخواست‌های من</div><div class="profile-request-list">'+requestContent+'</div></section><section class="profile-section"><div class="profile-section-title">تنظیمات اعلان‌ها</div><div class="profile-notification-card"><div class="profile-notification-heading">'+icons.bell+'<strong>نحوه دریافت اعلان‌ها</strong></div><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="phone" '+(notificationMode==='phone'?'checked':'')+'><span>نمایش در گوشی موبایل و داخل اپ</span></label><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="app" '+(notificationMode==='app'?'checked':'')+'><span>فقط داخل اپ نیکا</span></label></div></section></div>':messages?messagesMarkup():state.screen==='user-charge'?chargeMarkup():'';
+ const content=state.screen.startsWith('manager-module-')?managerModuleMarkup(state.screen.slice(15)):state.screen==='manager-emergency-contacts'?managerEmergencyContactsMarkup():state.screen==='manager-user-suggestions'?userSuggestionsMarkup(true):managerPanel?managerPanelMarkup():currentMenu?(state.screen==='user-menu-building'?buildingInfoContent:state.screen==='user-menu-emergency'?emergencyContactsMarkup():state.screen==='user-menu-feedback'?userSuggestionsMarkup(false):state.screen==='user-menu-about'?aboutNikaMarkup():state.screen==='user-menu-issues'?issueReportsMarkup():'<div class="user-profile-card"><div class="user-profile-line"><strong>'+currentMenu[0]+'</strong></div><button class="linkbtn" id="user-menu-home">بازگشت به خانه</button></div>'):profile?'<div class="user-profile-page"><section class="profile-section"><div class="profile-section-title">مشخصات حساب</div><div class="profile-info-grid"><article class="profile-info-card"><span class="profile-info-icon">'+icons.profile+'</span><span class="profile-info-label">نام و نام خانوادگی</span><strong>'+esc(name)+'</strong></article><article class="profile-info-card"><span class="profile-info-icon">'+icons.phone+'</span><span class="profile-info-label">شماره موبایل</span><strong>'+esc(u.phone||'—')+'</strong><small>نام کاربری</small></article></div><article class="profile-date-card"><span class="profile-info-icon">'+icons.calendar+'</span><span class="profile-info-label">تاریخ عضویت</span><strong>'+esc(membershipDate)+'</strong></article></section>'+profileUnits+'<section class="profile-section"><div class="profile-section-title">درخواست‌های من</div><div class="profile-request-list">'+requestContent+'</div></section><section class="profile-section"><div class="profile-section-title">تنظیمات اعلان‌ها</div><div class="profile-notification-card"><div class="profile-notification-heading">'+icons.bell+'<strong>نحوه دریافت اعلان‌ها</strong></div><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="phone" '+(notificationMode==='phone'?'checked':'')+'><span>نمایش در گوشی موبایل و داخل اپ</span></label><label class="profile-radio-option"><input type="radio" name="profile-notification-mode" value="app" '+(notificationMode==='app'?'checked':'')+'><span>فقط داخل اپ نیکا</span></label></div></section></div>':messages?messagesMarkup():state.screen==='user-charge'?chargeMarkup():'';
  const themeControl='<div class="theme-switch-row"><span>حالت نمایش</span><div class="theme-switch-options"><button type="button" data-theme-choice="light" aria-pressed="false">روشن</button><button type="button" data-theme-choice="dark" aria-pressed="false">تاریک</button></div></div>';
  const switcher='<div class="user-switcher-overlay '+(state.switcherOpen?'open':'')+'" id="user-switcher" '+(state.switcherOpen?'':'hidden')+'><section class="user-switcher-sheet" role="dialog" aria-modal="true" aria-label="تغییر واحد و نقش"><div class="user-switcher-handle"></div><div class="user-switcher-title"><span>تغییر واحد و نقش</span><button type="button" class="user-switcher-close" id="user-switcher-close" aria-label="بستن">×</button></div><div class="user-switcher-label">واحد فعال</div>'+(unitOptions.length?unitOptions.map(r=>'<button type="button" class="user-switcher-option '+(String(r.unitNumber)===String(unit)?'active':'')+'" data-switch-unit="'+esc(r.unitNumber)+'"><span>واحد '+esc(r.unitNumber)+'</span>'+(String(r.unitNumber)===String(unit)?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">واحدی برای این حساب ثبت نشده است.</div>')+'<div class="user-switcher-label">نقش مرتبط با واحد</div>'+(roleOptions.length?roleOptions.map(r=>'<button type="button" class="user-switcher-option '+(r===role?'active':'')+'" data-switch-role="'+r+'"><span>'+r+'</span>'+(r===role?'<span>✓</span>':'<small>انتخاب</small>')+'</button>').join(''):'<div class="user-switcher-option">نقشی برای این واحد ثبت نشده است.</div>')+'<button type="button" class="user-switcher-confirm" id="user-switcher-confirm">تأیید و ادامه</button></section></div>';
- return '<div class="user-dashboard-wrap '+(state.screen==='user-charge'?'charge-active':'')+'"><header class="user-dashboard-header"><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button><button type="button" class="user-profile-summary" id="user-switcher-open" aria-label="تغییر واحد و نقش"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></button>'+(state.userManagerAccess?'<button type="button" class="user-manager-entry" id="user-manager-entry" aria-label="پنل مدیریت" title="پنل مدیریت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v4"/><path d="m14.305 7.53.923-.382"/><path d="m15.228 4.852-.923-.383"/><path d="m16.852 3.228-.383-.924"/><path d="m16.852 8.772-.383.923"/><path d="m19.148 3.228.383-.924"/><path d="m19.53 9.696-.382-.924"/><path d="m20.772 4.852.924-.383"/><path d="m20.772 7.148.924.383"/><path d="M22 13v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M8 21h8"/><circle cx="18" cy="6" r="3"/></svg></button>':'')+'</header><section class="user-dashboard-content">'+(state.screen==='user-dashboard'?themeControl:'')+content+'</section>'+switcher+'<div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
+ return '<div class="user-dashboard-wrap '+(state.screen==='user-charge'?'charge-active':'')+(state.screen==='user-menu-issues'?' issue-screen':'')+'"><header class="user-dashboard-header"><button type="button" class="user-menu-trigger" id="user-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="user-drawer">'+icons.menu+'</button><button type="button" class="user-profile-summary" id="user-switcher-open" aria-label="تغییر واحد و نقش"><div class="user-unit-avatar">'+esc(unit)+'</div><div class="user-profile-text"><div class="user-profile-name">'+esc(name)+'</div><div class="user-profile-role">'+esc(role||'—')+'</div></div></button>'+(state.userManagerAccess?'<button type="button" class="user-manager-entry" id="user-manager-entry" aria-label="پنل مدیریت" title="پنل مدیریت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v4"/><path d="m14.305 7.53.923-.382"/><path d="m15.228 4.852-.923-.383"/><path d="m16.852 3.228-.383-.924"/><path d="m16.852 8.772-.383.923"/><path d="m19.148 3.228.383-.924"/><path d="m19.53 9.696-.382-.924"/><path d="m20.772 4.852.924-.383"/><path d="m20.772 7.148.924.383"/><path d="M22 13v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M8 21h8"/><circle cx="18" cy="6" r="3"/></svg></button>':'')+'</header><section class="user-dashboard-content">'+(state.screen==='user-dashboard'?themeControl:'')+content+'</section>'+switcher+'<div class="user-drawer-overlay" id="user-drawer" hidden><aside class="user-drawer"><div class="user-drawer-head">'+esc(u.buildingName||'ساختمان')+'</div><div class="user-drawer-group"><div class="user-drawer-group-label">ساختمان</div><button class="user-drawer-item" data-user-page="building">'+icons.building+'<span>اطلاعات ساختمان</span></button><button class="user-drawer-item" data-user-page="rules">'+icons.scale+'<span>قوانین و مقررات ساختمان</span></button><button class="user-drawer-item" data-user-page="emergency">'+icons.phone+'<span>شماره‌های ضروری</span></button></div><div class="user-drawer-group"><div class="user-drawer-group-label">ارتباط و خدمات</div><button class="user-drawer-item" data-user-page="feedback">'+icons.suggestion+'<span>پیشنهادها و انتقادها</span></button><button class="user-drawer-item" data-user-page="issues">'+icons.alert+'<span>گزارش مشکلات ساختمان</span></button><button class="user-drawer-item" data-user-page="lost-found">'+icons.package+'<span>اشیای گمشده و پیداشده</span></button></div><button class="user-drawer-item" data-user-page="about">'+icons.info+'<span>درباره نیکا</span></button><button class="user-drawer-item exit" data-user-nav="exit">'+icons.exit+'<span>خروج از حساب</span></button></aside></div></div><nav class="user-bottom-nav" aria-label="منوی اصلی"><button class="user-nav-item '+(active==='home'?'active':'')+'" data-user-nav="home">'+icons.home+'<span>خانه</span></button><button class="user-nav-item '+(active==='profile'?'active':'')+'" data-user-nav="profile">'+icons.profile+'<span>صفحه کاربری</span></button><button class="user-nav-item '+(active==='messages'?'active':'')+'" data-user-nav="messages">'+icons.messages+'<span>پیام‌ها</span></button><button class="user-nav-item '+(active==='charge'?'active':'')+'" data-user-nav="charge">'+icons.charge+'<span>پرداخت شارژ</span></button></nav>';
 }
+
+function issueReportsMarkup(){
+ const view=state.issueReportsView||'list',items=state.issueReportsDemo||[];
+ const icons={
+  bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M8 14c-1.2-1-2-2.5-2-4a6 6 0 1 1 12 0c0 1.5-.8 3-2 4-.8.7-1 1.2-1 2h-6c0-.8-.2-1.3-1-2Z"/></svg>',
+  drop:'<svg viewBox="0 0 24 24"><path d="M12 2s7 8 7 13a7 7 0 1 1-14 0c0-5 7-13 7-13Z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>',
+  tools:'<svg viewBox="0 0 24 24"><path d="m14 7 3-3a5 5 0 0 0-6 6L4 17a2 2 0 0 0 3 3l7-7a5 5 0 0 0 6-6l-3 3-3-3Z"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24"><path d="m13 2-3 9h7L8 22l3-9H4l9-11Z"/></svg>',
+  worker:'<svg viewBox="0 0 24 24"><path d="M4 21v-6a8 8 0 0 1 16 0v6M8 21v-5m8 5v-5M9 8V5a3 3 0 0 1 6 0v3M5 11h14"/></svg>',
+  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>'
+ };
+ const status={new:['جدید','new'],reviewing:['در حال بررسی','reviewing'],referred:['ارجاع به تعمیرکار','referred'],resolved:['رفع شده','resolved']};
+ if(view==='form'){
+  const d=state.issueReportsDraft||{};
+  return '<div class="issue-report-page"><section class="issue-form-card"><div class="issue-form-title">نوع مشکل</div><div class="issue-category-grid">'+['تأسیسات و آب','نظافت','مشاعات و ساختمان','برق و روشنایی','سر و صدا','سایر موارد','آسانسور','پارکینگ'].map((x,i)=>'<button type="button" class="issue-category '+(d.category===x?'selected':'')+'" data-issue-category="'+x+'"><span>'+['◉','♜','▥','ϟ','◖','•••','↕','▱'][i]+'</span><strong>'+x+'</strong></button>').join('')+'</div><label class="issue-field"><strong>شرح مشکل <em>*</em></strong><textarea id="issue-description" placeholder="مشکل را توضیح دهید...">'+esc(d.description||'')+'</textarea></label><label class="issue-field"><strong>محل وقوع <span>⌖</span></strong><input id="issue-location" placeholder="مثلاً طبقه دوم، راهرو" value="'+esc(d.location||'')+'"></label><div class="issue-field"><strong>میزان فوریت</strong><div class="issue-priority">'+[['عادی','normal'],['مهم','important'],['فوری','urgent']].map(([t,v])=>'<button type="button" data-issue-priority="'+v+'" class="'+(d.priority===v?'selected '+v:'')+'">'+t+'</button>').join('')+'</div></div><label class="issue-attachment"><span>افزودن عکس یا ویدئو</span><span>▣</span></label><div class="issue-form-actions"><button type="button" class="issue-submit" id="issue-submit">ثبت گزارش</button><button type="button" class="issue-cancel" id="issue-cancel">انصراف</button></div></section></div>';
+ }
+ if(view==='detail'){
+  const item=items.find(x=>x.id===state.issueReportsSelected)||items[0],st=status[item.status]||status.new;
+  return '<div class="issue-report-page"><article class="issue-detail-card"><div class="issue-detail-top"><div class="issue-item-icon '+item.icon+'">'+icons[item.icon]+'</div><div><strong>'+esc(item.title)+'</strong><small>کد پیگیری: #'+esc(item.id)+'</small><span class="issue-status '+st[1]+'">'+st[0]+'</span></div></div><div class="issue-timeline"><div><b></b><span>گزارش توسط شما ثبت شد</span><small>'+esc(item.date)+'　۱۰:۱۵</small></div><div><b></b><span>در حال بررسی توسط مدیریت</span><small>'+esc(item.date)+'　۱۳:۳۰</small></div>'+(item.status==='resolved'?'<div class="done"><b>✓</b><span>مشکل برطرف شد</span><small>'+esc(item.date)+'　۱۶:۴۵</small></div>':'')+'</div><section class="issue-detail-note"><strong>توضیحات مدیریت</strong><p>'+(item.status==='resolved'?'تعمیرات انجام شد. لطفاً در صورت مشاهده مجدد مشکل، گزارش جدیدی ثبت کنید.':'گزارش شما دریافت شد و در حال پیگیری است.')+'</p></section><section class="issue-detail-note"><strong>تصاویر پیوست</strong><div class="issue-photo-placeholder">▧</div></section></article><button type="button" class="issue-back-button" id="issue-back">بازگشت به گزارش‌ها</button></div>';
+ }
+ return '<div class="issue-report-page"><section class="issue-intro-card"><div class="issue-worker-icon">'+icons.worker+'</div><div><strong>مشکلی در ساختمان دیدی؟</strong><p>گزارش کن تا مدیریت برای رفع آن اقدام کند.</p></div><span class="issue-chevron">›</span></section><button type="button" class="issue-new-button" id="issue-new">＋ ثبت گزارش جدید</button><div class="issue-list-heading"><strong>گزارش‌های من</strong><span>☷</span></div><div class="issue-report-list">'+items.map(item=>{const st=status[item.status]||status.new;return '<button type="button" class="issue-report-item" data-issue-open="'+item.id+'"><span class="issue-item-chevron">›</span><span class="issue-item-status '+st[1]+'">'+(item.status==='resolved'?'✓ ':item.status==='reviewing'?'◷ ':'● ')+st[0]+'</span><span class="issue-item-copy"><strong>'+esc(item.title)+'</strong><small>کد پیگیری: #'+esc(item.id)+'</small></span><span class="issue-item-icon '+item.icon+'">'+icons[item.icon]+'</span></button>'}).join('')+'</div><div class="issue-hint">ⓘ　برای پیگیری وضعیت سایر گزارش‌ها به جزئیات مراجعه کنید.</div></div>';
+}
+function bindIssueReports(){
+ const openForm=document.querySelector('#issue-new');if(openForm)openForm.onclick=()=>{state.issueReportsDraft={category:'',priority:'normal',description:'',location:''};state.issueReportsView='form';render()};
+ document.querySelectorAll('[data-issue-open]').forEach(b=>b.onclick=()=>{state.issueReportsSelected=b.dataset.issueOpen;state.issueReportsView='detail';render()});
+ const back=document.querySelector('#issue-back');if(back)back.onclick=()=>{state.issueReportsView='list';render()};
+ const cancel=document.querySelector('#issue-cancel');if(cancel)cancel.onclick=()=>{state.issueReportsView='list';render()};
+ document.querySelectorAll('[data-issue-category]').forEach(b=>b.onclick=()=>{state.issueReportsDraft.category=b.dataset.issueCategory;render()});
+ document.querySelectorAll('[data-issue-priority]').forEach(b=>b.onclick=()=>{state.issueReportsDraft.priority=b.dataset.issuePriority;render()});
+ const submit=document.querySelector('#issue-submit');if(submit)submit.onclick=()=>{const description=document.querySelector('#issue-description')?.value.trim()||'',location=document.querySelector('#issue-location')?.value.trim()||'',d=state.issueReportsDraft||{};if(!d.category||description.length<3){state.message='نوع مشکل و شرح آن را وارد کنید.';return}const id='1403-'+String(88+state.issueReportsDemo.length).padStart(3,'0');state.issueReportsDemo.unshift({id,title:description.slice(0,42),category:d.category,status:'new',location,date:'امروز',priority:d.priority,icon:d.category.includes('آب')?'drop':d.category.includes('برق')?'bolt':'tools'});state.issueReportsView='list';state.message='گزارش نمایشی ثبت شد.';render()};
+}
+
 function bindUserDashboard(){
  document.querySelectorAll('[data-theme-choice]').forEach(button=>button.onclick=()=>{state.theme=button.dataset.themeChoice;localStorage.setItem('nika_theme',state.theme);applyTheme(state.theme)});
  const toggle=document.querySelector('#user-menu-toggle'),drawer=document.querySelector('#user-drawer');
@@ -1318,12 +1650,13 @@ function bindUserDashboard(){
  const managerBack=document.querySelector('#manager-panel-back');
  if(managerBack)managerBack.onclick=()=>{if(state.managerPermissionCategory){state.managerPermissionCategory=null;render()}else setScreen('user-dashboard')};
  document.querySelectorAll('[data-manager-category]').forEach(button=>button.onclick=()=>{state.managerPermissionCategory=button.dataset.managerCategory;render()});
- document.querySelectorAll('[data-manager-permission]').forEach(button=>button.onclick=()=>{if(button.dataset.managerPermission==='manage_emergency_contacts')run(async()=>{const ok=await loadEmergencyContacts();if(ok){state.emergencyContactDraft=null;setScreen('manager-emergency-contacts')}});else if(button.dataset.managerPermission==='manage_user_suggestions')run(async()=>{state.message='';if(await loadUserSuggestions(true))setScreen('manager-user-suggestions')})});
+ document.querySelectorAll('[data-manager-permission]').forEach(button=>button.onclick=()=>{const key=button.dataset.managerPermission;if(key==='manage_emergency_contacts')run(async()=>{const ok=await loadEmergencyContacts();if(ok){state.emergencyContactDraft=null;setScreen('manager-emergency-contacts')}});else if(key==='manage_user_suggestions')run(async()=>{state.message='';if(await loadUserSuggestions(true))setScreen('manager-user-suggestions')});else if(key==='manage_building_rules'||key==='manage_building_issues'||key==='manage_lost_found'){const kind=key==='manage_building_rules'?'rules':key==='manage_building_issues'?'issues':'lost';run(async()=>{if(await loadManagerModule(kind))setScreen('manager-module-'+kind)})}});
+ if(state.screen==='user-menu-issues')bindIssueReports();
  if(state.screen==='user-menu-emergency'){const search=$('#emergency-contact-search');if(search)search.oninput=()=>{const q=search.value.trim().toLocaleLowerCase();document.querySelectorAll('#emergency-contact-list article').forEach(card=>card.style.display=card.textContent.toLocaleLowerCase().includes(q)?'':'none')}}
- if(state.screen==='manager-emergency-contacts')bindEmergencyContacts();if(state.screen==='user-menu-feedback')bindUserSuggestions(false);if(state.screen==='manager-user-suggestions')bindUserSuggestions(true);
+ if(state.screen.startsWith('manager-module-'))bindManagerModule(state.screen.slice(15));if(state.screen==='manager-emergency-contacts')bindEmergencyContacts();if(state.screen==='user-menu-feedback')bindUserSuggestions(false);if(state.screen==='manager-user-suggestions')bindUserSuggestions(true);
 }
 function render(){
- const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');const brandmark=document.querySelector('.brandmark');const topbar=document.querySelector('.top');const main=document.querySelector('main');const foot=document.querySelector('.foot');const userArea=['user-dashboard','user-profile','user-messages','user-charge','manager-panel','manager-emergency-contacts','manager-user-suggestions','user-rules-acceptance'].includes(state.screen)||state.screen.startsWith('user-menu-');if(topbar)topbar.style.display=userArea?'none':'';if(main){main.style.padding=userArea?'0':'';main.style.minHeight=userArea?'100dvh':'';}if(foot)foot.style.display=userArea?'none':'';if(brandmark)brandmark.innerHTML=state.building?.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(state.building.logoMime||'image/png')+';base64,'+state.building.logoBase64+'">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>';if(pageTitle)pageTitle.textContent=state.screen==='user-dashboard'?'':state.screen==='user-rules-acceptance'?'تأیید قوانین ساختمان':state.screen==='user-login'?'ورود کاربران ساختمان':state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':state.screen==='user-list'?'لیست کاربران':state.screen==='finance'?(state.financeSection==='expenses'?'تعریف هزینه‌ها':'تنظیمات مالی'):state.screen==='managers'?'مدیران':state.screen==='access'?'تعریف دسترسی‌ها':state.screen==='manager-role'?(state.editingManagerRoleId?'ویرایش نقش':'تعریف نقش'):state.screen==='archive'?'اسناد و بایگانی رسمی':state.screen==='building'?'تعریف ساختمان':state.screen==='login'?'ورود مدیر':'تنظیمات مدیر ساختمان';
+ const app=$('#app');const msg=state.message||'';const pageTitle=document.querySelector('.top small');const brandmark=document.querySelector('.brandmark');const topbar=document.querySelector('.top');const main=document.querySelector('main');const foot=document.querySelector('.foot');const userArea=['user-dashboard','user-profile','user-messages','user-charge','manager-panel','manager-emergency-contacts','manager-user-suggestions','manager-module-rules','manager-module-issues','manager-module-lost','user-rules-acceptance'].includes(state.screen)||state.screen.startsWith('user-menu-');if(topbar)topbar.style.display=userArea?'none':'';if(main){main.style.padding=userArea?'0':'';main.style.minHeight=userArea?'100dvh':'';}if(foot)foot.style.display=userArea?'none':'';if(brandmark)brandmark.innerHTML=state.building?.logoBase64?'<img alt="لوگوی ساختمان" src="data:'+(state.building.logoMime||'image/png')+';base64,'+state.building.logoBase64+'">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/></svg>';if(pageTitle)pageTitle.textContent=state.screen==='user-dashboard'?'':state.screen==='user-rules-acceptance'?'تأیید قوانین ساختمان':state.screen==='user-login'?'ورود کاربران ساختمان':state.screen==='units'?'تعریف واحدها':state.screen==='users'?'تعریف کاربران':state.screen==='user-list'?'لیست کاربران':state.screen==='finance'?(state.financeSection==='expenses'?'تعریف هزینه‌ها':'تنظیمات مالی'):state.screen==='managers'?'مدیران':state.screen==='access'?'تعریف دسترسی‌ها':state.screen==='manager-role'?(state.editingManagerRoleId?'ویرایش نقش':'تعریف نقش'):state.screen==='archive'?'اسناد و بایگانی رسمی':state.screen==='building'?'تعریف ساختمان':state.screen==='login'?'ورود مدیر':'تنظیمات مدیر ساختمان';
  if(state.screen==='login'){
  app.innerHTML=shell('ورود مدیر','برای ادامه، با شماره موبایل و رمز عبور خود وارد شوید.',
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','مثلاً 09123456789')+field('رمز عبور','password','password','رمز عبور حساب')+'<button class="primary" id="login" '+(state.busy?'disabled':'')+'>'+btn('ورود به حساب')+'</button><button class="linkbtn" id="go-user-login">ورود کاربران ساختمان</button><button class="linkbtn" id="go-register">ایجاد حساب مدیر</button></section>','خوش آمدید');
@@ -1335,7 +1668,7 @@ function render(){
  '<section class="panel">'+alertBox(msg)+field('شماره موبایل','phone','tel','شماره موبایل')+field('رمز عبور','password','password','رمز عبور')+'<button class="primary" id="user-login" '+(state.busy?'disabled':'')+'>'+btn('ورود')+'</button><button class="linkbtn" id="back-login">بازگشت به ورود مدیر</button></section>');
  $('#user-login').onclick=()=>{const phone=$('[name=phone]').value.trim(),password=$('[name=password]').value;if(!phone||!password){state.message='شماره موبایل و رمز عبور را وارد کنید.';return render()}run(async()=>{state.message='';const r=await api('/auth/user-login','POST',{phone,password},false);if(!r.ok){state.message=apiError(r);return}state.token=r.data.token;state.authType='user';state.userSession=r.data.user;localStorage.setItem('nika_web_token',state.token);localStorage.setItem('nika_web_auth_type','user');await continueUserSession()})};
  $('#back-login').onclick=()=>{state.message='';setScreen('login')};
- }else if(['user-dashboard','user-profile','user-messages','user-charge','manager-panel','manager-emergency-contacts','manager-user-suggestions'].includes(state.screen)||state.screen.startsWith('user-menu-')){
+ }else if(['user-dashboard','user-profile','user-messages','user-charge','manager-panel','manager-emergency-contacts','manager-user-suggestions','manager-module-rules','manager-module-issues','manager-module-lost'].includes(state.screen)||state.screen.startsWith('user-menu-')){
  app.innerHTML=userDashboardMarkup();bindUserDashboard();
  }else if(state.screen==='register'){
  app.innerHTML=shell('ثبت‌نام مدیر','برای ساخت حساب اولیه، نام، شماره موبایل و رمز عبور را وارد کنید. بخش ایمیل در طراحی حفظ شده و فعلاً غیرفعال است.',

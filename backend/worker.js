@@ -776,6 +776,55 @@ async function reviewChargePayment(id,data,manager,env){
 }
 
 
+
+async function getManagerModuleRows(request,env,kind){
+ const keys={rules:"manage_building_rules",issues:"manage_building_issues",lost:"manage_lost_found"};
+ const access=await requireBuildingPermission(request,env,keys[kind]);
+ if(access.error)return access.error;
+ const table={rules:"building_rule_documents",issues:"building_issues",lost:"lost_found_items"}[kind];
+ const rows=await env.DB.prepare("SELECT * FROM "+table+" WHERE building_id=? ORDER BY created_at DESC").bind(access.user.buildingId).all();
+ return json({items:rows.results||[]});
+}
+async function saveManagerModuleRow(kind,id,data,request,env){
+ const keys={rules:"manage_building_rules",issues:"manage_building_issues",lost:"manage_lost_found"};
+ const access=await requireBuildingPermission(request,env,keys[kind]);
+ if(access.error)return access.error;
+ const b=access.user.buildingId,uid=access.user.id;
+ if(kind==="rules"){
+  const title=String(data.title||"").trim(),docType=String(data.docType||"rule"),body=String(data.body||"").trim(),status=data.status==="published"?"published":"draft";
+  if(title.length<2||title.length>160||!["rule","regulation","instruction"].includes(docType)||body.length<3||body.length>20000)return json({error:"INVALID_RULE_DOCUMENT"},400);
+  if(id){
+   const old=await env.DB.prepare("SELECT id FROM building_rule_documents WHERE id=? AND building_id=?").bind(id,b).first();
+   if(!old)return json({error:"DOCUMENT_NOT_FOUND"},404);
+   await env.DB.prepare("UPDATE building_rule_documents SET title=?,doc_type=?,body=?,status=?,published_at=CASE WHEN ?='published' THEN COALESCE(published_at,CURRENT_TIMESTAMP) ELSE published_at END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(title,docType,body,status,status,id,b).run();
+   return json({ok:true,id});
+  }
+  const newId=crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO building_rule_documents (id,building_id,title,doc_type,body,status,created_by,published_at) VALUES (?,?,?,?,?,?,?,CASE WHEN ?='published' THEN CURRENT_TIMESTAMP ELSE NULL END)").bind(newId,b,title,docType,body,status,uid,status).run();
+  return json({ok:true,id:newId},201);
+ }
+ if(kind==="issues"){
+  const title=String(data.title||"").trim(),location=String(data.location||"").trim(),description=String(data.description||"").trim(),status=String(data.status||"new"),managerNote=String(data.managerNote||"").trim();
+  if(title.length<2||title.length>160||location.length>160||description.length<3||description.length>5000||!["new","reviewing","resolved"].includes(status)||managerNote.length>2000)return json({error:"INVALID_BUILDING_ISSUE"},400);
+  if(id){
+   const r=await env.DB.prepare("UPDATE building_issues SET title=?,location=?,description=?,status=?,manager_note=?,updated_at=CURRENT_TIMESTAMP,resolved_at=CASE WHEN ?='resolved' THEN COALESCE(resolved_at,CURRENT_TIMESTAMP) ELSE NULL END WHERE id=? AND building_id=?").bind(title,location,description,status,managerNote,status,id,b).run();
+   return r.meta?.changes?json({ok:true,id}):json({error:"ISSUE_NOT_FOUND"},404);
+  }
+  const newId=crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO building_issues (id,building_id,reporter_id,title,location,description,status,manager_note) VALUES (?,?,?,?,?,?,?,?)").bind(newId,b,uid,title,location,description,status,managerNote).run();
+  return json({ok:true,id:newId},201);
+ }
+ const itemType=String(data.itemType||"lost"),title=String(data.title||"").trim(),location=String(data.location||"").trim(),eventDate=String(data.eventDate||"").trim(),description=String(data.description||"").trim(),status=String(data.status||"open");
+ if(!["lost","found"].includes(itemType)||title.length<2||title.length>160||location.length>160||eventDate.length>20||description.length<3||description.length>3000||!["open","claimed","closed"].includes(status))return json({error:"INVALID_LOST_FOUND_ITEM"},400);
+ if(id){
+  const r=await env.DB.prepare("UPDATE lost_found_items SET item_type=?,title=?,location=?,event_date=?,description=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(itemType,title,location,eventDate,description,status,id,b).run();
+  return r.meta?.changes?json({ok:true,id}):json({error:"ITEM_NOT_FOUND"},404);
+ }
+ const newId=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO lost_found_items (id,building_id,reporter_id,item_type,title,location,event_date,description,status) VALUES (?,?,?,?,?,?,?,?,?)").bind(newId,b,uid,itemType,title,location,eventDate,description,status).run();
+ return json({ok:true,id:newId},201);
+}
+
 async function getEmergencyContactsForUser(user,env){
  const rows=await env.DB.prepare("SELECT id,title,full_name,phone,sort_order FROM emergency_contacts WHERE building_id=? ORDER BY sort_order,title,full_name").bind(user.buildingId).all();
  return json({contacts:rows.results||[]});
@@ -1044,6 +1093,25 @@ export default {
       } else if (url.pathname.startsWith("/manager-roles/") && request.method === "DELETE") {
         const manager = await getManager(request, env);
         response = manager ? await deleteManagerRole(decodeURIComponent(url.pathname.slice(14)), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+
+      } else if (url.pathname === "/manager/building-rules" && request.method === "GET") {
+        response = await getManagerModuleRows(request,env,"rules");
+      } else if (url.pathname === "/manager/building-rules" && request.method === "POST") {
+        response = await saveManagerModuleRow("rules",null,await bodyJson(request),request,env);
+      } else if (/^\/manager\/building-rules\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await saveManagerModuleRow("rules",decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/manager/building-issues" && request.method === "GET") {
+        response = await getManagerModuleRows(request,env,"issues");
+      } else if (url.pathname === "/manager/building-issues" && request.method === "POST") {
+        response = await saveManagerModuleRow("issues",null,await bodyJson(request),request,env);
+      } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await saveManagerModuleRow("issues",decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/manager/lost-found" && request.method === "GET") {
+        response = await getManagerModuleRows(request,env,"lost");
+      } else if (url.pathname === "/manager/lost-found" && request.method === "POST") {
+        response = await saveManagerModuleRow("lost",null,await bodyJson(request),request,env);
+      } else if (/^\/manager\/lost-found\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await saveManagerModuleRow("lost",decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
       } else if (url.pathname === "/emergency-contacts" && request.method === "GET") {
         const user = await getBuildingUserSession(request, env);
         response = user ? await getEmergencyContactsForUser(user, env) : json({ error:"UNAUTHORIZED" },401);
