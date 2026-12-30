@@ -472,3 +472,24 @@ html[data-theme="dark"] .issue-item-status.referred{background:#263b59;color:#a8
 .user-unit-avatar{display:grid!important}
 .theme-toggle{order:1}
 .manager-header-toggle{order:3}
+
+
+/* FRONT6.1 — restore the report-page details from the approved reference */
+.issue-worker-icon{width:72px!important;height:68px!important;flex:0 0 72px!important;border-left:1px solid #d7e0e9!important;border-right:0!important;padding-left:12px!important;margin-left:1px!important;color:var(--brand)!important}
+.issue-worker-icon svg{width:52px!important;height:52px!important;stroke-width:1.55!important}
+.issue-item-icon{width:46px!important;height:46px!important;flex:0 0 46px!important;display:grid!important;place-items:center!important;border-radius:14px!important;background:#f2e9ed!important;color:#9c1738!important;padding:0!important;box-shadow:none!important}
+.issue-item-icon svg{width:26px!important;height:26px!important}
+.issue-report-item:nth-child(1) .issue-item-icon{background:#fff3df!important;color:#b87932!important}
+.issue-report-item:nth-child(2) .issue-item-icon{background:#e8f1f8!important;color:#4f83a6!important}
+.issue-report-item:nth-child(3) .issue-item-icon{background:#f0eafa!important;color:#8067a8!important}
+.issue-report-item:nth-child(4) .issue-item-icon{background:#fff3df!important;color:#b87932!important}
+.issue-item-status.new{background:#fff0d9!important;color:#a86a20!important}
+.issue-item-status.reviewing{background:#e8f0f8!important;color:#527a9c!important}
+.issue-item-status.referred{background:#f0e9f4!important;color:#795b8a!important}
+.issue-item-status.resolved{background:#e2f2e8!important;color:#347553!important}
+.issue-list-heading svg{width:19px!important;height:19px!important;stroke:var(--brand)!important}
+html[data-theme=dark] .issue-item-icon{background:#3a2b33!important;color:#e3a8bb!important}
+html[data-theme=dark] .issue-report-item:nth-child(1) .issue-item-icon{background:#403525!important;color:#e4b779!important}
+html[data-theme=dark] .issue-report-item:nth-child(2) .issue-item-icon{background:#263b49!important;color:#9bc8e3!important}
+html[data-theme=dark] .issue-report-item:nth-child(3) .issue-item-icon{background:#392f49!important;color:#c1afe8!important}
+html[data-theme=dark] .issue-report-item:nth-child(4) .issue-item-icon{background:#403525!important;color:#e4b779!important}
