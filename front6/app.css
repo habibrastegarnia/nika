@@ -463,3 +463,12 @@ html[data-theme="dark"] .issue-item-status.referred{background:#263b59;color:#a8
 
 /* FRONT6.1: compact location pin beside the field label */
 .issue-field>strong svg{width:13px;height:13px;display:inline-block;vertical-align:middle;}
+
+/* FRONT6.2: restore the approved front5 header and bottom navigation */
+.status-strip,.app-titlebar,.app-page-title{display:none!important}
+.user-dashboard-header{display:flex;flex-direction:row;direction:ltr;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 12px;min-height:76px;background:var(--navy);box-shadow:none}
+.user-menu-trigger{order:2;width:42px;height:42px;flex:none;border:0;background:#ffffff12;color:#fff;display:grid;place-items:center;border-radius:15px}
+.user-profile-summary{display:flex!important;direction:ltr;align-items:center;gap:10px;min-width:0;flex:1;order:0;border:0;padding:0;background:transparent;text-align:left;color:inherit}
+.user-unit-avatar{display:grid!important}
+.theme-toggle{order:1}
+.manager-header-toggle{order:3}
