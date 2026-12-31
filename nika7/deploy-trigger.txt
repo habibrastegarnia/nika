@@ -1,0 +1,1 @@
+Cloudflare Pages path filter aligned with nika7 root.
