@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#26394f"><meta name="description" content="پیش‌نمایش یکپارچه سامانه مدیریت ساختمان">
+<title>سامانه مدیریت ساختمان</title><link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<main id="auth" class="auth-wrap">
+<section class="auth-card">
+<div class="brand"><span class="brand-symbol">⌂</span><div><strong id="brandTitle">مدیریت ساختمان</strong><small id="brandSub">سامانه یکپارچه ساختمان</small></div></div>
+<div id="authContent"></div>
+<div class="auth-foot">نسخه نمایشی فرانت‌اند</div>
+</section>
+</main>
+<main id="workspace" class="workspace" hidden>
+<header class="workspace-bar"><div class="workspace-brand"><span class="brand-symbol small">⌂</span><strong id="workspaceTitle">مدیریت ساختمان</strong></div><nav><button id="userTab" class="active">محیط کاربران</button><button id="setupTab">تنظیمات اولیه</button></nav><button id="logout" class="logout">خروج</button></header>
+<iframe id="appFrame" title="محیط سامانه"></iframe>
+</main>
+<div id="toast" class="toast" role="status"></div>
+<script src="./app.js"></script>
+</body></html>
