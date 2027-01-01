@@ -786,20 +786,26 @@ async function submitChargePayment(data,request,env){
  const keys=[...new Set(Array.isArray(data.periodKeys)?data.periodKeys.map(String):[])];
  if(!keys.length||keys.length>240)return json({error:"INVALID_PERIODS"},400);
  const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>p.type==="owner"&&role!=="owner"))return json({error:"INVALID_PERIODS"},400);
- const total=selected.reduce((n,p)=>n+p.amount,0),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,"")));
+ const amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,"")));
  const paidAt=normalizeDigits(String(data.paidAt||"").trim().replace(/-/g,"/")),bankTrace=String(data.bankTrace||"").trim();
- if(!Number.isSafeInteger(amount)||amount!==total||!/^\d{4}\/\d{2}\/\d{2}$/.test(paidAt)||bankTrace.length<4||bankTrace.length>80)return json({error:"INVALID_PAYMENT_DATA"},400);
+ if(!Number.isSafeInteger(amount)||amount<=0||amount>1000000000000||!/^\d{4}\/\d{2}\/\d{2}$/.test(paidAt)||bankTrace.length<4||bankTrace.length>80)return json({error:"INVALID_PAYMENT_DATA"},400);
+ const duplicateTrace=await env.DB.prepare("SELECT id FROM charge_payments WHERE building_id=? AND bank_trace=? LIMIT 1").bind(user.buildingId,bankTrace).first();
+ if(duplicateTrace)return json({error:"DUPLICATE_BANK_TRACE"},409);
+ const available=[];
+ for(const p of selected){const used=await env.DB.prepare("SELECT COALESCE(SUM(a.amount),0) AS amount FROM charge_payment_allocations a JOIN charge_payments cp ON cp.id=a.payment_id WHERE cp.building_id=? AND cp.unit_id=? AND a.period_key=? AND cp.status IN ('pending','approved')").bind(user.buildingId,unit.id,p.key).first();const remainingDue=Math.max(0,p.amount-(Number(used?.amount)||0));if(remainingDue>0)available.push({period:p,remainingDue})}
+ const availableTotal=available.reduce((n,x)=>n+x.remainingDue,0);
+ if(!availableTotal)return json({error:"PERIOD_ALREADY_SETTLED"},409);
+ let unallocated=amount;const allocations=[];
+ for(const entry of available){if(unallocated<=0)break;const allocated=Math.min(unallocated,entry.remainingDue);if(allocated>0)allocations.push({period:entry.period,amount:allocated});unallocated-=allocated}
+ const creditAmount=unallocated;
  const imageMime=String(data.imageMime||"").toLowerCase(),imageBase64=String(data.imageBase64||"").replace(/^data:[^;]+;base64,/,"");
  if(imageBase64&&( !["image/jpeg","image/png","image/webp"].includes(imageMime)||imageBase64.length>700000))return json({error:"INVALID_RECEIPT_IMAGE"},413);
- for(const key of keys){
-  const exists=await env.DB.prepare("SELECT a.id FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.unit_id=? AND a.period_key=? AND p.status IN ('pending','approved') LIMIT 1").bind(user.buildingId,unit.id,key).first();
-  if(exists)return json({error:"PERIOD_ALREADY_SUBMITTED"},409);
- }
  const id=crypto.randomUUID();
  const statements=[env.DB.prepare("INSERT INTO charge_payments (id,building_id,unit_id,user_id,role,amount,paid_at,bank_trace,image_mime,image_base64,status) VALUES (?,?,?,?,?,?,?,?,?,?,'pending')").bind(id,user.buildingId,unit.id,user.id,role,amount,paidAt,bankTrace,imageBase64?imageMime:null,imageBase64||null)];
- for(const p of selected)statements.push(env.DB.prepare("INSERT INTO charge_payment_allocations (id,payment_id,period_key,period_label,amount) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),id,p.key,p.label,p.amount));
+ for(const entry of allocations)statements.push(env.DB.prepare("INSERT INTO charge_payment_allocations (id,payment_id,period_key,period_label,amount) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),id,entry.period.key,entry.period.label,entry.amount));
+ if(creditAmount>0)statements.push(env.DB.prepare("INSERT INTO charge_credits (id,building_id,unit_id,user_id,role,source_payment_id,amount,remaining_amount,status) VALUES (?,?,?,?,?,?,?,?, 'pending')").bind(crypto.randomUUID(),user.buildingId,unit.id,user.id,role,id,creditAmount,creditAmount));
  await env.DB.batch(statements);
- return json({ok:true,id,status:"pending"},201);
+ return json({ok:true,id,status:"pending",allocatedAmount:amount-creditAmount,creditAmount},201);
 }
 async function getChargePayments(manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
@@ -815,6 +821,7 @@ async function reviewChargePayment(id,data,manager,env){
  if(!status||(status==="rejected"&&!note))return json({error:"INVALID_REVIEW"},400);
  const result=await env.DB.prepare("UPDATE charge_payments SET status=?,rejection_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=? AND status='pending'").bind(status,status==="rejected"?note:null,id,b.id).run();
  if(!result.meta?.changes)return json({error:"PAYMENT_NOT_PENDING"},409);
+ await env.DB.prepare("UPDATE charge_credits SET status=? WHERE source_payment_id=? AND status='pending'").bind(status==="approved"?"active":"void",id).run();
  return json({ok:true,status});
 }
 
