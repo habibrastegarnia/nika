@@ -993,6 +993,13 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getBuildingFinanceSummary(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,p.status,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status IN ('approved','pending') GROUP BY fund,p.status").bind(user.buildingId).all();
+ const summary={current:{approved:0,pending:0,payments:0},owner:{approved:0,pending:0,payments:0}};
+ for(const row of rows.results||[]){const target=summary[row.fund];if(target){target[row.status]=Number(row.amount)||0;target.payments+=Number(row.payments)||0;}}
+ return json({funds:summary,asOf:new Date().toISOString(),includesExpenses:false});
+}
 async function getBuildingRulesForUser(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT id,version,title,body,is_enforced,created_at FROM building_rules WHERE building_id=? AND is_active=1 ORDER BY version DESC").bind(user.buildingId).all();
@@ -1435,6 +1442,8 @@ export default {
         response = await getManagedBuildingIssues(request,env);
       } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/building/finance-summary" && request.method === "GET") {
+        response = await getBuildingFinanceSummary(request,env);
       } else if (url.pathname === "/building/rules" && request.method === "GET") {
         response = await getBuildingRulesForUser(request,env);
       } else if (url.pathname === "/building-events" && request.method === "GET") {
