@@ -33,15 +33,23 @@ async function loadUserData(){
   hasProfileRequestAccess?api('/manager/profile-requests'):Promise.resolve({requests:[]}),
   hasManagementAccess?api('/manager/overview'):Promise.resolve({overview:null}),
   hasManagementAccess?api('/building/financial-reports'):Promise.resolve({income:[],expenses:[]}),
-  managerPermissionKeys.includes('view_official_archive')?api('/user/official-documents'):Promise.resolve({documents:null})
+  managerPermissionKeys.includes('view_official_archive')?api('/user/official-documents'):Promise.resolve({documents:null}),
+  (managerPermissionKeys.includes('edit_users')||managerPermissionKeys.includes('manage_user_roles'))?api('/manager/building-users'):Promise.resolve({users:[]}),
+  (managerPermissionKeys.includes('create_user')||managerPermissionKeys.includes('edit_users')||managerPermissionKeys.includes('manage_user_roles'))?api('/manager/building-units'):Promise.resolve({units:[]}),
+  managerPermissionKeys.includes('manage_user_roles')?api('/manager/roles'):Promise.resolve({roles:[]}),
+  managerPermissionKeys.includes('manage_user_roles')?api('/manager/permissions'):Promise.resolve({permissions:[]})
  ]);
- const [managedIssueData,managedSuggestionData,managedProfileRequestData,overviewData,financialReportData,archiveData]=managerJobs;
+ const [managedIssueData,managedSuggestionData,managedProfileRequestData,overviewData,financialReportData,archiveData,managedUserData,managedUnitData,managedRoleData,managedPermissionData]=managerJobs;
  managedIssues=managedIssueData.status==='fulfilled'?(managedIssueData.value.issues||[]):[];
  managedSuggestions=managedSuggestionData.status==='fulfilled'?(managedSuggestionData.value.topics||[]):[];
  managedProfileRequests=managedProfileRequestData.status==='fulfilled'?(managedProfileRequestData.value.requests||[]):[];
  managementOverview=overviewData.status==='fulfilled'?(overviewData.value.overview||null):null;
  financialReports=financialReportData.status==='fulfilled'?financialReportData.value:null;
  officialDocuments=archiveData.status==='fulfilled'?(archiveData.value.documents||[]):[];
+ managedUsers=managedUserData.status==='fulfilled'?(managedUserData.value.users||[]):[];
+ managedUnits=managedUnitData.status==='fulfilled'?(managedUnitData.value.units||[]):[];
+ managedRoles=managedRoleData.status==='fulfilled'?(managedRoleData.value.roles||[]):[];
+ managedPermissions=managedPermissionData.status==='fulfilled'?(managedPermissionData.value.permissions||[]):[];
  if(managerPermissionKeys.includes('manage_lost_found')){try{await loadLostItems()}catch{lostItems=[]}}
  canViewArchive=archiveData.status==='fulfilled'&&archiveData.value.documents!==null;
  const activeRelations=(currentUser?.relations||[]).filter(r=>r.unitNumber!==undefined&&r.unitNumber!==null);
@@ -50,9 +58,9 @@ async function loadUserData(){
  if(chargeAccountIndex>=chargeAccounts.length)chargeAccountIndex=0;
  render();
 }
-const names={financialReports:'گزارش‌های مالی',mpolls:'مدیریت نظرسنجی‌ها',mcalendar:'مدیریت تقویم ساختمان',mprofile:'درخواست‌های کاربران',home:'خانه',profile:'صفحه کاربری',messages:'پیام‌ها',charge:'پرداخت شارژ',issues:'گزارش مشکلات ساختمان',suggestions:'پیشنهادها و انتقادات',lost:'اشیای گمشده و پیداشده',calendar:'تقویم ساختمان',rules:'قوانین و مقررات',building:'اطلاعات ساختمان',emergency:'شماره‌های ضروری',about:'درباره ساختمان',polls:'نظرسنجی‌ها',manager:'پنل مدیریت',mcontacts:'مدیریت شماره‌های ضروری',msuggestions:'مدیریت پیشنهادها و انتقادات',missues:'مدیریت گزارش مشکلات ساختمان',mrules:'مدیریت قوانین ساختمان',mlost:'مدیریت اشیای گمشده',reports:'گزارش‌ها',financial:'گزارش‌های مالی',archive:'اسناد و بایگانی'};
+const names={financialReports:'گزارش‌های مالی',mpolls:'مدیریت نظرسنجی‌ها',mcalendar:'مدیریت تقویم ساختمان',mprofile:'درخواست‌های کاربران',home:'خانه',profile:'صفحه کاربری',messages:'پیام‌ها',charge:'پرداخت شارژ',issues:'گزارش مشکلات ساختمان',suggestions:'پیشنهادها و انتقادات',lost:'اشیای گمشده و پیداشده',calendar:'تقویم ساختمان',rules:'قوانین و مقررات',building:'اطلاعات ساختمان',emergency:'شماره‌های ضروری',about:'درباره ساختمان',polls:'نظرسنجی‌ها',manager:'پنل مدیریت',mcontacts:'مدیریت شماره‌های ضروری',musers:'کاربران و نقش‌ها',musersList:'مدیریت کاربران',mroles:'مدیریت نقش‌ها',msuggestions:'مدیریت پیشنهادها و انتقادات',missues:'مدیریت گزارش مشکلات ساختمان',mrules:'مدیریت قوانین ساختمان',mlost:'مدیریت اشیای گمشده',reports:'گزارش‌ها',financial:'گزارش‌های مالی',archive:'اسناد و بایگانی'};
 let hasManagementAccess=false,currentUser=null,buildingData=null,emergencyContacts=[];let slideIndex=0,messageSlideIndex=0,page='home',issueView='list',draft={category:'',priority:'normal',description:'',location:''},selected=0,msgTab='received',lostTab='all',publicPosts=[],publicView='list',publicPostDetail=null,publicEditCommentId=null,userNotifications=[];
-let issues=[],managedIssues=[],chargeAccounts=[],chargeAccountIndex=0,profileRequests=[],managedProfileRequests=[],notificationMode='both',hasProfileRequestAccess=false,managerPermissionKeys=[],buildingRules=[],buildingEvents=[],buildingPolls=[],financeSummary=null,officialDocuments=[],canViewArchive=false,canRegisterArchive=false,canExportOfficialPdf=false,managementOverview=null;
+let managedUsers=[],managedUnits=[],managedRoles=[],managedPermissions=[],managedUserEditId=null,managedRoleEditId=null;\nlet issues=[],managedIssues=[],chargeAccounts=[],chargeAccountIndex=0,profileRequests=[],managedProfileRequests=[],notificationMode='both',hasProfileRequestAccess=false,managerPermissionKeys=[],buildingRules=[],buildingEvents=[],buildingPolls=[],financeSummary=null,officialDocuments=[],canViewArchive=false,canRegisterArchive=false,canExportOfficialPdf=false,managementOverview=null;
 let messages=[],privateMessages={received:[],sent:[]},messageRecipients=[];
 let suggestions=[],managedSuggestions=[];
 
