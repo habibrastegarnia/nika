@@ -993,6 +993,31 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getBuildingIssues(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT id,title,category,priority,location,description,status,manager_note,created_at,updated_at,resolved_at FROM building_issues WHERE building_id=? AND reporter_id=? ORDER BY created_at DESC").bind(user.buildingId,user.id).all();
+ return json({issues:rows.results||[]});
+}
+async function createBuildingIssue(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const category=String(data.category||"").trim(),description=String(data.description||"").trim(),location=String(data.location||"").trim(),priority=String(data.priority||"normal");
+ if(category.length<2||category.length>100||description.length<3||description.length>5000||location.length>160||!["normal","important","urgent"].includes(priority))return json({error:"INVALID_ISSUE_DATA"},400);
+ const id=crypto.randomUUID(),title=category+"؛ "+description.slice(0,110);
+ await env.DB.prepare("INSERT INTO building_issues (id,building_id,reporter_id,title,category,priority,location,description,status) VALUES (?,?,?,?,?,?,?,?, 'new')").bind(id,user.buildingId,user.id,title,category,priority,location||null,description).run();
+ return json({ok:true,id},201);
+}
+async function getManagedBuildingIssues(request,env){
+ const access=await requireBuildingPermission(request,env,"manage_building_issues");if(access.error)return access.error;
+ const rows=await env.DB.prepare("SELECT i.id,i.title,i.category,i.priority,i.location,i.description,i.status,i.manager_note,i.created_at,i.updated_at,u.full_name AS reporter_name,u.phone AS reporter_phone FROM building_issues i JOIN building_users u ON u.id=i.reporter_id WHERE i.building_id=? ORDER BY CASE i.status WHEN 'new' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,i.created_at DESC").bind(access.user.buildingId).all();
+ return json({issues:rows.results||[]});
+}
+async function updateManagedBuildingIssue(id,data,request,env){
+ const access=await requireBuildingPermission(request,env,"manage_building_issues");if(access.error)return access.error;
+ const status=String(data.status||""),note=String(data.managerNote||"").trim();
+ if(!["new","reviewing","resolved"].includes(status)||note.length>2000)return json({error:"INVALID_ISSUE_UPDATE"},400);
+ const result=await env.DB.prepare("UPDATE building_issues SET status=?,manager_note=?,resolved_at=CASE WHEN ?='resolved' THEN CURRENT_TIMESTAMP ELSE NULL END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(status,note||null,status,id,access.user.buildingId).run();
+ return result.meta?.changes?json({ok:true}):json({error:"ISSUE_NOT_FOUND"},404);
+}
 async function getUserSuggestions(request,env){
  const user=await getBuildingUserSession(request,env);
  if(!user)return json({error:"UNAUTHORIZED"},401);
@@ -1253,6 +1278,14 @@ export default {
         response = await editPublicPostComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (/^\/public-post-comments\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
         response = await deletePublicPostComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/building-issues" && request.method === "GET") {
+        response = await getBuildingIssues(request,env);
+      } else if (url.pathname === "/building-issues" && request.method === "POST") {
+        response = await createBuildingIssue(await bodyJson(request),request,env);
+      } else if (url.pathname === "/manager/building-issues" && request.method === "GET") {
+        response = await getManagedBuildingIssues(request,env);
+      } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "GET") {
         response = await getUserSuggestions(request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "POST") {
