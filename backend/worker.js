@@ -245,6 +245,7 @@ async function registerManager(data, env) {
 async function login(data, env) {
   const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
+  const today=iranJalaliFullDate().date;
   if (!validPhone(phone) || !password || password.length > 128) return json({ error: "INVALID_CREDENTIALS" }, 401);
   const manager = await env.DB.prepare("SELECT id,full_name,phone,email,email_verified,password_hash,created_at FROM managers WHERE phone = ? LIMIT 1").bind(phone).first();
   if (!manager || !(await passwordVerify(password, manager.password_hash))) return json({ error: "INVALID_CREDENTIALS" }, 401);
@@ -255,7 +256,7 @@ async function loginBuildingUser(data, env) {
   const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
   if (!validPhone(phone) || !password || password.length > 128 || !env.JWT_SECRET) return json({ error: "INVALID_CREDENTIALS" }, 401);
-  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(phone).all();
+  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(today,phone).all();
   const matches = [];
   for (const row of rows.results || []) {
     let verified = false;
@@ -274,7 +275,7 @@ async function loginBuildingUser(data, env) {
     return json({ error: matches.length > 1 ? "AMBIGUOUS_USER_LOGIN" : "INVALID_CREDENTIALS" }, 401);
   }
   const user = matches[0];
-  const relationRows = await env.DB.prepare("SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? AND (r.end_date IS NULL OR r.end_date='') ORDER BY u.floor_number,u.unit_number,r.created_at").bind(user.id,user.building_id).all();
+  const relationRows = await env.DB.prepare("SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY u.floor_number,u.unit_number,r.created_at").bind(user.id,user.building_id,iranJalaliFullDate().date).all();
   const relations = (relationRows.results || []).map(r => ({
     unitNumber: r.unit_number,
     floorNumber: r.floor_number,
@@ -755,7 +756,7 @@ async function getUserCharges(request,env){
  if(!unitNumber)return json({error:"INVALID_UNIT"},400);
  const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,unitNumber).first();
  if(!unit)return json({error:"UNIT_NOT_FOUND"},404);
- const relation=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(user.buildingId,user.id,unit.id,role).first();
+ const relation=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='' OR end_date>=?)").bind(user.buildingId,user.id,unit.id,role,today).first();
  if(!relation)return json({error:"UNIT_ACCESS_DENIED"},403);
  const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();
  const settings=settingsRow?JSON.parse(settingsRow.settings_json):null;
@@ -782,7 +783,7 @@ async function submitChargePayment(data,request,env){
  const unitNumber=normalizeDigits(String(data.unitNumber||"")),role=data.role==="مالک"?"owner":"resident";
  const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,unitNumber).first();
  if(!unit)return json({error:"UNIT_NOT_FOUND"},404);
- const relation=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(user.buildingId,user.id,unit.id,role).first();
+ const relation=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='' OR end_date>=?)").bind(user.buildingId,user.id,unit.id,role,today).first();
  if(!relation)return json({error:"UNIT_ACCESS_DENIED"},403);
  const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();if(!settingsRow)return json({error:"FINANCE_NOT_CONFIGURED"},404);
  const settings=JSON.parse(settingsRow.settings_json);
