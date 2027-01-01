@@ -3,7 +3,21 @@ const paths={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1
 const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[n]||paths.file)+'</svg>';
 const API='/api';
 async function api(path,method='GET',data){const token=localStorage.getItem('nika7-api-token');const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(data?{body:JSON.stringify(data)}:{})});const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.message||out.error||'خطا در ارتباط با سرور');return out}
-async function loadUserData(){currentUser=null;hasManagementAccess=false;if(!localStorage.getItem('nika7-api-token')){render();return;}try{const x=await api('/auth/user-me');currentUser=x.user||null;if(!currentUser)throw new Error('اطلاعات حساب در پاسخ سرور موجود نیست.');}catch(error){currentUser=null;toast('دریافت اطلاعات حساب از سرور ناموفق بود.');}try{const x=await api('/building');buildingData=x.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name)}catch{}try{const x=await api('/auth/user-manager-access');hasManagementAccess=!!x.hasAccess}catch{hasManagementAccess=false}try{const x=await api('/user-suggestions');suggestions=(x.topics||[]).map(t=>({id:t.id,title:t.title,body:t.body,status:t.status==='closed'?'done':'pending',date:t.created_at||'',type:t.type}))}catch{suggestions=[]}try{const x=await api('/emergency-contacts');emergencyContacts=x.contacts||[]}catch{emergencyContacts=[]}render()}
+async function loadUserData(){
+ currentUser=null;hasManagementAccess=false;
+ if(!localStorage.getItem('nika7-api-token')){render();return;}
+ const requests=await Promise.allSettled([
+  api('/auth/user-me'),api('/building'),api('/auth/user-manager-access'),api('/user-suggestions'),api('/emergency-contacts')
+ ]);
+ const [identity,building,access,suggestionData,contactData]=requests;
+ if(identity.status==='fulfilled'&&identity.value.user){currentUser=identity.value.user;}
+ else {currentUser=null;toast('دریافت اطلاعات حساب از سرور ناموفق بود.');}
+ if(building.status==='fulfilled'){buildingData=building.value.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name);}
+ hasManagementAccess=access.status==='fulfilled'&&!!access.value.hasAccess;
+ suggestions=suggestionData.status==='fulfilled'?(suggestionData.value.topics||[]).map(t=>({id:t.id,title:t.title,body:t.body,status:t.status==='closed'?'done':'pending',date:t.created_at||'',type:t.type})):[];
+ emergencyContacts=contactData.status==='fulfilled'?(contactData.value.contacts||[]):[];
+ render();
+}
 const names={home:'خانه',profile:'صفحه کاربری',messages:'پیام‌ها',charge:'پرداخت شارژ',issues:'گزارش مشکلات ساختمان',suggestions:'پیشنهادها و انتقادات',lost:'اشیای گمشده و پیداشده',calendar:'تقویم ساختمان',rules:'قوانین و مقررات',building:'اطلاعات ساختمان',emergency:'شماره‌های ضروری',about:'درباره ساختمان',polls:'نظرسنجی‌ها',manager:'پنل مدیریت',mcontacts:'مدیریت شماره‌های ضروری',msuggestions:'مدیریت پیشنهادها و انتقادات',missues:'مدیریت گزارش مشکلات ساختمان',mrules:'مدیریت قوانین ساختمان',mlost:'مدیریت اشیای گمشده',reports:'گزارش‌ها',financial:'گزارش‌های مالی',archive:'اسناد و بایگانی'};
 let hasManagementAccess=false,currentUser=null,buildingData=null,emergencyContacts=[];let slideIndex=0,messageSlideIndex=0,page='home',issueView='list',draft={category:'',priority:'normal',description:'',location:''},selected=0,msgTab='received',lostTab='all',publicPosts=[],publicView='list',publicPostDetail=null,publicEditCommentId=null;
 let issues=[{id:'۱۴۰۳-۰۸۷',title:'خرابی چراغ راهرو طبقه سوم',status:'reviewing',location:'طبقه سوم',date:'امروز',icon:'bolt'},{id:'۱۴۰۳-۰۷۶',title:'نشتی آب پارکینگ',status:'resolved',location:'پارکینگ',date:'دیروز',icon:'drop'},{id:'۱۴۰۳-۰۷۴',title:'خرابی درب ورودی',status:'referred',location:'ورودی ساختمان',date:'۲ روز قبل',icon:'tools'},{id:'۱۴۰۳-۰۷۲',title:'قطعی مکرر برق طبقه دوم',status:'new',location:'طبقه دوم',date:'۳ روز قبل',icon:'bolt'}];
