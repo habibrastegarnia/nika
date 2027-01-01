@@ -334,12 +334,13 @@ async function saveBuilding(data, manager, env) {
 async function updateBuilding(data, manager, env) {
   const name = String(data.name || "").trim();
   const address = String(data.address || "").trim();
+  const phone = normalizeDigits(String(data.phone || "").trim());
   const floors = Number(data.residentialFloors);
   const parking = Number(data.parkingFloors ?? 0);
   const perFloor = data.unitsPerFloor;
   const existing = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!existing) return json({ error: "BUILDING_NOT_FOUND" }, 404);
-  if (name.length < 2 || name.length > 160 || address.length < 5 || address.length > 1000 ||
+  if (name.length < 2 || name.length > 160 || address.length < 5 || address.length > 1000 || (phone && !validPhone(phone)) ||
       !Number.isInteger(floors) || floors !== Number(existing.residential_floors) ||
       !Number.isInteger(parking) || parking < 0 || parking > 20 ||
       !Array.isArray(perFloor) || perFloor.length !== floors ||
@@ -576,7 +577,7 @@ async function getBuilding(manager, env) {
   const building = await env.DB.prepare("SELECT id,name,address,phone,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const floors = await env.DB.prepare("SELECT floor_number,units_count FROM building_floors WHERE building_id = ? ORDER BY floor_number").bind(building.id).all();
-  const result = { id: building.id, name: building.name, address: building.address, residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
+  const result = { id: building.id, name: building.name, address: building.address, phone: building.phone||"", residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
   if (building.logo_data) result.logoBase64 = b64(new Uint8Array(building.logo_data));
   return json({ building: result });
 }
