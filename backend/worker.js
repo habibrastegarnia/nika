@@ -993,6 +993,33 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getPrivateMessageRecipients(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT DISTINCT u.id,u.full_name,u.phone FROM building_users u JOIN manager_role_assignments a ON a.user_id=u.id AND a.building_id=u.building_id JOIN manager_roles r ON r.id=a.role_id AND r.building_id=u.building_id AND r.is_active=1 JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id AND p.permission_key='manage_private_messages' WHERE u.building_id=? AND u.id<>? ORDER BY u.full_name").bind(user.buildingId,user.id).all();
+ return json({recipients:rows.results||[]});
+}
+async function getPrivateMessages(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const box=new URL(request.url).searchParams.get("box")==="sent"?"sent":"received";
+ const column=box==="sent"?"sender_id":"recipient_id",join=box==="sent"?"recipient_id":"sender_id",name=box==="sent"?"recipient_name":"sender_name";
+ const rows=await env.DB.prepare("SELECT m.id,m.subject,m.body,m.created_at,m.read_at,m.sender_id,m.recipient_id,u.full_name AS "+name+" FROM private_messages m JOIN building_users u ON u.id=m."+join+" WHERE m.building_id=? AND m."+column+"=? ORDER BY m.created_at DESC LIMIT 100").bind(user.buildingId,user.id).all();
+ return json({messages:rows.results||[],box});
+}
+async function sendPrivateMessage(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const recipientId=String(data.recipientId||""),subject=String(data.subject||"").trim(),body=String(data.body||"").trim();
+ if(!recipientId||subject.length<2||subject.length>160||body.length<3||body.length>5000)return json({error:"INVALID_MESSAGE"},400);
+ const allowed=await env.DB.prepare("SELECT 1 AS ok FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id AND r.building_id=a.building_id AND r.is_active=1 JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id AND p.permission_key='manage_private_messages' JOIN building_users u ON u.id=a.user_id AND u.building_id=a.building_id WHERE a.building_id=? AND a.user_id=? LIMIT 1").bind(user.buildingId,recipientId).first();
+ if(!allowed)return json({error:"INVALID_RECIPIENT"},400);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO private_messages (id,building_id,sender_id,recipient_id,subject,body) VALUES (?,?,?,?,?,?)").bind(id,user.buildingId,user.id,recipientId,subject,body).run();
+ return json({ok:true,id},201);
+}
+async function markPrivateMessageRead(id,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const result=await env.DB.prepare("UPDATE private_messages SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND building_id=? AND recipient_id=?").bind(id,user.buildingId,user.id).run();
+ return result.meta?.changes?json({ok:true}):json({error:"MESSAGE_NOT_FOUND"},404);
+}
 async function getBuildingIssues(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT id,title,category,priority,location,description,status,manager_note,created_at,updated_at,resolved_at FROM building_issues WHERE building_id=? AND reporter_id=? ORDER BY created_at DESC").bind(user.buildingId,user.id).all();
@@ -1286,6 +1313,14 @@ export default {
         response = await getManagedBuildingIssues(request,env);
       } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/private-message-recipients" && request.method === "GET") {
+        response = await getPrivateMessageRecipients(request,env);
+      } else if (url.pathname === "/private-messages" && request.method === "GET") {
+        response = await getPrivateMessages(request,env);
+      } else if (url.pathname === "/private-messages" && request.method === "POST") {
+        response = await sendPrivateMessage(await bodyJson(request),request,env);
+      } else if (/^\/private-messages\/[^/]+\/read$/.test(url.pathname) && request.method === "POST") {
+        response = await markPrivateMessageRead(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "GET") {
         response = await getUserSuggestions(request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "POST") {
