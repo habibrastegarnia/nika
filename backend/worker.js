@@ -255,7 +255,7 @@ async function loginBuildingUser(data, env) {
   const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
   if (!validPhone(phone) || !password || password.length > 128 || !env.JWT_SECRET) return json({ error: "INVALID_CREDENTIALS" }, 401);
-  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id AND (r.end_date IS NULL OR r.end_date='') ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(phone).all();
+  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(phone).all();
   const matches = [];
   for (const row of rows.results || []) {
     let verified = false;
@@ -750,6 +750,7 @@ function chargePeriods(settings,includeOwner,includeMonthly){
 }
 async function getUserCharges(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const today=iranJalaliFullDate().date;
  const url=new URL(request.url),unitNumber=normalizeDigits(String(url.searchParams.get("unitNumber")||"")),role=url.searchParams.get("role")==="مالک"?"owner":"resident";
  if(!unitNumber)return json({error:"INVALID_UNIT"},400);
  const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,unitNumber).first();
@@ -759,7 +760,7 @@ async function getUserCharges(request,env){
  const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();
  const settings=settingsRow?JSON.parse(settingsRow.settings_json):null;
  if(!settings)return json({error:"FINANCE_NOT_CONFIGURED"},404);
- const hasResident=!!(await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND unit_id=? AND relation_type='resident' AND (end_date IS NULL OR end_date='') LIMIT 1").bind(user.buildingId,unit.id).first());
+ const hasResident=!!(await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND unit_id=? AND relation_type='resident' AND (end_date IS NULL OR end_date='' OR end_date>=?) LIMIT 1").bind(user.buildingId,unit.id,today).first());
  const vacantOwner=role==="owner"&&!hasResident;
  let periods=chargePeriods(settings,role==="owner",role==="resident"||vacantOwner);
  if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??100)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
@@ -777,6 +778,7 @@ async function getUserCharges(request,env){
 }
 async function submitChargePayment(data,request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const today=iranJalaliFullDate().date;
  const unitNumber=normalizeDigits(String(data.unitNumber||"")),role=data.role==="مالک"?"owner":"resident";
  const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,unitNumber).first();
  if(!unit)return json({error:"UNIT_NOT_FOUND"},404);
@@ -1279,6 +1281,7 @@ async function getUserProfileRequests(request,env){
 }
 async function createUserProfileRequest(data,request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const today=iranJalaliFullDate().date;
  const field=String(data.field||""),newValue=String(data.newValue||"").trim(),reason=String(data.reason||"").trim();
  if(!["phone","unit"].includes(field)||newValue.length<2||newValue.length>80||reason.length<3||reason.length>1000)return json({error:"INVALID_PROFILE_REQUEST"},400);
  let oldValue=null,relationType=null;
@@ -1288,7 +1291,7 @@ async function createUserProfileRequest(data,request,env){
   if(normalizeDigits(newValue)===normalizeDigits(oldValue))return json({error:"UNCHANGED_VALUE"},400);
  }else{
   relationType=data.relationType==="owner"?"owner":"resident";
-  const current=await env.DB.prepare("SELECT u.unit_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND (r.end_date IS NULL OR r.end_date='') ORDER BY r.created_at LIMIT 1").bind(user.buildingId,user.id,relationType).first();
+  const current=await env.DB.prepare("SELECT u.unit_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY r.created_at LIMIT 1").bind(user.buildingId,user.id,relationType,today).first();
   oldValue=current?String(current.unit_number):"";
   const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,normalizeDigits(newValue)).first();
   if(!target)return json({error:"UNIT_NOT_FOUND"},404);
@@ -1307,6 +1310,7 @@ async function getManagedProfileRequests(request,env){
 }
 async function reviewUserProfileRequest(id,data,request,env){
  const access=await requireBuildingPermission(request,env,"edit_users");if(access.error)return access.error;
+ const today=iranJalaliFullDate().date;
  const status=String(data.status||""),note=String(data.managerNote||"").trim();
  if(!["approved","rejected"].includes(status)||note.length>1000)return json({error:"INVALID_REVIEW"},400);
  const req=await env.DB.prepare("SELECT * FROM user_profile_requests WHERE id=? AND building_id=? AND status='pending'").bind(id,access.user.buildingId).first();
@@ -1319,7 +1323,7 @@ async function reviewUserProfileRequest(id,data,request,env){
   }else{
    const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(access.user.buildingId,normalizeDigits(req.new_value)).first();
    if(!target)return json({error:"UNIT_NOT_FOUND"},404);
-   const old=await env.DB.prepare("SELECT r.id FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND CAST(u.unit_number AS TEXT)=? AND (r.end_date IS NULL OR r.end_date='') LIMIT 1").bind(access.user.buildingId,req.user_id,req.relation_type,normalizeDigits(req.old_value||"")).first();
+   const old=await env.DB.prepare("SELECT r.id FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND CAST(u.unit_number AS TEXT)=? AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) LIMIT 1").bind(access.user.buildingId,req.user_id,req.relation_type,normalizeDigits(req.old_value||""),today).first();
    if(old)await env.DB.prepare("UPDATE building_user_unit_relations SET end_date=date('now'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(old.id).run();
    const duplicate=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(access.user.buildingId,req.user_id,target.id,req.relation_type).first();
    if(!duplicate)await env.DB.prepare("INSERT INTO building_user_unit_relations (id,building_id,user_id,unit_id,relation_type,start_date) VALUES (?,?,?,?,?,date('now'))").bind(crypto.randomUUID(),access.user.buildingId,req.user_id,target.id,req.relation_type).run();
