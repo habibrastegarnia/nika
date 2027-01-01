@@ -153,6 +153,21 @@ async function getBuildingUserManagerAccess(request, env) {
   return json({ hasAccess: permissions.length > 0, roles: (rows.results || []).map(r => ({ id:r.id,title:r.title })), permissions });
 }
 
+async function getDelegatedManagerContext(request,env,requiredPermissions){
+ const user=await getBuildingUserSession(request,env);if(!user)return {error:json({error:"UNAUTHORIZED"},401)};
+ const rows=await env.DB.prepare("SELECT DISTINCT p.permission_key FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id AND r.building_id=a.building_id AND r.is_active=1 JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=?").bind(user.buildingId,user.id).all();
+ const keys=new Set((rows.results||[]).map(x=>x.permission_key));
+ if(!requiredPermissions.some(key=>keys.has(key)))return {error:json({error:"FORBIDDEN"},403)};
+ const building=await env.DB.prepare("SELECT manager_id FROM buildings WHERE id=?").bind(user.buildingId).first();
+ if(!building)return {error:json({error:"BUILDING_NOT_FOUND"},404)};
+ return {user,manager:{id:building.manager_id},permissions:keys};
+}
+async function getDelegatedPermissions(request,env){
+ const context=await getDelegatedManagerContext(request,env,["manage_user_roles"]);
+ if(context.error)return context.error;
+ const rows=await env.DB.prepare("SELECT id,permission_key AS key,category,title,description FROM permissions ORDER BY category,title").all();
+ return json({permissions:rows.results||[]});
+}
 async function createBuildingUserToken(user, env) {
   const head = b64url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const body = b64url(enc.encode(JSON.stringify({
@@ -1784,6 +1799,35 @@ export default {
         response = await getUserSuggestionNotifications(request,env);
       } else if (/^\/user-suggestion-notifications\/[^/]+\/read$/.test(url.pathname) && request.method === "POST") {
         response = await markUserSuggestionNotificationRead(decodeURIComponent(url.pathname.split("/")[2]),request,env);
+      } else if (url.pathname === "/manager/building-users" && request.method === "GET") {
+        const context=await getDelegatedManagerContext(request,env,["create_user","edit_users","manage_user_roles"]);
+        response=context.error||await getUsers(context.manager,env);
+      } else if (url.pathname === "/manager/building-users" && request.method === "POST") {
+        const context=await getDelegatedManagerContext(request,env,["create_user"]);
+        response=context.error||await saveUser(await bodyJson(request),context.manager,env);
+      } else if (/^\/manager\/building-users\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        const context=await getDelegatedManagerContext(request,env,["edit_users"]);
+        response=context.error||await saveUser(await bodyJson(request),context.manager,env,decodeURIComponent(url.pathname.split("/")[3]));
+      } else if (url.pathname === "/manager/building-units" && request.method === "GET") {
+        const context=await getDelegatedManagerContext(request,env,["create_user","edit_users","manage_user_roles"]);
+        response=context.error||await getUnits(context.manager,env);
+      } else if (url.pathname === "/manager/roles" && request.method === "GET") {
+        const context=await getDelegatedManagerContext(request,env,["manage_user_roles"]);
+        response=context.error||await getManagerRoles(context.manager,env);
+      } else if (url.pathname === "/manager/roles" && request.method === "POST") {
+        const context=await getDelegatedManagerContext(request,env,["manage_user_roles"]);
+        response=context.error||await saveManagerRole(await bodyJson(request),context.manager,env);
+      } else if (/^\/manager\/roles\/[^/]+\/permissions$/.test(url.pathname) && request.method === "PUT") {
+        const context=await getDelegatedManagerContext(request,env,["manage_user_roles"]);
+        response=context.error||await saveManagerRolePermissions(await bodyJson(request),decodeURIComponent(url.pathname.split("/")[3]),context.manager,env);
+      } else if (/^\/manager\/roles\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        const context=await getDelegatedManagerContext(request,env,["manage_user_roles"]);
+        response=context.error||await saveManagerRole(await bodyJson(request),context.manager,env,decodeURIComponent(url.pathname.split("/")[3]));
+      } else if (/^\/manager\/roles\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
+        const context=await getDelegatedManagerContext(request,env,["manage_user_roles"]);
+        response=context.error||await deleteManagerRole(decodeURIComponent(url.pathname.split("/")[3]),context.manager,env);
+      } else if (url.pathname === "/manager/permissions" && request.method === "GET") {
+        response=await getDelegatedPermissions(request,env);
       } else if (url.pathname === "/manager/user-suggestions" && request.method === "GET") {
         response = await getManagedUserSuggestions(request,env);
       } else if (/^\/manager\/user-suggestions\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
