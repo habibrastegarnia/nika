@@ -83,8 +83,8 @@ async function getBuildingUserProfile(request, env) {
   ).bind(session.id,session.buildingId).first();
   if (!user) return null;
   const relationRows = await env.DB.prepare(
-    "SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? ORDER BY u.floor_number DESC,u.unit_number ASC"
-  ).bind(user.id,user.building_id).all();
+    "SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY u.floor_number DESC,u.unit_number ASC"
+  ).bind(user.id,user.building_id,iranJalaliFullDate().date).all();
   const relations = (relationRows.results || []).map(r => ({
     unitNumber:r.unit_number,
     floorNumber:r.floor_number,
