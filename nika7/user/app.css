@@ -573,3 +573,5 @@ html[data-theme="dark"] .public-composer textarea,html[data-theme="dark"] .publi
 .user-drawer-account{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
 .user-drawer-logout{color:#9c1738}
 .user-drawer-logout svg{color:#9c1738}
+
+.issue-detail-meta{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.issue-detail-meta span{padding:6px 9px;border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:10px}.issue-detail-card>p{font-size:12px;line-height:1.9;color:var(--ink);white-space:pre-wrap}
