@@ -105,8 +105,8 @@ function archiveMarkup(){
  return (canRegisterArchive?'<button class="action" data-do="archive-form">ثبت سند رسمی</button><div id="archive-form" hidden>'+card('سند جدید','<label class="field"><strong>نوع سند</strong><select id="archive-type"><option value="incoming">سند ورودی</option><option value="contract">قرارداد</option><option value="report">گزارش</option><option value="letter">نامه</option><option value="board">مصوبه هیئت‌مدیره</option></select></label><label class="field"><strong>عنوان</strong><input id="archive-title" maxlength="200"></label><label class="field"><strong>توضیحات</strong><textarea id="archive-description" maxlength="2000"></textarea></label><button class="action" data-do="archive-save">ثبت و شماره‌گذاری</button>')+'</div>':'')+(canViewArchive?'<div class="list">'+(docs||empty('سندی در بایگانی ثبت نشده است.'))+'</div>':empty('دسترسی نمایش بایگانی برای حساب شما فعال نیست.'));
 }
 function homeMarkup(){
- const funds=financeSummary?.funds||{current:{approved:0,pending:0},owner:{approved:0,pending:0}};
- const money=n=>Number(n||0).toLocaleString('fa-IR')+' تومان';
+ const funds=financeSummary?.funds||{current:{approved:null,pending:null,expenses:null,balance:null},owner:{approved:null,pending:null,expenses:null,balance:null}};
+ const money=n=>n===null||n===undefined?'—':Number(n).toLocaleString('fa-IR')+' تومان';
  const recent=privateMessages.received.slice(0,3);
  const cards=recent.length?recent.map((m,i)=>'<article class="user-message-card '+(i===0?'active':'')+'"><span class="user-message-avatar">'+escapePublicText((m.sender_name||'').slice(0,1)||'م')+'</span><div><strong>'+escapePublicText(m.sender_name||'')+'</strong><p>'+escapePublicText(m.subject)+'</p><small>'+escapePublicText(m.created_at||'')+'</small></div><span class="user-message-index">'+(i+1)+'/'+recent.length+'</span></article>').join(''):'<div class="empty-state">پیام دریافتی جدیدی ندارید.</div>';
  const date=new Intl.DateTimeFormat('fa-IR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
