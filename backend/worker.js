@@ -775,7 +775,7 @@ async function submitChargePayment(data,request,env){
  if(!keys.length||keys.length>240)return json({error:"INVALID_PERIODS"},400);
  const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>p.type==="owner"&&role!=="owner"))return json({error:"INVALID_PERIODS"},400);
  const total=selected.reduce((n,p)=>n+p.amount,0),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,"")));
- const paidAt=String(data.paidAt||"").trim(),bankTrace=String(data.bankTrace||"").trim();
+ const paidAt=normalizeDigits(String(data.paidAt||"").trim().replace(/-/g,"/")),bankTrace=String(data.bankTrace||"").trim();
  if(!Number.isSafeInteger(amount)||amount!==total||!/^\d{4}\/\d{2}\/\d{2}$/.test(paidAt)||bankTrace.length<4||bankTrace.length>80)return json({error:"INVALID_PAYMENT_DATA"},400);
  const imageMime=String(data.imageMime||"").toLowerCase(),imageBase64=String(data.imageBase64||"").replace(/^data:[^;]+;base64,/,"");
  if(imageBase64&&( !["image/jpeg","image/png","image/webp"].includes(imageMime)||imageBase64.length>700000))return json({error:"INVALID_RECEIPT_IMAGE"},413);
