@@ -1328,7 +1328,7 @@ async function reviewUserProfileRequest(id,data,request,env){
    const old=await env.DB.prepare("SELECT r.id FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND CAST(u.unit_number AS TEXT)=? AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) LIMIT 1").bind(access.user.buildingId,req.user_id,req.relation_type,normalizeDigits(req.old_value||""),today).first();
    if(old)await env.DB.prepare("UPDATE building_user_unit_relations SET end_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(today,old.id).run();
    const duplicate=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='' OR end_date>=?)").bind(access.user.buildingId,req.user_id,target.id,req.relation_type,today).first();
-   if(!duplicate)await env.DB.prepare("INSERT INTO building_user_unit_relations (id,building_id,user_id,unit_id,relation_type,start_date) VALUES (?,?,?,?,?,date('now'))").bind(crypto.randomUUID(),access.user.buildingId,req.user_id,target.id,req.relation_type).run();
+   if(!duplicate)await env.DB.prepare("INSERT INTO building_user_unit_relations (id,building_id,user_id,unit_id,relation_type,start_date) VALUES (?,?,?,?,?,?)").bind(crypto.randomUUID(),access.user.buildingId,req.user_id,target.id,req.relation_type,today).run();
   }
  }
  await env.DB.prepare("UPDATE user_profile_requests SET status=?,manager_note=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(status,note||null,access.user.id,id,access.user.buildingId).run();
