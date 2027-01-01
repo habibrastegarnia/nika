@@ -61,8 +61,12 @@ async function getManager(request, env) {
 async function getBuildingUserSession(request, env) {
   const payload = await readSignedPayload(request, env);
   if (!payload || payload.typ !== "building_user" || !payload.building_id || !payload.building_name) return null;
+  if(payload.sid){
+    await env.DB.prepare("UPDATE building_user_sessions SET last_activity_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND logged_out_at IS NULL AND last_activity_at<datetime('now','-2 minutes')").bind(payload.sid,payload.sub).run();
+  }
   return {
     id: payload.sub,
+    sessionId: payload.sid || null,
     fullName: payload.full_name || "",
     phone: payload.phone || "",
     buildingId: payload.building_id,
@@ -156,6 +160,7 @@ async function createBuildingUserToken(user, env) {
     phone: user.phone,
     building_id: user.building_id,
     building_name: user.building_name,
+    sid: user.sessionId || null,
     relations: user.relations || [],
     exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30
   })));
@@ -282,7 +287,9 @@ async function loginBuildingUser(data, env) {
     floorNumber: r.floor_number,
     relationType: r.relation_type
   }));
-  const sessionUser = { ...user, relations };
+  const sessionId=crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO building_user_sessions (id,building_id,user_id) VALUES (?,?,?)").bind(sessionId,user.building_id,user.id).run();
+  const sessionUser = { ...user, relations, sessionId };
   return json({
     ok: true,
     token: await createBuildingUserToken(sessionUser, env),
@@ -1008,6 +1015,7 @@ async function getPublicPostDetail(id,request,env){
  if(!user)return json({error:"UNAUTHORIZED"},401);
  const post=await env.DB.prepare("SELECT p.id,p.body,p.image_key,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.id=? AND p.building_id=?").bind(id,user.buildingId).first();
  if(!post)return json({error:"PUBLIC_POST_NOT_FOUND"},404);
+ await env.DB.prepare("INSERT OR IGNORE INTO public_post_views (id,building_id,post_id,user_id) VALUES (?,?,?,?)").bind(crypto.randomUUID(),user.buildingId,id,user.id).run();
  const canModerate=await hasPublicCommentModeration(user,env);
  const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,c.updated_at,c.deleted_at,c.author_id,u.full_name AS author_name FROM public_post_comments c JOIN building_users u ON u.id=c.author_id WHERE c.post_id=? AND c.building_id=? ORDER BY c.created_at,c.id").bind(id,user.buildingId).all();
  const comments=(rows.results||[]).map(c=>({...c,canEdit:c.author_id===user.id&&!c.deleted_at,canDelete:(c.author_id===user.id||canModerate)&&!c.deleted_at,isDeleted:!!c.deleted_at}));
@@ -1144,19 +1152,43 @@ async function reviewPendingBuildingUserRegistration(id,data,manager,env){
  await env.DB.prepare("UPDATE pending_building_user_registrations SET status='approved',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?").bind(manager.id,id).run();
  return json({ok:true,status:"approved",userId:result.id});
 }
+async function logoutBuildingUser(request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ if(user.sessionId)await env.DB.prepare("UPDATE building_user_sessions SET last_activity_at=CURRENT_TIMESTAMP,logged_out_at=COALESCE(logged_out_at,CURRENT_TIMESTAMP) WHERE id=? AND user_id=?").bind(user.sessionId,user.id).run();
+ return json({ok:true});
+}
 async function getManagementOverview(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const role=await env.DB.prepare("SELECT 1 AS ok FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.is_active=1 LIMIT 1").bind(user.buildingId,user.id).first();
  if(!role)return json({error:"FORBIDDEN"},403);
  const queries=[
   ["users","SELECT COUNT(*) AS n FROM building_users WHERE building_id=?"],
+  ["logins","SELECT COUNT(*) AS n FROM building_user_sessions WHERE building_id=?"],
+  ["activeUsers30d","SELECT COUNT(DISTINCT user_id) AS n FROM building_user_sessions WHERE building_id=? AND last_activity_at>=datetime('now','-30 days')"],
+  ["activeDays","SELECT COUNT(*) AS n FROM (SELECT DISTINCT user_id,date(logged_in_at) AS d FROM building_user_sessions WHERE building_id=?)"],
+  ["avgSessionMinutes","SELECT COALESCE(AVG((julianday(COALESCE(logged_out_at,last_activity_at))-julianday(logged_in_at))*1440),0) AS n FROM building_user_sessions WHERE building_id=?"],
   ["openIssues","SELECT COUNT(*) AS n FROM building_issues WHERE building_id=? AND status<>'resolved'"],
+  ["resolvedIssues","SELECT COUNT(*) AS n FROM building_issues WHERE building_id=? AND status='resolved'"],
   ["openSuggestions","SELECT COUNT(*) AS n FROM user_suggestions WHERE building_id=? AND status='open'"],
+  ["suggestions","SELECT COUNT(*) AS n FROM user_suggestions WHERE building_id=? AND type='suggestion'"],
+  ["criticisms","SELECT COUNT(*) AS n FROM user_suggestions WHERE building_id=? AND type='criticism'"],
+  ["suggestionIssues","SELECT COUNT(*) AS n FROM user_suggestions WHERE building_id=? AND type='issue'"],
+  ["pendingProfileRequests","SELECT COUNT(*) AS n FROM user_profile_requests WHERE building_id=? AND status='pending'"],
   ["openLostFound","SELECT COUNT(*) AS n FROM lost_found_items WHERE building_id=? AND status='open'"],
   ["publicPosts","SELECT COUNT(*) AS n FROM public_posts WHERE building_id=?"],
+  ["publicComments","SELECT COUNT(*) AS n FROM public_post_comments WHERE building_id=? AND deleted_at IS NULL"],
+  ["publicReactions","SELECT COUNT(*) AS n FROM public_post_reactions WHERE building_id=?"],
+  ["publicPostViews","SELECT COUNT(*) AS n FROM public_post_views WHERE building_id=?"],
+  ["privateMessages","SELECT COUNT(*) AS n FROM private_messages WHERE building_id=?"],
+  ["unreadPrivateMessages","SELECT COUNT(*) AS n FROM private_messages WHERE building_id=? AND read_at IS NULL"],
+  ["messagesToManagement","SELECT COUNT(*) AS n FROM private_messages m WHERE m.building_id=? AND EXISTS (SELECT 1 FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id AND r.is_active=1 JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id AND p.permission_key='manage_private_messages' WHERE a.building_id=m.building_id AND a.user_id=m.recipient_id)"],
+  ["managementMessagesSent","SELECT COUNT(*) AS n FROM private_messages m WHERE m.building_id=? AND EXISTS (SELECT 1 FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id AND r.is_active=1 JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id AND p.permission_key='manage_private_messages' WHERE a.building_id=m.building_id AND a.user_id=m.sender_id)"],
   ["pendingPayments","SELECT COUNT(*) AS n FROM charge_payments WHERE building_id=? AND status='pending'"]
  ];
  const out={};for(const [key,sql] of queries){const row=await env.DB.prepare(sql).bind(user.buildingId).first();out[key]=Number(row?.n)||0;}
+ const activity=await env.DB.prepare("SELECT MAX(last_activity_at) AS lastActivityAt FROM building_user_sessions WHERE building_id=?").bind(user.buildingId).first();
+ out.lastActivityAt=activity?.lastActivityAt||null;
  return json({overview:out});
 }
 async function getUserOfficialDocuments(request,env){
@@ -1528,7 +1560,7 @@ export default {
     let response;
     try {
       const sessionPayload = await readSignedPayload(request, env);
-      const isUserAcceptanceRoute = url.pathname === "/auth/user-me" || url.pathname === "/user/rules/acceptance" || url.pathname === "/health";
+      const isUserAcceptanceRoute = url.pathname === "/auth/user-me" || url.pathname === "/auth/user-logout" || url.pathname === "/user/rules/acceptance" || url.pathname === "/health";
       if (sessionPayload?.typ === "building_user" && !isUserAcceptanceRoute) {
         const gatedUser = await getBuildingUserSession(request, env);
         if (gatedUser && await hasRequiredRuleAcceptance(gatedUser, env)) {
@@ -1564,6 +1596,8 @@ export default {
       } else if (url.pathname === "/building/rule-acceptances" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getBuildingRuleAcceptances(manager, env) : json({ error:"UNAUTHORIZED" },401);
+      } else if (url.pathname === "/auth/user-logout" && request.method === "POST") {
+        response = await logoutBuildingUser(request,env);
       } else if (url.pathname === "/auth/user-me" && request.method === "GET") {
         const user = await getBuildingUserProfile(request, env);
         response = user ? json({ user }) : json({ error: "UNAUTHORIZED" }, 401);
