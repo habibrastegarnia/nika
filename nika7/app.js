@@ -1,3 +1,8 @@
+// One-time clean-session entry: clear only authentication/session keys, preserving building data and preferences.
+if(new URLSearchParams(location.search).get('fresh')==='1'){
+  ['nika7-api-token','nika7-session-kind','nika7-sessionUser','nika7-sessionIsManager','nika7-managerUser'].forEach(k=>localStorage.removeItem(k));
+  const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('fresh');history.replaceState(null,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+}
 const $=s=>document.querySelector(s);let mode='login';const auth=$('#auth'),workspace=$('#workspace'),frame=$('#appFrame');
 const get=(k,d='')=>localStorage.getItem('nika7-'+k)||d,set=(k,v)=>localStorage.setItem('nika7-'+k,v);
 const API='https://nika-app-api.habibrastegarnia.workers.dev';
