@@ -1026,14 +1026,36 @@ async function completeLostFoundDelivery(id,data,request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const mode=String(data.mode||"");
  if(!["direct","manager"].includes(mode))return json({error:"INVALID_DELIVERY_MODE"},400);
- const match=await env.DB.prepare("SELECT m.id,m.lost_item_id,m.found_item_id,m.status,l.reporter_id AS lost_reporter,f.reporter_id AS found_reporter FROM lost_found_matches m JOIN lost_found_items l ON l.id=m.lost_item_id JOIN lost_found_items f ON f.id=m.found_item_id WHERE (m.lost_item_id=? OR m.found_item_id=?) AND m.building_id=?").bind(id,id,user.buildingId).first();
+ const match=await env.DB.prepare("SELECT m.id,m.lost_item_id,m.found_item_id,m.status,m.delivery_mode,l.reporter_id AS lost_reporter,f.reporter_id AS found_reporter FROM lost_found_matches m JOIN lost_found_items l ON l.id=m.lost_item_id JOIN lost_found_items f ON f.id=m.found_item_id WHERE (m.lost_item_id=? OR m.found_item_id=?) AND m.building_id=?").bind(id,id,user.buildingId).first();
  if(!match)return json({error:"MATCH_NOT_FOUND"},404);
  if(match.status==="delivered")return json({error:"ALREADY_DELIVERED"},409);
  if(user.id!==match.lost_reporter&&user.id!==match.found_reporter)return json({error:"ONLY_PARTICIPANTS_CAN_CONFIRM"},403);
+ if(mode==="manager"){
+  if(match.delivery_mode==="manager")return json({ok:true,pendingManager:true});
+  await env.DB.batch([
+   env.DB.prepare("UPDATE lost_found_matches SET delivery_mode='manager',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='linked'").bind(match.id),
+   env.DB.prepare("INSERT INTO lost_found_history (id,match_id,building_id,actor_id,action,details) VALUES (?,?,?,?, 'delivery_mode_set', ?)").bind(crypto.randomUUID(),match.id,user.buildingId,user.id,JSON.stringify({mode:"manager"}))
+  ]);
+  return json({ok:true,pendingManager:true});
+ }
+ if(match.delivery_mode==="manager")return json({error:"MANAGER_DELIVERY_PENDING"},409);
  await env.DB.batch([
-  env.DB.prepare("UPDATE lost_found_matches SET status='delivered',delivery_mode=?,delivered_by=?,delivered_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='linked'").bind(mode,user.id,match.id),
+  env.DB.prepare("UPDATE lost_found_matches SET status='delivered',delivery_mode='direct',delivered_by=?,delivered_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='linked'").bind(user.id,match.id),
   env.DB.prepare("UPDATE lost_found_items SET status='closed',updated_at=CURRENT_TIMESTAMP WHERE id IN (?,?)").bind(match.lost_item_id,match.found_item_id),
-  env.DB.prepare("INSERT INTO lost_found_history (id,match_id,building_id,actor_id,action,details) VALUES (?,?,?,?, 'delivered', ?)").bind(crypto.randomUUID(),match.id,user.buildingId,user.id,JSON.stringify({mode}))
+  env.DB.prepare("INSERT INTO lost_found_history (id,match_id,building_id,actor_id,action,details) VALUES (?,?,?,?, 'delivered', ?)").bind(crypto.randomUUID(),match.id,user.buildingId,user.id,JSON.stringify({mode:"direct"}))
+ ]);
+ return json({ok:true});
+}
+async function confirmManagedLostFoundDelivery(id,request,env){
+ const access=await requireBuildingPermission(request,env,"manage_lost_found");if(access.error)return access.error;
+ const match=await env.DB.prepare("SELECT m.id,m.lost_item_id,m.found_item_id,m.status,m.delivery_mode FROM lost_found_matches m WHERE (m.lost_item_id=? OR m.found_item_id=?) AND m.building_id=?").bind(id,id,access.user.buildingId).first();
+ if(!match)return json({error:"MATCH_NOT_FOUND"},404);
+ if(match.status==="delivered")return json({error:"ALREADY_DELIVERED"},409);
+ if(match.delivery_mode!=="manager")return json({error:"MANAGER_DELIVERY_NOT_SELECTED"},409);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE lost_found_matches SET status='delivered',delivered_by=?,delivered_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='linked' AND delivery_mode='manager'").bind(access.user.id,match.id),
+  env.DB.prepare("UPDATE lost_found_items SET status='closed',updated_at=CURRENT_TIMESTAMP WHERE id IN (?,?)").bind(match.lost_item_id,match.found_item_id),
+  env.DB.prepare("INSERT INTO lost_found_history (id,match_id,building_id,actor_id,action,details) VALUES (?,?,?,?, 'delivered', ?)").bind(crypto.randomUUID(),match.id,access.user.buildingId,access.user.id,JSON.stringify({mode:"manager"}))
  ]);
  return json({ok:true});
 }
@@ -1741,6 +1763,8 @@ export default {
         response = await linkLostFoundItems(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (/^\/lost-found\/[^/]+\/deliver$/.test(url.pathname) && request.method === "POST") {
         response = await completeLostFoundDelivery(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (/^\/manager\/lost-found\/[^/]+\/deliver$/.test(url.pathname) && request.method === "POST") {
+        response = await confirmManagedLostFoundDelivery(decodeURIComponent(url.pathname.split("/")[3]),request,env);
       } else if (url.pathname === "/public-posts" && request.method === "GET") {
         response = await getPublicPosts(request,env);
       } else if (url.pathname === "/public-posts" && request.method === "POST") {
