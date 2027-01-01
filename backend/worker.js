@@ -703,7 +703,7 @@ async function saveFinanceSettings(data,manager,env){
  if(paymentMode==="installments"&&(!installments.length||installments.some(x=>!Number.isSafeInteger(x.amount)||x.amount<=0)||installments.reduce((n,x)=>n+x.amount,0)!==ownerAmount))return json({error:"INVALID_INSTALLMENTS"},400);
  const previousRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(b.id).first();
  const previous=previousRow?JSON.parse(previousRow.settings_json):null;
- const emptyUnitPercent=requestedEmptyPercent===null?Number(previous?.emptyUnitPercent??0):requestedEmptyPercent;
+ const emptyUnitPercent=requestedEmptyPercent===null?Number(previous?.emptyUnitPercent??100):requestedEmptyPercent;
  if(!Number.isInteger(emptyUnitPercent)||emptyUnitPercent<0||emptyUnitPercent>100)return json({error:"INVALID_EMPTY_UNIT_PERCENT"},400);
  const monthlyRules=Array.isArray(previous?.monthlyRules)?previous.monthlyRules.slice():[];
  if(previous&&Number(previous.monthlyAmount)>0&&previous.monthlyEffective){
@@ -759,7 +759,7 @@ async function getUserCharges(request,env){
  const hasResident=!!(await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND unit_id=? AND relation_type='resident' AND (end_date IS NULL OR end_date='') LIMIT 1").bind(user.buildingId,unit.id).first());
  const vacantOwner=role==="owner"&&!hasResident;
  let periods=chargePeriods(settings,role==="owner",role==="resident"||vacantOwner);
- if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??0)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
+ if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??100)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
  const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id).all();
  const rows=payments.results||[],allocations=new Map();
  for(const r of rows){if(!allocations.has(r.period_key))allocations.set(r.period_key,[]);if(r.period_key)allocations.get(r.period_key).push({status:r.status,paymentId:r.id})}
