@@ -71,6 +71,31 @@ async function getBuildingUserSession(request, env) {
   };
 }
 
+async function getBuildingUserProfile(request, env) {
+  const session = await getBuildingUserSession(request, env);
+  if (!session) return null;
+  const user = await env.DB.prepare(
+    "SELECT id,full_name,phone,building_id FROM building_users WHERE id=? AND building_id=? LIMIT 1"
+  ).bind(session.id,session.buildingId).first();
+  if (!user) return null;
+  const relationRows = await env.DB.prepare(
+    "SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? ORDER BY u.floor_number,u.unit_number,r.created_at"
+  ).bind(user.id,user.building_id).all();
+  const relations = (relationRows.results || []).map(r => ({
+    unitNumber:r.unit_number,
+    floorNumber:r.floor_number,
+    relationType:r.relation_type
+  }));
+  return {
+    id:user.id,
+    fullName:user.full_name || "",
+    phone:user.phone || "",
+    buildingId:user.building_id,
+    buildingName:session.buildingName,
+    relations
+  };
+}
+
 async function getActiveBuildingRule(buildingId, env) {
   return await env.DB.prepare("SELECT id,version,title,body,is_enforced FROM building_rules WHERE building_id=? AND is_active=1 ORDER BY version DESC LIMIT 1").bind(buildingId).first();
 }
@@ -1127,7 +1152,7 @@ export default {
         const manager = await getManager(request, env);
         response = manager ? await getBuildingRuleAcceptances(manager, env) : json({ error:"UNAUTHORIZED" },401);
       } else if (url.pathname === "/auth/user-me" && request.method === "GET") {
-        const user = await getBuildingUserSession(request, env);
+        const user = await getBuildingUserProfile(request, env);
         response = user ? json({ user }) : json({ error: "UNAUTHORIZED" }, 401);
       } else if (url.pathname === "/auth/user-manager-access" && request.method === "GET") {
         response = await getBuildingUserManagerAccess(request, env);
