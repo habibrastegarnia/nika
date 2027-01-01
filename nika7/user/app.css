@@ -535,3 +535,34 @@ html[data-theme=dark] .issue-report-item:nth-child(4) .issue-item-icon{backgroun
 html[data-theme="dark"] .public-composer,html[data-theme="dark"] .public-post-detail,html[data-theme="dark"] .public-comments,html[data-theme="dark"] .public-post-card{background:var(--surface);border-color:var(--line)}
 html[data-theme="dark"] .public-composer textarea,html[data-theme="dark"] .public-comment-compose textarea,html[data-theme="dark"] .public-edit-box textarea,html[data-theme="dark"] .public-reaction{background:#263448;border-color:#3a4a60;color:#edf1f7}
 @media(max-width:370px){.public-reactions{gap:3px}.public-reaction small{font-size:7px}.public-post-foot{font-size:8px}}
+
+
+/* Lost & found interaction */
+.lost-tabs{display:flex;gap:8px;margin:12px 0 16px;background:var(--surface-2,#f3f4f6);padding:5px;border-radius:14px}
+.lost-tabs button{flex:1;border:0;background:transparent;color:var(--muted,#777);padding:10px 6px;border-radius:10px;font:inherit}
+.lost-tabs button.active{background:var(--surface,#fff);color:var(--text,#222);box-shadow:0 2px 8px #0000000d}
+.lost-new{width:100%;margin-bottom:14px}
+.lost-list{display:grid;gap:10px}
+.lost-item-card{width:100%;display:flex;align-items:center;gap:10px;text-align:right;border:1px solid var(--border,#e7e7e7);border-radius:15px;background:var(--surface,#fff);padding:14px;color:var(--text,#222);font:inherit}
+.lost-item-copy{display:grid;gap:5px;flex:1;min-width:0}
+.lost-item-copy b{font-size:14px}
+.lost-item-copy small,.lost-meta,.lost-candidate small{font-size:11px;color:var(--muted,#777)}
+.lost-type{font-size:10px;padding:5px 8px;border-radius:8px;white-space:nowrap;background:#fce8e8;color:#9c4141}
+.lost-type.found{background:#e5f3ec;color:#327a55}
+.lost-state{font-size:10px;color:var(--muted,#777);white-space:nowrap}
+.lost-form,.lost-detail{padding:16px;margin-top:12px}
+.lost-form h3,.lost-detail h3{margin:0 0 16px;font-size:17px}
+.lost-back{border:0;background:transparent;color:var(--muted,#666);padding:8px 0;font:inherit}
+.lost-form textarea{min-height:95px}
+.lost-detail-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.lost-detail>p{line-height:1.9;font-size:13px}
+.lost-meta{display:grid;gap:8px;padding:12px 0}
+.lost-match,.lost-candidates{border-top:1px solid var(--border,#e7e7e7);margin-top:14px;padding-top:14px}
+.lost-match>p{margin:8px 0;font-weight:600}
+.lost-match small{font-size:11px;color:var(--muted,#777)}
+.lost-delivery{display:grid;gap:8px;margin-top:14px}
+.lost-delivery button,.lost-candidate button{border:1px solid var(--border,#ddd);border-radius:10px;padding:10px;background:var(--surface-2,#f7f7f7);color:var(--text,#222);font:inherit;font-size:12px}
+.lost-candidate{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border,#eee)}
+.lost-candidate>span{display:grid;gap:5px;min-width:0}
+.lost-candidate b{font-size:13px}
+.lost-delivered{margin-top:12px;color:#327a55;font-size:12px}
