@@ -118,13 +118,24 @@ if(a==='issue-list'){issueView='list';render()}
 if(a==='issue-manage-save'){const id=e.target.closest('[data-issue-id]')?.dataset.issueId,select=$('[data-issue-status="'+id+'"]'),note=$('[data-issue-note="'+id+'"]')?.value.trim();if(!id||!select)return;const btn=e.target.closest('[data-do]');btn.disabled=true;api('/manager/building-issues/'+encodeURIComponent(id),'PUT',{status:select.value,managerNote:note}).then(()=>loadUserData()).then(()=>toast('پیگیری گزارش ذخیره شد.')).catch(error=>toast(error.message)).finally(()=>{btn.disabled=false})}
 if(a==='issue-submit'){draft.description=$('#issue-desc').value.trim();draft.location=$('#issue-place').value.trim();if(!draft.category||draft.description.length<3){toast('نوع مشکل و شرح آن را وارد کنید.');return}const payload={category:draft.category,priority:draft.priority,description:draft.description,location:draft.location};const button=e.target.closest('[data-do]');button.disabled=true;api('/building-issues','POST',payload).then(()=>loadUserData()).then(()=>{draft={category:'',priority:'normal',description:'',location:''};issueView='list';toast('گزارش با موفقیت ثبت شد.');render()}).catch(error=>{toast(error.message);button.disabled=false})}
 if(a==='payment-form'){let f=$('#payment-form');f.hidden=false;$('#payment-fund').value=e.target.closest('[data-fund]')?.dataset.fund||'current';f.scrollIntoView({behavior:'smooth',block:'center'})}
-if(a==='payment-save'){let amount=$('#payment-amount').value.trim(),date=$('#payment-date').value,track=$('#payment-tracking').value.trim();if(!amount||!date||!track){toast('مبلغ، تاریخ و کد پیگیری را تکمیل کنید.');return}toast('اطلاعات پرداخت به‌صورت نمایشی ثبت شد.');$('#payment-form').hidden=true}
+if(a==='payment-save'){
+ const selected=$('[data-period-key]:checked'),periodKeys=selected.map(x=>x.dataset.periodKey),amount=selected.reduce((n,x)=>n+Number(x.dataset.periodAmount||0),0),date=$('#payment-date')?.value,track=$('#payment-tracking')?.value.trim(),account=chargeAccounts[chargeAccountIndex];
+ if(!account||!periodKeys.length||!date||!track||track.length<4){toast('دوره، تاریخ و کد پیگیری معتبر را تکمیل کنید.');return}
+ const file=$('#payment-photo')?.files?.[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>512000)){toast('تصویر باید JPG، PNG یا WEBP و حداکثر ۵۰۰ کیلوبایت باشد.');return}
+ const btn=e.target.closest('[data-do]');btn.disabled=true;
+ const readFile=file?new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('خواندن تصویر رسید ناموفق بود.'));reader.readAsDataURL(file)}):Promise.resolve('');
+ readFile.then(imageBase64=>api('/user/charge-payments','POST',{unitNumber:String(account.unitNumber),role:account.role,periodKeys,amount,paidAt:date.replaceAll('-','/'),bankTrace:track,imageMime:file?.type||'',imageBase64})).then(()=>loadUserData()).then(()=>toast('اطلاعات پرداخت برای بررسی مدیریت ثبت شد.')).catch(error=>toast(error.message)).finally(()=>{btn.disabled=false});
+}
 if(a==='lost-form'){lostView='form';render()}
 if(a==='lost-back'){lostView='list';lostCurrent=null;render()}
 if(a==='lost-save'){let title=$('#lost-title').value.trim(),location=$('#lost-place').value.trim(),itemType=$('#lost-type').value,eventDate=$('#lost-date').value.trim(),description=$('#lost-description').value.trim();if(title.length<2||description.length<3){toast('عنوان و توضیحات را کامل کنید.');return}api('/lost-found','POST',{title,location,itemType,eventDate,description}).then(()=>{lostView='list';return loadLostItems()}).then(()=>toast('گزارش ثبت شد.')).catch(error=>toast(error.message))}
 if(a==='suggestion-form'){$('#suggestion-form').hidden=false}
 if(a==='suggestion-save'){let t=$('#s-title').value.trim(),b=$('#s-body').value.trim();if(!t||b.length<3){toast('عنوان و متن را کامل کنید.');return}api('/user-suggestions','POST',{type:'suggestion',title:t,body:b,visibility:'public'}).then(()=>loadUserData()).then(()=>toast('پیشنهاد ثبت شد.')).catch(error=>toast(error.message))}
 if(a==='demo')toast('این نسخه مستقل و نمایشی است.');
+});
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-period-key]')){const total=$('[data-period-key]:checked').reduce((n,x)=>n+Number(x.dataset.periodAmount||0),0);const field=$('#payment-amount');if(field)field.value=String(total)}
+ if(e.target.id==='charge-account'){chargeAccountIndex=Number(e.target.value)||0;render()}
 });
 $('#menu-toggle').onclick=()=>{if(page==='issues'&&issueView!=='list'){issueView='list';render();return}$('#drawer').hidden=false;requestAnimationFrame(()=>$('#drawer').classList.add('open'))};
 $('#drawer').onclick=e=>{if(e.target===$('#drawer')){$('#drawer').classList.remove('open');setTimeout(()=>$('#drawer').hidden=true,250)}};
