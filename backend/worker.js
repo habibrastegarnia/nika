@@ -817,6 +817,63 @@ async function hasPublicCommentModeration(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND r.title='مدیر اجرایی' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getLostFoundItems(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const url=new URL(request.url),itemId=url.searchParams.get("item_id");
+ if(itemId){
+  const current=await env.DB.prepare("SELECT id,item_type,status FROM lost_found_items WHERE id=? AND building_id=?").bind(itemId,user.buildingId).first();
+  if(!current)return json({error:"LOST_FOUND_NOT_FOUND"},404);
+  if(current.status!=="open")return json({matches:[]});
+  const opposite=current.item_type==="lost"?"found":"lost";
+  const rows=await env.DB.prepare("SELECT i.id,i.item_type,i.title,i.location,i.event_date,i.description,i.created_at,u.full_name AS reporter_name FROM lost_found_items i JOIN building_users u ON u.id=i.reporter_id WHERE i.building_id=? AND i.item_type=? AND i.status='open' AND i.id<>? AND NOT EXISTS (SELECT 1 FROM lost_found_matches m WHERE m.lost_item_id=i.id OR m.found_item_id=i.id) ORDER BY i.created_at DESC").bind(user.buildingId,opposite,itemId).all();
+  return json({matches:rows.results||[]});
+ }
+ const rows=await env.DB.prepare("SELECT i.id,i.item_type,i.title,i.location,i.event_date,i.description,i.status,i.created_at,i.updated_at,i.reporter_id,u.full_name AS reporter_name,m.id AS match_id,m.status AS match_status,m.delivery_mode,m.delivered_at,CASE WHEN i.item_type='lost' THEN f.id ELSE l.id END AS related_item_id,CASE WHEN i.item_type='lost' THEN f.title ELSE l.title END AS related_title,CASE WHEN i.item_type='lost' THEN f.item_type ELSE l.item_type END AS related_type,CASE WHEN i.item_type='lost' THEN fu.full_name ELSE lu.full_name END AS related_reporter_name FROM lost_found_items i JOIN building_users u ON u.id=i.reporter_id LEFT JOIN lost_found_matches m ON (m.lost_item_id=i.id OR m.found_item_id=i.id) LEFT JOIN lost_found_items l ON l.id=m.lost_item_id LEFT JOIN lost_found_items f ON f.id=m.found_item_id LEFT JOIN building_users lu ON lu.id=l.reporter_id LEFT JOIN building_users fu ON fu.id=f.reporter_id WHERE i.building_id=? ORDER BY i.created_at DESC").bind(user.buildingId).all();
+ return json({items:(rows.results||[]).map(x=>({...x,canLink:x.reporter_id===user.id&&!x.match_id&&x.status==='open',canDeliver:!!x.match_id&&x.match_status==='linked'&&(x.reporter_id===user.id||true)}))});
+}
+async function createLostFoundItem(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const type=String(data.itemType||"");const title=String(data.title||"").trim(),description=String(data.description||"").trim(),location=String(data.location||"").trim(),eventDate=String(data.eventDate||"").trim();
+ if(!["lost","found"].includes(type)||title.length<2||title.length>120||description.length<3||description.length>1500||location.length>160||eventDate.length>20)return json({error:"INVALID_LOST_FOUND_ITEM"},400);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO lost_found_items (id,building_id,reporter_id,item_type,title,location,event_date,description,status) VALUES (?,?,?,?,?,?,?,?, 'open')").bind(id,user.buildingId,user.id,type,title,location||null,eventDate||null,description).run();
+ return json({ok:true,id},201);
+}
+async function linkLostFoundItems(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const otherId=String(data.relatedItemId||"");
+ if(!otherId||otherId===id)return json({error:"INVALID_MATCH"},400);
+ const pair=await env.DB.prepare("SELECT id,building_id,reporter_id,item_type,status FROM lost_found_items WHERE id IN (?,?) AND building_id=?").bind(id,otherId,user.buildingId).all();
+ if((pair.results||[]).length!==2)return json({error:"LOST_FOUND_NOT_FOUND"},404);
+ const first=pair.results.find(x=>x.id===id),second=pair.results.find(x=>x.id===otherId);
+ if(!first||!second||first.item_type===second.item_type||first.status!=="open"||second.status!=="open")return json({error:"ITEMS_NOT_MATCHABLE"},409);
+ if(first.reporter_id!==user.id&&second.reporter_id!==user.id)return json({error:"ONLY_REPORTERS_CAN_LINK"},403);
+ const existing=await env.DB.prepare("SELECT id FROM lost_found_matches WHERE lost_item_id IN (?,?) OR found_item_id IN (?,?)").bind(id,otherId,id,otherId).first();
+ if(existing)return json({error:"ITEM_ALREADY_LINKED"},409);
+ const lostId=first.item_type==="lost"?id:otherId,foundId=first.item_type==="found"?id:otherId,matchId=crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO lost_found_matches (id,building_id,lost_item_id,found_item_id,linked_by) VALUES (?,?,?,?,?)").bind(matchId,user.buildingId,lostId,foundId,user.id),
+  env.DB.prepare("UPDATE lost_found_items SET status='claimed',updated_at=CURRENT_TIMESTAMP WHERE id IN (?,?) AND building_id=?").bind(id,otherId,user.buildingId),
+  env.DB.prepare("INSERT INTO lost_found_history (id,match_id,building_id,actor_id,action,details) VALUES (?,?,?,?, 'linked', ?)").bind(crypto.randomUUID(),matchId,user.buildingId,user.id,JSON.stringify({lostItemId:lostId,foundItemId:foundId}))
+ ]);
+ return json({ok:true,matchId});
+}
+async function completeLostFoundDelivery(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const mode=String(data.mode||"");
+ if(!["direct","manager"].includes(mode))return json({error:"INVALID_DELIVERY_MODE"},400);
+ const match=await env.DB.prepare("SELECT m.id,m.lost_item_id,m.found_item_id,m.status,l.reporter_id AS lost_reporter,f.reporter_id AS found_reporter FROM lost_found_matches m JOIN lost_found_items l ON l.id=m.lost_item_id JOIN lost_found_items f ON f.id=m.found_item_id WHERE (m.lost_item_id=? OR m.found_item_id=?) AND m.building_id=?").bind(id,id,user.buildingId).first();
+ if(!match)return json({error:"MATCH_NOT_FOUND"},404);
+ if(match.status==="delivered")return json({error:"ALREADY_DELIVERED"},409);
+ if(user.id!==match.lost_reporter&&user.id!==match.found_reporter)return json({error:"ONLY_PARTICIPANTS_CAN_CONFIRM"},403);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE lost_found_matches SET status='delivered',delivery_mode=?,delivered_by=?,delivered_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='linked'").bind(mode,user.id,match.id),
+  env.DB.prepare("UPDATE lost_found_items SET status='closed',updated_at=CURRENT_TIMESTAMP WHERE id IN (?,?)").bind(match.lost_item_id,match.found_item_id),
+  env.DB.prepare("INSERT INTO lost_found_history (id,match_id,building_id,actor_id,action,details) VALUES (?,?,?,?, 'delivered', ?)").bind(crypto.randomUUID(),match.id,user.buildingId,user.id,JSON.stringify({mode}))
+ ]);
+ return json({ok:true});
+}
+
 async function getPublicPosts(request,env){
  const user=await getBuildingUserSession(request,env);
  if(!user)return json({error:"UNAUTHORIZED"},401);
@@ -1149,6 +1206,14 @@ export default {
         response = await saveEmergencyContact(await bodyJson(request),request,env,decodeURIComponent(url.pathname.split("/")[2]));
       } else if (/^\/emergency-contacts\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
         response = await deleteEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),request,env);
+      } else if (url.pathname === "/lost-found" && request.method === "GET") {
+        response = await getLostFoundItems(request,env);
+      } else if (url.pathname === "/lost-found" && request.method === "POST") {
+        response = await createLostFoundItem(await bodyJson(request),request,env);
+      } else if (/^\\/lost-found\\/[^/]+\\/link$/.test(url.pathname) && request.method === "POST") {
+        response = await linkLostFoundItems(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (/^\\/lost-found\\/[^/]+\\/deliver$/.test(url.pathname) && request.method === "POST") {
+        response = await completeLostFoundDelivery(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (url.pathname === "/public-posts" && request.method === "GET") {
         response = await getPublicPosts(request,env);
       } else if (url.pathname === "/public-posts" && request.method === "POST") {
