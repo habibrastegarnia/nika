@@ -1407,13 +1407,18 @@ async function createUserProfileRequest(data,request,env){
  await env.DB.prepare("INSERT INTO user_profile_requests (id,building_id,user_id,field_key,old_value,new_value,relation_type,reason) VALUES (?,?,?,?,?,?,?,?)").bind(id,user.buildingId,user.id,field,oldValue,newValue,relationType,reason).run();
  return json({ok:true,id},201);
 }
+async function requireProfileRequestPermission(request,env){
+ const reviewAccess=await requireBuildingPermission(request,env,"review_user_requests");
+ if(!reviewAccess.error)return reviewAccess;
+ return await requireBuildingPermission(request,env,"edit_users");
+}
 async function getManagedProfileRequests(request,env){
- const access=await requireBuildingPermission(request,env,"edit_users");if(access.error)return access.error;
+ const access=await requireProfileRequestPermission(request,env);if(access.error)return access.error;
  const rows=await env.DB.prepare("SELECT r.*,u.full_name AS user_name,u.phone AS user_phone FROM user_profile_requests r JOIN building_users u ON u.id=r.user_id WHERE r.building_id=? ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC").bind(access.user.buildingId).all();
  return json({requests:rows.results||[]});
 }
 async function reviewUserProfileRequest(id,data,request,env){
- const access=await requireBuildingPermission(request,env,"edit_users");if(access.error)return access.error;
+ const access=await requireProfileRequestPermission(request,env);if(access.error)return access.error;
  const today=iranJalaliFullDate().date;
  const status=String(data.status||""),note=String(data.managerNote||"").trim();
  if(!["approved","rejected"].includes(status)||note.length>1000)return json({error:"INVALID_REVIEW"},400);
