@@ -1824,8 +1824,10 @@ export default {
       } else if (/^\/user-suggestion-notifications\/[^/]+\/read$/.test(url.pathname) && request.method === "POST") {
         response = await markUserSuggestionNotificationRead(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/manager/building-users" && request.method === "GET") {
-        const context=await getDelegatedManagerContext(request,env,["create_user","edit_users","manage_user_roles"]);
-        response=context.error||await getUsers(context.manager,env);
+        const context=await getDelegatedManagerContext(request,env,["edit_users","manage_user_roles"]);
+        if(context.error)response=context.error;
+        else if(context.permissions.has("edit_users"))response=await getUsers(context.manager,env);
+        else {const rows=await env.DB.prepare("SELECT id,full_name,phone,is_board_member FROM building_users WHERE building_id=? ORDER BY full_name").bind(context.user.buildingId).all();response=json({users:(rows.results||[]).map(u=>({...u,relations:[]}))});}
       } else if (url.pathname === "/manager/building-users" && request.method === "POST") {
         const context=await getDelegatedManagerContext(request,env,["create_user"]);
         response=context.error||await saveUser(await bodyJson(request),context.manager,env);
