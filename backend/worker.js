@@ -1039,6 +1039,18 @@ async function getBuildingFinanceSummary(request,env){
  for(const row of rows.results||[]){const target=summary[row.fund];if(target){target[row.status]=Number(row.amount)||0;target.payments+=Number(row.payments)||0;}}
  return json({funds:summary,asOf:new Date().toISOString(),includesExpenses:false});
 }
+async function createBuildingRule(data,request,env){
+ const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
+ const title=String(data.title||"").trim(),body=String(data.body||"").trim(),enforced=data.enforced===true;
+ if(title.length<2||title.length>200||body.length<10||body.length>12000)return json({error:"INVALID_RULE"},400);
+ const row=await env.DB.prepare("SELECT COALESCE(MAX(version),0)+1 AS next_version FROM building_rules WHERE building_id=?").bind(access.user.buildingId).first();
+ const version=Number(row?.next_version)||1,id=crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare("UPDATE building_rules SET is_active=0 WHERE building_id=? AND is_active=1").bind(access.user.buildingId),
+  env.DB.prepare("INSERT INTO building_rules (id,building_id,version,title,body,is_active,is_enforced) VALUES (?,?,?,?,?,1,?)").bind(id,access.user.buildingId,version,title,body,enforced?1:0)
+ ]);
+ return json({ok:true,id,version},201);
+}
 async function getBuildingRulesForUser(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT id,version,title,body,is_enforced,created_at FROM building_rules WHERE building_id=? AND is_active=1 ORDER BY version DESC").bind(user.buildingId).all();
@@ -1489,6 +1501,8 @@ export default {
         response = await registerUserOfficialDocument(await bodyJson(request),request,env);
       } else if (url.pathname === "/building/finance-summary" && request.method === "GET") {
         response = await getBuildingFinanceSummary(request,env);
+      } else if (url.pathname === "/building/rules" && request.method === "POST") {
+        response = await createBuildingRule(await bodyJson(request),request,env);
       } else if (url.pathname === "/building/rules" && request.method === "GET") {
         response = await getBuildingRulesForUser(request,env);
       } else if (url.pathname === "/building-events" && request.method === "GET") {
