@@ -1179,6 +1179,12 @@ async function registerUserOfficialDocument(data,request,env){
  let result;try{result=await env.DB.batch(statements)}catch(error){if(/UNIQUE constraint failed: official_documents/i.test(String(error?.message||error)))return json({error:"DOCUMENT_SEQUENCE_LIMIT_REACHED"},409);throw error}
  const document=result?.[1]?.results?.[0];return document?json({ok:true,document},201):json({error:"DOCUMENT_SEQUENCE_LIMIT_REACHED"},409);
 }
+async function getBuildingFinancialReports(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const income=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,a.period_key,a.period_label,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status='approved' GROUP BY fund,a.period_key,a.period_label ORDER BY a.period_key DESC LIMIT 48").bind(user.buildingId).all();
+ const expenses=await env.DB.prepare("SELECT e.fund,e.category_id,COALESCE(c.name,'بدون سرفصل') AS category_name,SUM(e.amount) AS amount,COUNT(*) AS records FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? GROUP BY e.fund,e.category_id,c.name ORDER BY e.fund,c.name").bind(user.buildingId).all();
+ return json({income:income.results||[],expenses:expenses.results||[]});
+}
 async function getBuildingFinanceSummary(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,p.status,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status IN ('approved','pending') GROUP BY fund,p.status").bind(user.buildingId).all();
@@ -1668,6 +1674,8 @@ export default {
         response = await getUserOfficialDocuments(request,env);
       } else if (url.pathname === "/user/official-documents" && request.method === "POST") {
         response = await registerUserOfficialDocument(await bodyJson(request),request,env);
+      } else if (url.pathname === "/building/financial-reports" && request.method === "GET") {
+        response = await getBuildingFinancialReports(request,env);
       } else if (url.pathname === "/building/finance-summary" && request.method === "GET") {
         response = await getBuildingFinanceSummary(request,env);
       } else if (url.pathname === "/building/rules" && request.method === "POST") {
