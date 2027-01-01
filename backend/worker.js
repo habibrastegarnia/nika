@@ -255,6 +255,7 @@ async function login(data, env) {
 async function loginBuildingUser(data, env) {
   const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
+  const today=iranJalaliFullDate().date;
   if (!validPhone(phone) || !password || password.length > 128 || !env.JWT_SECRET) return json({ error: "INVALID_CREDENTIALS" }, 401);
   const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(today,phone).all();
   const matches = [];
@@ -1325,8 +1326,8 @@ async function reviewUserProfileRequest(id,data,request,env){
    const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(access.user.buildingId,normalizeDigits(req.new_value)).first();
    if(!target)return json({error:"UNIT_NOT_FOUND"},404);
    const old=await env.DB.prepare("SELECT r.id FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND CAST(u.unit_number AS TEXT)=? AND (r.end_date IS NULL OR r.end_date='' OR r.end_date>=?) LIMIT 1").bind(access.user.buildingId,req.user_id,req.relation_type,normalizeDigits(req.old_value||""),today).first();
-   if(old)await env.DB.prepare("UPDATE building_user_unit_relations SET end_date=date('now'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(old.id).run();
-   const duplicate=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(access.user.buildingId,req.user_id,target.id,req.relation_type).first();
+   if(old)await env.DB.prepare("UPDATE building_user_unit_relations SET end_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(today,old.id).run();
+   const duplicate=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='' OR end_date>=?)").bind(access.user.buildingId,req.user_id,target.id,req.relation_type,today).first();
    if(!duplicate)await env.DB.prepare("INSERT INTO building_user_unit_relations (id,building_id,user_id,unit_id,relation_type,start_date) VALUES (?,?,?,?,?,date('now'))").bind(crypto.randomUUID(),access.user.buildingId,req.user_id,target.id,req.relation_type).run();
   }
  }
