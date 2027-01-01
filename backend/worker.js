@@ -993,6 +993,21 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getManagementOverview(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const role=await env.DB.prepare("SELECT 1 AS ok FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.is_active=1 LIMIT 1").bind(user.buildingId,user.id).first();
+ if(!role)return json({error:"FORBIDDEN"},403);
+ const queries=[
+  ["users","SELECT COUNT(*) AS n FROM building_users WHERE building_id=?"],
+  ["openIssues","SELECT COUNT(*) AS n FROM building_issues WHERE building_id=? AND status<>'resolved'"],
+  ["openSuggestions","SELECT COUNT(*) AS n FROM user_suggestions WHERE building_id=? AND status='open'"],
+  ["openLostFound","SELECT COUNT(*) AS n FROM lost_found_items WHERE building_id=? AND status='open'"],
+  ["publicPosts","SELECT COUNT(*) AS n FROM public_posts WHERE building_id=?"],
+  ["pendingPayments","SELECT COUNT(*) AS n FROM charge_payments WHERE building_id=? AND status='pending'"]
+ ];
+ const out={};for(const [key,sql] of queries){const row=await env.DB.prepare(sql).bind(user.buildingId).first();out[key]=Number(row?.n)||0;}
+ return json({overview:out});
+}
 async function getUserOfficialDocuments(request,env){
  const access=await requireBuildingPermission(request,env,"view_official_archive");if(access.error)return access.error;
  const url=new URL(request.url),type=url.searchParams.get("type")||"",query=String(url.searchParams.get("q")||"").trim().slice(0,120);
@@ -1466,6 +1481,8 @@ export default {
         response = await getManagedBuildingIssues(request,env);
       } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/manager/overview" && request.method === "GET") {
+        response = await getManagementOverview(request,env);
       } else if (url.pathname === "/user/official-documents" && request.method === "GET") {
         response = await getUserOfficialDocuments(request,env);
       } else if (url.pathname === "/user/official-documents" && request.method === "POST") {
