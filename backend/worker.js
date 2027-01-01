@@ -296,10 +296,11 @@ async function loginBuildingUser(data, env) {
 async function saveBuilding(data, manager, env) {
   const name = String(data.name || "").trim();
   const address = String(data.address || "").trim();
+  const phone = normalizeDigits(String(data.phone || "").trim());
   const floors = Number(data.residentialFloors);
   const parking = Number(data.parkingFloors ?? 0);
   const perFloor = data.unitsPerFloor;
-  if (name.length < 2 || name.length > 160 || address.length < 5 || address.length > 1000 ||
+  if (name.length < 2 || name.length > 160 || address.length < 5 || address.length > 1000 || (phone && !validPhone(phone)) ||
       !Number.isInteger(floors) || floors < 1 || floors > 100 || !Number.isInteger(parking) || parking < 0 || parking > 20 ||
       !Array.isArray(perFloor) || perFloor.length !== floors || perFloor.some(n => !Number.isInteger(n) || n < 1 || n > 100)) {
     return json({ error: "INVALID_BUILDING_DATA" }, 400);
@@ -319,7 +320,7 @@ async function saveBuilding(data, manager, env) {
   const existing = await env.DB.prepare("SELECT id,residential_floors FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (existing) return json({ error: "BUILDING_ALREADY_EXISTS" }, 409);
   const buildingId = crypto.randomUUID();
-  const statements = [env.DB.prepare("INSERT INTO buildings (id,manager_id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data) VALUES (?,?,?,?,?,?,?,?,?)").bind(buildingId, manager.id, name, address, floors, parking, total, logoMime, logoBytes), env.DB.prepare("INSERT INTO building_rules (id,building_id,version,title,body,is_active,is_enforced) VALUES (?,?,1,?,?,1,0)").bind(crypto.randomUUID(),buildingId,"قوانین و مقررات اولیه ساختمان","تمامی مالکان، ساکنان و استفاده‌کنندگان از واحدهای ساختمان موظف‌اند قوانین و مقررات ساختمان و کلیه مصوبات هیأت‌مدیره را رعایت کنند. این تعهد در تمام مدت مالکیت یا سکونت و ارتباط با ساختمان لازم‌الرعایه است.")];
+  const statements = [env.DB.prepare("INSERT INTO buildings (id,manager_id,name,address,phone,residential_floors,parking_floors,total_units,logo_mime,logo_data) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(buildingId, manager.id, name, address, phone||null, floors, parking, total, logoMime, logoBytes), env.DB.prepare("INSERT INTO building_rules (id,building_id,version,title,body,is_active,is_enforced) VALUES (?,?,1,?,?,1,0)").bind(crypto.randomUUID(),buildingId,"قوانین و مقررات اولیه ساختمان","تمامی مالکان، ساکنان و استفاده‌کنندگان از واحدهای ساختمان موظف‌اند قوانین و مقررات ساختمان و کلیه مصوبات هیأت‌مدیره را رعایت کنند. این تعهد در تمام مدت مالکیت یا سکونت و ارتباط با ساختمان لازم‌الرعایه است.")];
   for (let i = 0; i < floors; i++) {
     statements.push(env.DB.prepare("INSERT INTO building_floors (id,building_id,floor_number,units_count) VALUES (?,?,?,?)").bind(crypto.randomUUID(), buildingId, i + 1, perFloor[i]));
     for (let unit = 1; unit <= perFloor[i]; unit++) {
@@ -360,8 +361,8 @@ async function updateBuilding(data, manager, env) {
     try { logoBytes = unb64(raw); } catch { return json({ error: "INVALID_LOGO" }, 400); }
     if (logoBytes.byteLength > 200000) return json({ error: "LOGO_TOO_LARGE" }, 413);
   }
-  await env.DB.prepare("UPDATE buildings SET name=?,address=?,parking_floors=?,logo_mime=COALESCE(?,logo_mime),logo_data=COALESCE(?,logo_data),updated_at=CURRENT_TIMESTAMP WHERE id=? AND manager_id=?")
-    .bind(name, address, parking, logoMime, logoBytes, existing.id, manager.id).run();
+  await env.DB.prepare("UPDATE buildings SET name=?,address=?,phone=?,parking_floors=?,logo_mime=COALESCE(?,logo_mime),logo_data=COALESCE(?,logo_data),updated_at=CURRENT_TIMESTAMP WHERE id=? AND manager_id=?")
+    .bind(name, address, phone||null, parking, logoMime, logoBytes, existing.id, manager.id).run();
   return await getBuilding(manager, env);
 }
 
@@ -559,16 +560,16 @@ async function deleteManagerRole(id, manager, env) {
 }
 
 async function getBuildingForUser(user, env) {
-  const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE id = ?").bind(user.buildingId).first();
+  const building = await env.DB.prepare("SELECT id,name,address,phone,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE id = ?").bind(user.buildingId).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const floors = await env.DB.prepare("SELECT floor_number,units_count FROM building_floors WHERE building_id = ? ORDER BY floor_number").bind(building.id).all();
-  const result = { id: building.id, name: building.name, address: building.address, residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
+  const result = { id: building.id, name: building.name, address: building.address, phone: building.phone||'', residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
   if (building.logo_data) result.logoBase64 = b64(new Uint8Array(building.logo_data));
   return json({ building: result });
 }
 
 async function getBuilding(manager, env) {
-  const building = await env.DB.prepare("SELECT id,name,address,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
+  const building = await env.DB.prepare("SELECT id,name,address,phone,residential_floors,parking_floors,total_units,logo_mime,logo_data,created_at,updated_at FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const floors = await env.DB.prepare("SELECT floor_number,units_count FROM building_floors WHERE building_id = ? ORDER BY floor_number").bind(building.id).all();
   const result = { id: building.id, name: building.name, address: building.address, residentialFloors: building.residential_floors, parkingFloors: building.parking_floors, totalUnits: building.total_units, unitsPerFloor: (floors.results || []).map(x => x.units_count), hasLogo: !!building.logo_data, logoMime: building.logo_mime, createdAt: building.created_at, updatedAt: building.updated_at };
