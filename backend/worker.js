@@ -695,6 +695,7 @@ async function saveFinanceSettings(data,manager,env){
  const monthlyAmount=num(data.monthlyAmount),ownerAmount=num(data.ownerAmount);
  const currency=data.currency==="rial"?"rial":"toman";
  const requestedEmptyPercent=data.emptyUnitPercent===undefined?null:num(data.emptyUnitPercent);
+ const requestedCurrentOpening=data.currentOpeningBalance===undefined?null:num(data.currentOpeningBalance),requestedOwnerOpening=data.ownerOpeningBalance===undefined?null:num(data.ownerOpeningBalance);
  const monthlyEffective=String(data.monthlyEffective||"").trim(),monthlyDue=parseMonthlyDueDay(data.monthlyDue),ownerEffective=String(data.ownerEffective||"").trim(),ownerDue=String(data.ownerDue||"").trim();
  const effectiveParts=parseJalaliDate(monthlyEffective);
  const paymentMode=data.paymentMode==="installments"?"installments":"once";
@@ -704,6 +705,8 @@ async function saveFinanceSettings(data,manager,env){
  const previousRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(b.id).first();
  const previous=previousRow?JSON.parse(previousRow.settings_json):null;
  const emptyUnitPercent=requestedEmptyPercent===null?Number(previous?.emptyUnitPercent??100):requestedEmptyPercent;
+ const currentOpeningBalance=requestedCurrentOpening===null?Number(previous?.currentOpeningBalance??0):requestedCurrentOpening,ownerOpeningBalance=requestedOwnerOpening===null?Number(previous?.ownerOpeningBalance??0):requestedOwnerOpening;
+ if(!Number.isSafeInteger(currentOpeningBalance)||currentOpeningBalance<0||!Number.isSafeInteger(ownerOpeningBalance)||ownerOpeningBalance<0)return json({error:"INVALID_OPENING_BALANCE"},400);
  if(!Number.isInteger(emptyUnitPercent)||emptyUnitPercent<0||emptyUnitPercent>100)return json({error:"INVALID_EMPTY_UNIT_PERCENT"},400);
  const monthlyRules=Array.isArray(previous?.monthlyRules)?previous.monthlyRules.slice():[];
  if(previous&&Number(previous.monthlyAmount)>0&&previous.monthlyEffective){
@@ -715,7 +718,7 @@ async function saveFinanceSettings(data,manager,env){
   if(!monthlyRules.some(x=>Number(x.amount)===current.amount&&String(x.effective)===current.effective&&String(x.dueDay)===current.dueDay))monthlyRules.push(current);
  }
  monthlyRules.sort((a,b)=>String(a.effective).localeCompare(String(b.effective)));
- const settings={currency,monthlyAmount,monthlyEffective:effectiveParts?.value||monthlyEffective,monthlyDue,monthlyRules,emptyUnitPercent,ownerAmount,ownerEffective,ownerDue,paymentMode,installments};
+ const settings={currency,monthlyAmount,monthlyEffective:effectiveParts?.value||monthlyEffective,monthlyDue,monthlyRules,emptyUnitPercent,currentOpeningBalance,ownerOpeningBalance,ownerAmount,ownerEffective,ownerDue,paymentMode,installments};
  await env.DB.prepare("INSERT INTO finance_settings (building_id,settings_json,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(building_id) DO UPDATE SET settings_json=excluded.settings_json,updated_at=CURRENT_TIMESTAMP").bind(b.id,JSON.stringify(settings)).run();
  return json({ok:true,settings});
 }
@@ -1181,11 +1184,13 @@ async function getBuildingFinanceSummary(request,env){
  const rows=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,p.status,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status IN ('approved','pending') GROUP BY fund,p.status").bind(user.buildingId).all();
  const summary={current:{approved:0,pending:0,payments:0,expenses:0,balance:0},owner:{approved:0,pending:0,payments:0,expenses:0,balance:0}};
  for(const row of rows.results||[]){const target=summary[row.fund];if(target){target[row.status]=Number(row.amount)||0;target.payments+=Number(row.payments)||0;}}
+ const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();const settings=settingsRow?JSON.parse(settingsRow.settings_json):{};
+ summary.current.openingBalance=Number(settings.currentOpeningBalance)||0;summary.owner.openingBalance=Number(settings.ownerOpeningBalance)||0;
  const expenseRows=await env.DB.prepare("SELECT fund,SUM(amount) AS amount FROM building_expenses WHERE building_id=? GROUP BY fund").bind(user.buildingId).all();
  for(const row of expenseRows.results||[]){if(summary[row.fund])summary[row.fund].expenses=Number(row.amount)||0;}
- for(const fund of Object.values(summary))fund.balance=fund.approved-fund.expenses;
+ for(const fund of Object.values(summary))fund.balance=fund.openingBalance+fund.approved-fund.expenses;
  const latest=await env.DB.prepare("SELECT e.id,e.fund,e.title,e.amount,e.paid_at,e.description,c.name AS category_name FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? ORDER BY e.paid_at DESC,e.created_at DESC LIMIT 50").bind(user.buildingId).all();
- return json({funds:summary,expenses:latest.results||[],asOf:new Date().toISOString(),includesOpeningBalance:false});
+ return json({funds:summary,expenses:latest.results||[],asOf:new Date().toISOString(),includesOpeningBalance:true});
 }
 async function getBuildingExpenses(manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
