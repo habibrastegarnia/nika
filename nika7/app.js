@@ -5,7 +5,7 @@ if(new URLSearchParams(location.search).get('fresh')==='1'){
 }
 const $=s=>document.querySelector(s);let mode='login';const auth=$('#auth'),workspace=$('#workspace'),frame=$('#appFrame');
 const get=(k,d='')=>localStorage.getItem('nika7-'+k)||d,set=(k,v)=>localStorage.setItem('nika7-'+k,v);
-const API='https://nika-app-api.habibrastegarnia.workers.dev';
+const API='/api';
 async function api(path,data,token){let r;try{r=await fetch(API+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(data?{body:JSON.stringify(data)}:{})})}catch(e){const x=new Error(e?.message||'Failed to fetch');x.name=e?.name||'FetchError';x.diag={stage:'fetch',endpoint:path};throw x}let result={};try{result=await r.json()}catch(e){const x=new Error('پاسخ سرور JSON معتبر نیست');x.diag={stage:'response-parse',endpoint:path,status:r.status};throw x}if(!r.ok){const x=new Error(result.message||result.error||'خطا در ارتباط با سرور');x.diag={stage:'http-response',endpoint:path,status:r.status,code:result.error||result.code||''};throw x}return result;}
 const toast=t=>{let x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)};
 function title(){let n=get('buildingName','مدیریت ساختمان');$('#brandTitle').textContent=n;$('#brandSub').textContent='سامانه یکپارچه ساختمان'}
