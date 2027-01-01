@@ -7,20 +7,20 @@ async function loadUserData(){
  currentUser=null;hasManagementAccess=false;
  if(!localStorage.getItem('nika7-api-token')){render();return;}
  const requests=await Promise.allSettled([
-  api('/auth/user-me'),api('/building'),api('/auth/user-manager-access'),api('/user-suggestions'),api('/emergency-contacts')
+  api('/auth/user-me'),api('/building'),api('/auth/user-manager-access'),api('/user-suggestions'),api('/emergency-contacts'),api('/building-issues')
  ]);
- const [identity,building,access,suggestionData,contactData]=requests;
+ const [identity,building,access,suggestionData,contactData,issueData]=requests;
  if(identity.status==='fulfilled'&&identity.value.user){currentUser=identity.value.user;}
  else {currentUser=null;toast('دریافت اطلاعات حساب از سرور ناموفق بود.');}
  if(building.status==='fulfilled'){buildingData=building.value.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name);}
  hasManagementAccess=access.status==='fulfilled'&&!!access.value.hasAccess;
  suggestions=suggestionData.status==='fulfilled'?(suggestionData.value.topics||[]).map(t=>({id:t.id,title:t.title,body:t.body,status:t.status==='closed'?'done':'pending',date:t.created_at||'',type:t.type})):[];
- emergencyContacts=contactData.status==='fulfilled'?(contactData.value.contacts||[]):[];
+ emergencyContacts=contactData.status==='fulfilled'?(contactData.value.contacts||[]):[];\n issues=issueData.status==='fulfilled'?(issueData.value.issues||[]).map(x=>({...x,date:x.created_at||'',icon:(x.category||'').includes('آب')?'drop':(x.category||'').includes('برق')?'bolt':'tools'})):[];
  render();
 }
 const names={home:'خانه',profile:'صفحه کاربری',messages:'پیام‌ها',charge:'پرداخت شارژ',issues:'گزارش مشکلات ساختمان',suggestions:'پیشنهادها و انتقادات',lost:'اشیای گمشده و پیداشده',calendar:'تقویم ساختمان',rules:'قوانین و مقررات',building:'اطلاعات ساختمان',emergency:'شماره‌های ضروری',about:'درباره ساختمان',polls:'نظرسنجی‌ها',manager:'پنل مدیریت',mcontacts:'مدیریت شماره‌های ضروری',msuggestions:'مدیریت پیشنهادها و انتقادات',missues:'مدیریت گزارش مشکلات ساختمان',mrules:'مدیریت قوانین ساختمان',mlost:'مدیریت اشیای گمشده',reports:'گزارش‌ها',financial:'گزارش‌های مالی',archive:'اسناد و بایگانی'};
 let hasManagementAccess=false,currentUser=null,buildingData=null,emergencyContacts=[];let slideIndex=0,messageSlideIndex=0,page='home',issueView='list',draft={category:'',priority:'normal',description:'',location:''},selected=0,msgTab='received',lostTab='all',publicPosts=[],publicView='list',publicPostDetail=null,publicEditCommentId=null;
-let issues=[{id:'۱۴۰۳-۰۸۷',title:'خرابی چراغ راهرو طبقه سوم',status:'reviewing',location:'طبقه سوم',date:'امروز',icon:'bolt'},{id:'۱۴۰۳-۰۷۶',title:'نشتی آب پارکینگ',status:'resolved',location:'پارکینگ',date:'دیروز',icon:'drop'},{id:'۱۴۰۳-۰۷۴',title:'خرابی درب ورودی',status:'referred',location:'ورودی ساختمان',date:'۲ روز قبل',icon:'tools'},{id:'۱۴۰۳-۰۷۲',title:'قطعی مکرر برق طبقه دوم',status:'new',location:'طبقه دوم',date:'۳ روز قبل',icon:'bolt'}];
+let issues=[];
 let messages=[{type:'received',title:'پاسخ به درخواست شما',from:'مدیریت ساختمان',date:'امروز'},{type:'sent',title:'درخواست بررسی روشنایی',from:'شما',date:'دیروز'},{type:'public',title:'بازدید دوره‌ای آسانسور',from:'اطلاعیه عمومی',date:'۲ روز قبل'}];
 let suggestions=[{title:'نصب آینه در خروجی پارکینگ',status:'pending',date:'امروز'},{title:'افزایش نور محوطه',status:'done',date:'۲ روز قبل'}];
 let lost=[{title:'کلید با جاکلیدی مشکی',type:'found',place:'لابی',date:'امروز'},{title:'کارت بانکی',type:'lost',place:'پارکینگ',date:'دیروز'}];
@@ -100,7 +100,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-slide-next]')){
 if(a==='logout'){localStorage.removeItem('nika7-api-token');window.parent.postMessage({type:'nika7-logout'},location.origin);return;}
 if(a==='public-new'){publicView='form';publicPostDetail=null;render()}if(a==='public-back'){publicView='list';publicPostDetail=null;publicEditCommentId=null;render()}if(a==='public-submit'){const body=$('#public-post-body')?.value.trim();if(!body||body.length<3){toast('متن پست باید حداقل ۳ نویسه باشد.');return}api('/public-posts','POST',{body}).then(()=>{publicView='list';return loadPublicPosts()}).then(()=>toast('پست عمومی منتشر شد.')).catch(error=>toast(error.message))}if(a==='public-comment-submit'){const body=$('#public-comment-body')?.value.trim();if(!body){toast('متن دیدگاه را وارد کنید.');return}api('/public-posts/'+encodeURIComponent(publicPostDetail.post.id)+'/comments','POST',{body}).then(()=>openPublicPost(publicPostDetail.post.id)).catch(error=>toast(error.message))}if(a==='issue-new'){draft={category:'',priority:'normal',description:'',location:''};issueView='form';render()}
 if(a==='issue-list'){issueView='list';render()}
-if(a==='issue-submit'){draft.description=$('#issue-desc').value.trim();draft.location=$('#issue-place').value.trim();if(!draft.category||draft.description.length<3){toast('نوع مشکل و شرح آن را وارد کنید.');return}issues.unshift({id:'۱۴۰۵-'+String(issues.length+9).padStart(3,'۰'),title:draft.description.slice(0,48),status:'new',location:draft.location,date:'امروز',icon:draft.category.includes('آب')?'drop':draft.category.includes('برق')?'bolt':'tools'});issueView='list';toast('گزارش نمایشی ثبت شد.');render()}
+if(a==='issue-submit'){draft.description=$('#issue-desc').value.trim();draft.location=$('#issue-place').value.trim();if(!draft.category||draft.description.length<3){toast('نوع مشکل و شرح آن را وارد کنید.');return}const payload={category:draft.category,priority:draft.priority,description:draft.description,location:draft.location};const button=e.target.closest('[data-do]');button.disabled=true;api('/building-issues','POST',payload).then(()=>loadUserData()).then(()=>{draft={category:'',priority:'normal',description:'',location:''};issueView='list';toast('گزارش با موفقیت ثبت شد.');render()}).catch(error=>{toast(error.message);button.disabled=false})}
 if(a==='payment-form'){let f=$('#payment-form');f.hidden=false;$('#payment-fund').value=e.target.closest('[data-fund]')?.dataset.fund||'current';f.scrollIntoView({behavior:'smooth',block:'center'})}
 if(a==='payment-save'){let amount=$('#payment-amount').value.trim(),date=$('#payment-date').value,track=$('#payment-tracking').value.trim();if(!amount||!date||!track){toast('مبلغ، تاریخ و کد پیگیری را تکمیل کنید.');return}toast('اطلاعات پرداخت به‌صورت نمایشی ثبت شد.');$('#payment-form').hidden=true}
 if(a==='lost-form'){lostView='form';render()}
