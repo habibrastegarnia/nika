@@ -466,7 +466,7 @@ async function saveUser(data, manager, env, editId = null) {
     if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) return json({error:"INVALID_USER_PASSWORD"},400);
     if (newPassword) {
       const hashedPassword = await passwordHash(newPassword);
-      await env.DB.prepare("undefined").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,isBoardMember,hashedPassword,editId,building.id).run();
+      await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=?,is_board_member=?,password_hash=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,isBoardMember,hashedPassword,editId,building.id).run();
     } else {
       await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=?,is_board_member=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,isBoardMember,editId,building.id).run();
     }
@@ -475,7 +475,7 @@ async function saveUser(data, manager, env, editId = null) {
     const initialPassword = firstUnit ? normalizeDigits(String(firstUnit.unit_number)) : String(data.password || "").trim();
     if (!initialPassword || (!firstUnit && initialPassword.length < 6) || initialPassword.length > 128) return json({error:"USER_PASSWORD_REQUIRED"},400);
     const hashedPassword = await passwordHash(initialPassword);
-    await env.DB.prepare("undefined").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone, hashedPassword,isBoardMember).run();
+    await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone,password_hash,is_board_member) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone, hashedPassword,isBoardMember).run();
   }
   for (const relation of normalizedRelations) {
     if (relation.relationId) {
