@@ -811,6 +811,102 @@ async function deleteEmergencyContact(id,request,env){
 }
 
 
+
+const PUBLIC_POST_REACTIONS = ["like","dislike","happy","sad","thanks"];
+async function hasPublicCommentModeration(user,env){
+ const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND r.title='مدیر اجرایی' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
+ return !!row;
+}
+async function getPublicPosts(request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT p.id,p.body,p.image_key,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name,(SELECT COUNT(*) FROM public_post_reactions r WHERE r.post_id=p.id) AS reaction_count,(SELECT COUNT(*) FROM public_post_comments c WHERE c.post_id=p.id AND c.deleted_at IS NULL) AS comment_count,(SELECT r.reaction_type FROM public_post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.building_id=? ORDER BY p.created_at DESC").bind(user.id,user.buildingId).all();
+ return json({posts:rows.results||[]});
+}
+async function createPublicPost(data,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const body=String(data.body||"").trim();
+ if(body.length<3||body.length>5000)return json({error:"INVALID_PUBLIC_POST"},400);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO public_posts (id,building_id,author_id,body,image_key) VALUES (?,?,?,?,NULL)").bind(id,user.buildingId,user.id,body).run();
+ return json({ok:true,id},201);
+}
+async function getPublicPostDetail(id,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const post=await env.DB.prepare("SELECT p.id,p.body,p.image_key,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.id=? AND p.building_id=?").bind(id,user.buildingId).first();
+ if(!post)return json({error:"PUBLIC_POST_NOT_FOUND"},404);
+ const canModerate=await hasPublicCommentModeration(user,env);
+ const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,c.updated_at,c.deleted_at,c.author_id,u.full_name AS author_name FROM public_post_comments c JOIN building_users u ON u.id=c.author_id WHERE c.post_id=? AND c.building_id=? ORDER BY c.created_at,c.id").bind(id,user.buildingId).all();
+ const comments=(rows.results||[]).map(c=>({...c,canEdit:c.author_id===user.id&&!c.deleted_at,canDelete:(c.author_id===user.id||canModerate)&&!c.deleted_at,isDeleted:!!c.deleted_at}));
+ const reactionRows=await env.DB.prepare("SELECT reaction_type,COUNT(*) AS count FROM public_post_reactions WHERE post_id=? GROUP BY reaction_type").bind(id).all();
+ const reactions={like:0,dislike:0,happy:0,sad:0,thanks:0};
+ for(const row of reactionRows.results||[])if(PUBLIC_POST_REACTIONS.includes(row.reaction_type))reactions[row.reaction_type]=row.count;
+ const myReaction=await env.DB.prepare("SELECT reaction_type FROM public_post_reactions WHERE post_id=? AND user_id=?").bind(id,user.id).first();
+ const historyRows=await env.DB.prepare("SELECT h.id,h.comment_id,h.action,h.reason,h.created_at,u.full_name AS actor_name FROM public_post_comment_history h JOIN building_users u ON u.id=h.actor_id WHERE h.post_id=? AND h.building_id=? ORDER BY h.created_at,h.id").bind(id,user.buildingId).all();
+ return json({post,comments,reactions,myReaction:myReaction?.reaction_type||null,canModerate,history:historyRows.results||[]});
+}
+async function reactToPublicPost(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ if(!PUBLIC_POST_REACTIONS.includes(data.reaction_type))return json({error:"INVALID_REACTION"},400);
+ const post=await env.DB.prepare("SELECT id FROM public_posts WHERE id=? AND building_id=?").bind(id,user.buildingId).first();
+ if(!post)return json({error:"PUBLIC_POST_NOT_FOUND"},404);
+ const current=await env.DB.prepare("SELECT reaction_type FROM public_post_reactions WHERE post_id=? AND user_id=?").bind(id,user.id).first();
+ if(current?.reaction_type===data.reaction_type){
+  await env.DB.prepare("DELETE FROM public_post_reactions WHERE post_id=? AND user_id=?").bind(id,user.id).run();
+  return json({ok:true,reaction:null});
+ }
+ await env.DB.prepare("INSERT INTO public_post_reactions (id,post_id,building_id,user_id,reaction_type) VALUES (?,?,?,?,?) ON CONFLICT(post_id,user_id) DO UPDATE SET reaction_type=excluded.reaction_type,created_at=CURRENT_TIMESTAMP").bind(crypto.randomUUID(),id,user.buildingId,user.id,data.reaction_type).run();
+ return json({ok:true,reaction:data.reaction_type});
+}
+async function addPublicPostComment(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const post=await env.DB.prepare("SELECT id FROM public_posts WHERE id=? AND building_id=?").bind(id,user.buildingId).first();
+ if(!post)return json({error:"PUBLIC_POST_NOT_FOUND"},404);
+ const body=String(data.body||"").trim();
+ if(body.length<1||body.length>2000)return json({error:"INVALID_PUBLIC_COMMENT"},400);
+ const commentId=crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO public_post_comments (id,post_id,building_id,author_id,body) VALUES (?,?,?,?,?)").bind(commentId,id,user.buildingId,user.id,body),
+  env.DB.prepare("INSERT INTO public_post_comment_history (id,post_id,comment_id,building_id,actor_id,action,new_body) VALUES (?,?,?,?,?,'create',?)").bind(crypto.randomUUID(),id,commentId,user.buildingId,user.id,body)
+ ]);
+ return json({ok:true,id:commentId},201);
+}
+async function editPublicPostComment(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const comment=await env.DB.prepare("SELECT id,post_id,body,deleted_at FROM public_post_comments WHERE id=? AND building_id=? AND author_id=?").bind(id,user.buildingId,user.id).first();
+ if(!comment)return json({error:"COMMENT_NOT_FOUND_OR_FORBIDDEN"},404);
+ if(comment.deleted_at)return json({error:"COMMENT_DELETED"},409);
+ const body=String(data.body||"").trim();
+ if(body.length<1||body.length>2000)return json({error:"INVALID_PUBLIC_COMMENT"},400);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE public_post_comments SET body=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(body,id,user.buildingId),
+  env.DB.prepare("INSERT INTO public_post_comment_history (id,post_id,comment_id,building_id,actor_id,action,old_body,new_body) VALUES (?,?,?,?,?,'edit',?,?)").bind(crypto.randomUUID(),comment.post_id,id,user.buildingId,user.id,comment.body,body)
+ ]);
+ return json({ok:true});
+}
+async function deletePublicPostComment(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);
+ if(!user)return json({error:"UNAUTHORIZED"},401);
+ const comment=await env.DB.prepare("SELECT id,post_id,author_id,body,deleted_at FROM public_post_comments WHERE id=? AND building_id=?").bind(id,user.buildingId).first();
+ if(!comment)return json({error:"COMMENT_NOT_FOUND"},404);
+ if(comment.deleted_at)return json({error:"COMMENT_ALREADY_DELETED"},409);
+ const own=comment.author_id===user.id;
+ const canModerate=own?false:await hasPublicCommentModeration(user,env);
+ if(!own&&!canModerate)return json({error:"FORBIDDEN"},403);
+ const reason=String(data.reason||"").trim();
+ if(!own&&reason.length<2)return json({error:"MODERATION_REASON_REQUIRED"},400);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE public_post_comments SET deleted_at=CURRENT_TIMESTAMP,deleted_by=?,deletion_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(user.id,reason||null,id,user.buildingId),
+  env.DB.prepare("INSERT INTO public_post_comment_history (id,post_id,comment_id,building_id,actor_id,action,old_body,reason) VALUES (?,?,?,?,?,'delete',?,?)").bind(crypto.randomUUID(),comment.post_id,id,user.buildingId,user.id,comment.body,reason||null)
+ ]);
+ return json({ok:true});
+}
+
 async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
@@ -1053,6 +1149,20 @@ export default {
         response = await saveEmergencyContact(await bodyJson(request),request,env,decodeURIComponent(url.pathname.split("/")[2]));
       } else if (/^\/emergency-contacts\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
         response = await deleteEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),request,env);
+      } else if (url.pathname === "/public-posts" && request.method === "GET") {
+        response = await getPublicPosts(request,env);
+      } else if (url.pathname === "/public-posts" && request.method === "POST") {
+        response = await createPublicPost(await bodyJson(request),request,env);
+      } else if (/^\/public-posts\/[^/]+$/.test(url.pathname) && request.method === "GET") {
+        response = await getPublicPostDetail(decodeURIComponent(url.pathname.split("/")[2]),request,env);
+      } else if (/^\/public-posts\/[^/]+\/reactions$/.test(url.pathname) && request.method === "POST") {
+        response = await reactToPublicPost(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (/^\/public-posts\/[^/]+\/comments$/.test(url.pathname) && request.method === "POST") {
+        response = await addPublicPostComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (/^\/public-post-comments\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await editPublicPostComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (/^\/public-post-comments\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
+        response = await deletePublicPostComment(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "GET") {
         response = await getUserSuggestions(request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "POST") {
