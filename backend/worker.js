@@ -412,7 +412,7 @@ async function deleteUnit(id, manager, env) {
 async function getUsers(manager, env) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
-  const rows = await env.DB.prepare("SELECT id,gender,full_name,birth_date,national_id,phone,emergency_phone,created_at FROM building_users WHERE building_id = ? ORDER BY created_at DESC").bind(building.id).all();
+  const rows = await env.DB.prepare("SELECT id,gender,full_name,birth_date,national_id,phone,emergency_phone,is_board_member,created_at FROM building_users WHERE building_id = ? ORDER BY created_at DESC").bind(building.id).all();
   const relations = await env.DB.prepare("SELECT r.id,r.user_id,r.unit_id,r.relation_type,r.start_date,r.end_date,u.floor_number,u.unit_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? ORDER BY u.floor_number,u.unit_number,r.created_at").bind(building.id).all();
   const byUser = new Map();
   for (const relation of relations.results || []) {
@@ -426,6 +426,7 @@ async function saveUser(data, manager, env, editId = null) {
   const building = await env.DB.prepare("SELECT id FROM buildings WHERE manager_id = ?").bind(manager.id).first();
   if (!building) return json({ error: "BUILDING_NOT_FOUND" }, 404);
   const clean = (v, max) => { const s = String(v ?? "").trim(); return s ? s.slice(0, max) : null; };
+  const isBoardMember = data.isBoardMember===true || data.isBoardMember===1 ? 1 : 0;
   const gender = clean(data.gender, 20), fullName = clean(data.fullName, 160), birthDate = clean(normalizeDigits(data.birthDate ?? ""), 20), nationalId = clean(normalizeDigits(data.nationalId ?? ""), 20), phone = clean(normalizeDigits(data.phone ?? ""), 20), emergencyPhone = clean(normalizeDigits(data.emergencyPhone ?? ""), 20);
   if ((gender && !["مرد","زن","نامشخص"].includes(gender)) || (phone && !/^\+?[0-9]{7,15}$/.test(phone)) || (emergencyPhone && !/^\+?[0-9]{7,15}$/.test(emergencyPhone)) || (nationalId && !/^[0-9]{5,20}$/.test(nationalId))) return json({ error: "INVALID_USER_DATA" }, 400);
   if(phone){
@@ -463,16 +464,16 @@ async function saveUser(data, manager, env, editId = null) {
     if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) return json({error:"INVALID_USER_PASSWORD"},400);
     if (newPassword) {
       const hashedPassword = await passwordHash(newPassword);
-      await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=?,password_hash=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,hashedPassword,editId,building.id).run();
+      await env.DB.prepare("undefined").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,isBoardMember,hashedPassword,editId,building.id).run();
     } else {
-      await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,editId,building.id).run();
+      await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=?,is_board_member=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,isBoardMember,editId,building.id).run();
     }
   } else {
     const firstUnit = normalizedRelations.length ? await env.DB.prepare("SELECT unit_number FROM building_units WHERE id=? AND building_id=?").bind(normalizedRelations[0].unitId,building.id).first() : null;
     const initialPassword = firstUnit ? normalizeDigits(String(firstUnit.unit_number)) : String(data.password || "").trim();
     if (!initialPassword || (!firstUnit && initialPassword.length < 6) || initialPassword.length > 128) return json({error:"USER_PASSWORD_REQUIRED"},400);
     const hashedPassword = await passwordHash(initialPassword);
-    await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone,password_hash) VALUES (?,?,?,?,?,?,?,?,?)").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone, hashedPassword).run();
+    await env.DB.prepare("undefined").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone, hashedPassword,isBoardMember).run();
   }
   for (const relation of normalizedRelations) {
     if (relation.relationId) {
