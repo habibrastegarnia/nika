@@ -62,6 +62,8 @@ async function getBuildingUserSession(request, env) {
   const payload = await readSignedPayload(request, env);
   if (!payload || payload.typ !== "building_user" || !payload.building_id || !payload.building_name) return null;
   if(payload.sid){
+    const activeSession=await env.DB.prepare("SELECT id FROM building_user_sessions WHERE id=? AND user_id=? AND building_id=? AND logged_out_at IS NULL LIMIT 1").bind(payload.sid,payload.sub,payload.building_id).first();
+    if(!activeSession)return null;
     await env.DB.prepare("UPDATE building_user_sessions SET last_activity_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND logged_out_at IS NULL AND last_activity_at<datetime('now','-2 minutes')").bind(payload.sid,payload.sub).run();
   }
   return {
