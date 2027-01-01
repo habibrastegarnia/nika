@@ -1,0 +1,2 @@
+INSERT OR IGNORE INTO permissions (id,permission_key,category,title,description)
+VALUES ('c8a94f7e-3c15-4b4e-9c11-1b83a0d0c012','review_user_requests','users','بررسی و تعیین تکلیف درخواست‌های کاربران','مشاهده، بررسی، تأیید و رد درخواست‌های تغییر اطلاعات کاربران');
