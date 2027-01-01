@@ -993,6 +993,30 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getUserOfficialDocuments(request,env){
+ const access=await requireBuildingPermission(request,env,"view_official_archive");if(access.error)return access.error;
+ const url=new URL(request.url),type=url.searchParams.get("type")||"",query=String(url.searchParams.get("q")||"").trim().slice(0,120);
+ if(type&&!OFFICIAL_DOCUMENT_TYPES[type])return json({error:"INVALID_DOCUMENT_TYPE"},400);
+ let sql="SELECT id,document_type,document_number,issue_date,title,description,created_at FROM official_documents WHERE building_id=?",params=[access.user.buildingId];
+ if(type){sql+=" AND document_type=?";params.push(type)}
+ if(query){sql+=" AND (document_number LIKE ? OR title LIKE ? OR description LIKE ?)";const term="%"+query+"%";params.push(term,term,term)}
+ sql+=" ORDER BY jalali_year DESC,sequence_number DESC LIMIT 200";
+ const rows=await env.DB.prepare(sql).bind(...params).all();
+ return json({documents:rows.results||[]});
+}
+async function registerUserOfficialDocument(data,request,env){
+ const access=await requireBuildingPermission(request,env,"register_archive_documents");if(access.error)return access.error;
+ const documentType=String(data.documentType||"").trim(),prefix=OFFICIAL_DOCUMENT_TYPES[documentType],title=String(data.title||"").trim(),description=String(data.description||"").trim().slice(0,2000)||null;
+ if(!prefix||title.length<2||title.length>200)return json({error:"INVALID_OFFICIAL_DOCUMENT_DATA"},400);
+ const building=await env.DB.prepare("SELECT manager_id FROM buildings WHERE id=?").bind(access.user.buildingId).first();if(!building)return json({error:"BUILDING_NOT_FOUND"},404);
+ const jalali=iranJalaliFullDate(),id=crypto.randomUUID();
+ const statements=[
+  env.DB.prepare("INSERT INTO official_document_number_counters (building_id,document_type,jalali_year,last_sequence) VALUES (?,?,?,1) ON CONFLICT(building_id,document_type,jalali_year) DO UPDATE SET last_sequence=last_sequence+1,updated_at=CURRENT_TIMESTAMP WHERE last_sequence<9999").bind(access.user.buildingId,documentType,jalali.year),
+  env.DB.prepare("INSERT INTO official_documents (id,building_id,document_type,document_number,jalali_year,jalali_month,sequence_number,issue_date,title,description,created_by,created_by_user) SELECT ?,?,?,? || '-' || substr(CAST(jalali_year AS TEXT),-2) || '-' || printf('%02d',?) || '-' || printf('%04d',last_sequence),jalali_year,?,last_sequence,?,?,?, ?,? FROM official_document_number_counters WHERE building_id=? AND document_type=? AND jalali_year=? RETURNING id,document_type,document_number,issue_date,title,description,created_at").bind(id,access.user.buildingId,documentType,prefix,jalali.month,jalali.month,jalali.date,title,description,building.manager_id,access.user.id,access.user.buildingId,documentType,jalali.year)
+ ];
+ let result;try{result=await env.DB.batch(statements)}catch(error){if(/UNIQUE constraint failed: official_documents/i.test(String(error?.message||error)))return json({error:"DOCUMENT_SEQUENCE_LIMIT_REACHED"},409);throw error}
+ const document=result?.[1]?.results?.[0];return document?json({ok:true,document},201):json({error:"DOCUMENT_SEQUENCE_LIMIT_REACHED"},409);
+}
 async function getBuildingFinanceSummary(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,p.status,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status IN ('approved','pending') GROUP BY fund,p.status").bind(user.buildingId).all();
@@ -1442,6 +1466,10 @@ export default {
         response = await getManagedBuildingIssues(request,env);
       } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/user/official-documents" && request.method === "GET") {
+        response = await getUserOfficialDocuments(request,env);
+      } else if (url.pathname === "/user/official-documents" && request.method === "POST") {
+        response = await registerUserOfficialDocument(await bodyJson(request),request,env);
       } else if (url.pathname === "/building/finance-summary" && request.method === "GET") {
         response = await getBuildingFinanceSummary(request,env);
       } else if (url.pathname === "/building/rules" && request.method === "GET") {
