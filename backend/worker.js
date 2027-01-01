@@ -807,6 +807,37 @@ async function submitChargePayment(data,request,env){
  await env.DB.batch(statements);
  return json({ok:true,id,status:"pending",allocatedAmount:amount-creditAmount,creditAmount},201);
 }
+async function createChargeCreditRefundRequest(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const creditId=String(data.creditId||""),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,""))),reason=String(data.reason||"").trim();
+ if(!creditId||!Number.isSafeInteger(amount)||amount<=0||reason.length<3||reason.length>1000)return json({error:"INVALID_REFUND_REQUEST"},400);
+ const credit=await env.DB.prepare("SELECT id,remaining_amount FROM charge_credits WHERE id=? AND building_id=? AND user_id=? AND status='active'").bind(creditId,user.buildingId,user.id).first();
+ if(!credit)return json({error:"CREDIT_NOT_FOUND"},404);
+ const pending=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS amount FROM charge_credit_refund_requests WHERE credit_id=? AND status='pending'").bind(creditId).first();
+ if(amount+Number(pending?.amount||0)>Number(credit.remaining_amount))return json({error:"REFUND_EXCEEDS_CREDIT"},400);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO charge_credit_refund_requests (id,building_id,credit_id,user_id,amount,reason) VALUES (?,?,?,?,?,?)").bind(id,user.buildingId,creditId,user.id,amount,reason).run();
+ return json({ok:true,id,status:"pending"},201);
+}
+async function getChargeCreditRefundRequests(manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const rows=await env.DB.prepare("SELECT r.id,r.credit_id,r.user_id,r.amount,r.reason,r.status,r.manager_note,r.created_at,u.full_name,u.phone,un.unit_number,c.remaining_amount AS credit_balance FROM charge_credit_refund_requests r JOIN building_users u ON u.id=r.user_id JOIN charge_credits c ON c.id=r.credit_id JOIN building_units un ON un.id=c.unit_id WHERE r.building_id=? ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 200").bind(b.id).all();
+ return json({requests:rows.results||[]});
+}
+async function reviewChargeCreditRefundRequest(id,data,manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const status=data.status==="approved"?"approved":data.status==="rejected"?"rejected":"",note=String(data.note||"").trim().slice(0,1000);
+ if(!status||(status==="rejected"&&note.length<2))return json({error:"INVALID_REFUND_REVIEW"},400);
+ const req=await env.DB.prepare("SELECT * FROM charge_credit_refund_requests WHERE id=? AND building_id=? AND status='pending'").bind(id,b.id).first();
+ if(!req)return json({error:"REFUND_REQUEST_NOT_FOUND"},404);
+ if(status==="approved"){
+  const credit=await env.DB.prepare("SELECT remaining_amount FROM charge_credits WHERE id=? AND status='active'").bind(req.credit_id).first();
+  if(!credit||Number(credit.remaining_amount)<Number(req.amount))return json({error:"INSUFFICIENT_CREDIT"},409);
+  await env.DB.prepare("UPDATE charge_credits SET remaining_amount=remaining_amount-?,status=CASE WHEN remaining_amount-?<=0 THEN 'refunded' ELSE 'active' END WHERE id=?").bind(req.amount,req.amount,req.credit_id).run();
+ }
+ await env.DB.prepare("UPDATE charge_credit_refund_requests SET status=?,manager_note=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(status,note||null,manager.id,id,b.id).run();
+ return json({ok:true,status});
+}
 async function getChargePayments(manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
  const rows=await env.DB.prepare("SELECT p.id,p.unit_id,p.user_id,p.role,p.amount,p.paid_at,p.bank_trace,p.image_mime,p.image_base64,p.status,p.rejection_note,p.created_at,u.unit_number,bu.full_name,bu.phone FROM charge_payments p JOIN building_units u ON u.id=p.unit_id JOIN building_users bu ON bu.id=p.user_id WHERE p.building_id=? ORDER BY CASE p.status WHEN 'pending' THEN 0 ELSE 1 END,p.created_at DESC LIMIT 200").bind(b.id).all();
@@ -1726,6 +1757,14 @@ export default {
         response = await getUserCharges(request, env);
       } else if (url.pathname === "/user/charge-payments" && request.method === "POST") {
         response = await submitChargePayment(await bodyJson(request), request, env);
+      } else if (url.pathname === "/user/charge-credit-refunds" && request.method === "POST") {
+        response = await createChargeCreditRefundRequest(await bodyJson(request),request,env);
+      } else if (url.pathname === "/charge-credit-refunds" && request.method === "GET") {
+        const manager=await getManager(request,env);
+        response=manager?await getChargeCreditRefundRequests(manager,env):json({error:"UNAUTHORIZED"},401);
+      } else if (/^\/charge-credit-refunds\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        const manager=await getManager(request,env);
+        response=manager?await reviewChargeCreditRefundRequest(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),manager,env):json({error:"UNAUTHORIZED"},401);
       } else if (url.pathname === "/charge-payments" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getChargePayments(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
