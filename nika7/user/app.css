@@ -575,3 +575,5 @@ html[data-theme="dark"] .public-composer textarea,html[data-theme="dark"] .publi
 .user-drawer-logout svg{color:#9c1738}
 
 .issue-detail-meta{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.issue-detail-meta span{padding:6px 9px;border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:10px}.issue-detail-card>p{font-size:12px;line-height:1.9;color:var(--ink);white-space:pre-wrap}
+
+.message-response{display:grid;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}.message-response strong{font-size:12px}.message-response textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;resize:vertical}.message-response p{margin:0;white-space:pre-wrap;line-height:1.8;font-size:12px}.message-response small{color:var(--muted);font-size:10px}
