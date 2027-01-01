@@ -1063,7 +1063,7 @@ async function confirmManagedLostFoundDelivery(id,request,env){
 async function getPublicPosts(request,env){
  const user=await getBuildingUserSession(request,env);
  if(!user)return json({error:"UNAUTHORIZED"},401);
- const rows=await env.DB.prepare("SELECT p.id,p.body,p.image_key,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name,(SELECT COUNT(*) FROM public_post_reactions r WHERE r.post_id=p.id) AS reaction_count,(SELECT COUNT(*) FROM public_post_comments c WHERE c.post_id=p.id AND c.deleted_at IS NULL) AS comment_count,(SELECT r.reaction_type FROM public_post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.building_id=? ORDER BY p.created_at DESC").bind(user.id,user.buildingId).all();
+ const rows=await env.DB.prepare("SELECT p.id,p.body,CASE WHEN COALESCE(p.image_data,p.image_key) IS NOT NULL THEN 1 ELSE 0 END AS has_image,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name,(SELECT COUNT(*) FROM public_post_reactions r WHERE r.post_id=p.id) AS reaction_count,(SELECT COUNT(*) FROM public_post_comments c WHERE c.post_id=p.id AND c.deleted_at IS NULL) AS comment_count,(SELECT r.reaction_type FROM public_post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.building_id=? ORDER BY p.created_at DESC").bind(user.id,user.buildingId).all();
  return json({posts:rows.results||[]});
 }
 async function createPublicPost(data,request,env){
@@ -1071,15 +1071,30 @@ async function createPublicPost(data,request,env){
  if(!user)return json({error:"UNAUTHORIZED"},401);
  const body=String(data.body||"").trim();
  if(body.length<3||body.length>5000)return json({error:"INVALID_PUBLIC_POST"},400);
+ const imageData=String(data.imageData||"").trim();
+ let imageMime=null,imageBase64=null;
+ if(imageData){
+  const match=imageData.match(/^data:(image\\/(?:webp|jpeg));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!match||match[2].length>160000)return json({error:"INVALID_PUBLIC_IMAGE"},400);
+  let bytes;
+  try{bytes=atob(match[2])}catch{return json({error:"INVALID_PUBLIC_IMAGE"},400)}
+  if(bytes.length>120000)return json({error:"PUBLIC_IMAGE_TOO_LARGE"},413);
+  const validWebp=match[1]==="image/webp"&&bytes.slice(0,4)==="RIFF"&&bytes.slice(8,12)==="WEBP";
+  const validJpeg=match[1]==="image/jpeg"&&bytes.charCodeAt(0)===255&&bytes.charCodeAt(1)===216&&bytes.charCodeAt(2)===255;
+  if(!validWebp&&!validJpeg)return json({error:"INVALID_PUBLIC_IMAGE"},400);
+  imageMime=match[1];imageBase64=match[2];
+ }
  const id=crypto.randomUUID();
- await env.DB.prepare("INSERT INTO public_posts (id,building_id,author_id,body,image_key) VALUES (?,?,?,?,NULL)").bind(id,user.buildingId,user.id,body).run();
- return json({ok:true,id},201);
+ await env.DB.prepare("INSERT INTO public_posts (id,building_id,author_id,body,image_key,image_mime,image_data) VALUES (?,?,?,?,NULL,?,?)").bind(id,user.buildingId,user.id,body,imageMime,imageBase64).run();
+ return json({ok:true,id,hasImage:!!imageBase64},201);
 }
 async function getPublicPostDetail(id,request,env){
  const user=await getBuildingUserSession(request,env);
  if(!user)return json({error:"UNAUTHORIZED"},401);
- const post=await env.DB.prepare("SELECT p.id,p.body,p.image_key,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.id=? AND p.building_id=?").bind(id,user.buildingId).first();
+ const post=await env.DB.prepare("SELECT p.id,p.body,p.image_key,p.image_mime,p.image_data,p.created_at,p.updated_at,p.author_id,u.full_name AS author_name FROM public_posts p JOIN building_users u ON u.id=p.author_id WHERE p.id=? AND p.building_id=?").bind(id,user.buildingId).first();
  if(!post)return json({error:"PUBLIC_POST_NOT_FOUND"},404);
+ post.imageData=post.image_data?"data:"+post.image_mime+";base64,"+post.image_data:null;
+ delete post.image_data;delete post.image_mime;
  await env.DB.prepare("INSERT OR IGNORE INTO public_post_views (id,building_id,post_id,user_id) VALUES (?,?,?,?)").bind(crypto.randomUUID(),user.buildingId,id,user.id).run();
  const canModerate=await hasPublicCommentModeration(user,env);
  const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,c.updated_at,c.deleted_at,c.author_id,u.full_name AS author_name FROM public_post_comments c JOIN building_users u ON u.id=c.author_id WHERE c.post_id=? AND c.building_id=? ORDER BY c.created_at,c.id").bind(id,user.buildingId).all();
