@@ -518,6 +518,13 @@ async function saveUser(data, manager, env, editId = null) {
     const hashedPassword = await passwordHash(initialPassword);
     await env.DB.prepare("INSERT INTO building_users (id,building_id,gender,full_name,birth_date,national_id,phone,emergency_phone,password_hash,is_board_member) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(userId, building.id, gender, fullName, birthDate, nationalId, phone, emergencyPhone, hashedPassword,isBoardMember).run();
   }
+  if(editId&&Array.isArray(data.relations)){
+    const existingRelations=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=?").bind(building.id,userId).all();
+    const keepIds=new Set(normalizedRelations.map(x=>x.relationId).filter(Boolean));
+    for(const existingRelation of existingRelations.results||[]){
+      if(!keepIds.has(existingRelation.id))await env.DB.prepare("DELETE FROM building_user_unit_relations WHERE id=? AND building_id=? AND user_id=?").bind(existingRelation.id,building.id,userId).run();
+    }
+  }
   for (const relation of normalizedRelations) {
     if (relation.relationId) {
       await env.DB.prepare("UPDATE building_user_unit_relations SET unit_id=?,relation_type=?,start_date=?,end_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(relation.unitId,relation.type,relation.startDate,relation.endDate,relation.relationId).run();
