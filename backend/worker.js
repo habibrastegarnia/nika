@@ -1074,7 +1074,7 @@ async function createPublicPost(data,request,env){
  const imageData=String(data.imageData||"").trim();
  let imageMime=null,imageBase64=null;
  if(imageData){
-  const match=imageData.match(/^data:(image\\/(?:webp|jpeg));base64,([A-Za-z0-9+/]+={0,2})$/);
+  const match=imageData.match(/^data:(image\/(?:webp|jpeg));base64,([A-Za-z0-9+/]+={0,2})$/);
   if(!match||match[2].length>160000)return json({error:"INVALID_PUBLIC_IMAGE"},400);
   let bytes;
   try{bytes=atob(match[2])}catch{return json({error:"INVALID_PUBLIC_IMAGE"},400)}
