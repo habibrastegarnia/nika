@@ -40,6 +40,7 @@ async function loadUserData(){
  managedProfileRequests=managedProfileRequestData.status==='fulfilled'?(managedProfileRequestData.value.requests||[]):[];
  managementOverview=overviewData.status==='fulfilled'?(overviewData.value.overview||null):null;
  officialDocuments=archiveData.status==='fulfilled'?(archiveData.value.documents||[]):[];
+ if(managerPermissionKeys.includes('manage_lost_found')){try{await loadLostItems()}catch{lostItems=[]}}
  canViewArchive=archiveData.status==='fulfilled'&&archiveData.value.documents!==null;
  const activeRelations=(currentUser?.relations||[]).filter(r=>r.unitNumber!==undefined&&r.unitNumber!==null);
  const accountRequests=await Promise.allSettled(activeRelations.map(r=>api('/user/charges?unitNumber='+encodeURIComponent(r.unitNumber)+'&role='+encodeURIComponent(r.relationType==='owner'?'مالک':'ساکن'))));
