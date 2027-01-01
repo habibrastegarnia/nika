@@ -1171,6 +1171,11 @@ async function getBuildingEvents(request,env){
  const rows=await env.DB.prepare("SELECT id,title,description,location,event_date,created_at FROM building_events WHERE building_id=? ORDER BY event_date DESC LIMIT 100").bind(user.buildingId).all();
  return json({events:rows.results||[]});
 }
+async function deleteBuildingEvent(id,request,env){
+ const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
+ const result=await env.DB.prepare("DELETE FROM building_events WHERE id=? AND building_id=?").bind(id,access.user.buildingId).run();
+ return result.meta?.changes?json({ok:true}):json({error:"EVENT_NOT_FOUND"},404);
+}
 async function createBuildingEvent(data,request,env){
  const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
  const title=String(data.title||"").trim(),description=String(data.description||"").trim(),location=String(data.location||"").trim(),eventDate=String(data.eventDate||"").trim();
@@ -1624,6 +1629,8 @@ export default {
         response = await getBuildingRulesForUser(request,env);
       } else if (url.pathname === "/building-events" && request.method === "GET") {
         response = await getBuildingEvents(request,env);
+      } else if (/^\/building-events\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
+        response = await deleteBuildingEvent(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/building-events" && request.method === "POST") {
         response = await createBuildingEvent(await bodyJson(request),request,env);
       } else if (url.pathname === "/polls" && request.method === "GET") {
