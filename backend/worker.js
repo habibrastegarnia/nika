@@ -1391,7 +1391,7 @@ async function getPrivateMessages(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const box=new URL(request.url).searchParams.get("box")==="sent"?"sent":"received";
  const column=box==="sent"?"sender_id":"recipient_id",join=box==="sent"?"recipient_id":"sender_id",name=box==="sent"?"recipient_name":"sender_name";
- const rows=await env.DB.prepare("SELECT m.id,m.subject,m.body,m.created_at,m.read_at,m.sender_id,m.recipient_id,u.full_name AS "+name+" FROM private_messages m JOIN building_users u ON u.id=m."+join+" WHERE m.building_id=? AND m."+column+"=? ORDER BY m.created_at DESC LIMIT 100").bind(user.buildingId,user.id).all();
+ const rows=await env.DB.prepare("SELECT m.id,m.subject,m.body,m.created_at,m.read_at,m.sender_id,m.recipient_id,m.response_body,m.responded_at,u.full_name AS "+name+" FROM private_messages m JOIN building_users u ON u.id=m."+join+" WHERE m.building_id=? AND m."+column+"=? ORDER BY m.created_at DESC LIMIT 100").bind(user.buildingId,user.id).all();
  return json({messages:rows.results||[],box});
 }
 async function sendPrivateMessage(data,request,env){
@@ -1403,6 +1403,13 @@ async function sendPrivateMessage(data,request,env){
  const id=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO private_messages (id,building_id,sender_id,recipient_id,subject,body) VALUES (?,?,?,?,?,?)").bind(id,user.buildingId,user.id,recipientId,subject,body).run();
  return json({ok:true,id},201);
+}
+async function respondToPrivateMessage(id,data,request,env){
+ const access=await requireBuildingPermission(request,env,"manage_private_messages");if(access.error)return access.error;
+ const body=String(data.responseBody||"").trim();
+ if(body.length<2||body.length>5000)return json({error:"INVALID_RESPONSE"},400);
+ const result=await env.DB.prepare("UPDATE private_messages SET response_body=?,responded_by=?,responded_at=CURRENT_TIMESTAMP,read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND building_id=? AND recipient_id=?").bind(body,access.user.id,id,access.user.buildingId,access.user.id).run();
+ return result.meta?.changes?json({ok:true}):json({error:"MESSAGE_NOT_FOUND"},404);
 }
 async function markPrivateMessageRead(id,request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
@@ -1758,6 +1765,8 @@ export default {
         response = await getPrivateMessages(request,env);
       } else if (url.pathname === "/private-messages" && request.method === "POST") {
         response = await sendPrivateMessage(await bodyJson(request),request,env);
+      } else if (/^\/private-messages\/[^/]+\/response$/.test(url.pathname) && request.method === "POST") {
+        response = await respondToPrivateMessage(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (/^\/private-messages\/[^/]+\/read$/.test(url.pathname) && request.method === "POST") {
         response = await markPrivateMessageRead(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/user-suggestions" && request.method === "GET") {
