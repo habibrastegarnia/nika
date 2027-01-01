@@ -1041,7 +1041,17 @@ async function createPendingBuildingUserRegistration(data,env){
  if(existing)return json({error:"USER_ALREADY_REGISTERED"},409);
  const id=crypto.randomUUID();
  try{await env.DB.prepare("INSERT INTO pending_building_user_registrations (id,building_id,full_name,gender,birth_date,national_id,phone,emergency_phone,relations_json) VALUES (?,?,?,?,?,?,?,?,?)").bind(id,buildingId,fullName,gender,birthDate||null,nationalId||null,phone,emergencyPhone||null,JSON.stringify(relations)).run();}
- catch(error){if(/UNIQUE constraint failed/.test(String(error?.message||error)))return json({error:"REGISTRATION_ALREADY_PENDING"},409);throw error;}
+ catch(error){
+  if(/UNIQUE constraint failed/.test(String(error?.message||error))){
+   const previous=await env.DB.prepare("SELECT id,status FROM pending_building_user_registrations WHERE building_id=? AND phone=?").bind(buildingId,phone).first();
+   if(previous?.status==="rejected"){
+    await env.DB.prepare("UPDATE pending_building_user_registrations SET full_name=?,gender=?,birth_date=?,national_id=?,emergency_phone=?,relations_json=?,status='pending',review_note=NULL,reviewed_by=NULL,reviewed_at=NULL,created_at=CURRENT_TIMESTAMP WHERE id=?").bind(fullName,gender,birthDate||null,nationalId||null,emergencyPhone||null,JSON.stringify(relations),previous.id).run();
+    return json({ok:true,id:previous.id,status:"pending",resubmitted:true},201);
+   }
+   return json({error:"REGISTRATION_ALREADY_PENDING"},409);
+  }
+  throw error;
+ }
  return json({ok:true,id,status:"pending"},201);
 }
 async function getPendingBuildingUserRegistrations(manager,env){
