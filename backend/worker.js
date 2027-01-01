@@ -760,9 +760,10 @@ async function getUserCharges(request,env){
  const vacantOwner=role==="owner"&&!hasResident;
  let periods=chargePeriods(settings,role==="owner",role==="resident"||vacantOwner);
  if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??100)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
- const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id).all();
+ const allocationRows=await env.DB.prepare("SELECT a.period_key,a.amount AS allocated_amount,p.status FROM charge_payments p JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? AND p.status IN ('approved','pending')").bind(user.buildingId,unit.id).all();
+ const payments=await env.DB.prepare("SELECT p.id,p.amount,p.paid_at,p.bank_trace,p.status,p.rejection_note,p.created_at,a.period_key,a.amount AS allocated_amount FROM charge_payments p LEFT JOIN charge_payment_allocations a ON a.payment_id=p.id WHERE p.building_id=? AND p.unit_id=? AND p.user_id=? AND p.role=? ORDER BY p.created_at DESC").bind(user.buildingId,unit.id,user.id,role).all();
  const rows=payments.results||[],allocations=new Map();
- for(const r of rows){if(!r.period_key||!["approved","pending"].includes(r.status))continue;if(!allocations.has(r.period_key))allocations.set(r.period_key,{approved:0,pending:0});allocations.get(r.period_key)[r.status]+=Number(r.allocated_amount)||0;}
+ for(const r of allocationRows.results||[]){if(!r.period_key)continue;if(!allocations.has(r.period_key))allocations.set(r.period_key,{approved:0,pending:0});allocations.get(r.period_key)[r.status]+=Number(r.allocated_amount)||0;}
  const shaped=periods.map(p=>{const a=allocations.get(p.key)||{approved:0,pending:0},remaining=Math.max(0,p.amount-a.approved-a.pending),status=a.approved>=p.amount?"paid":a.approved>0?"partial":a.pending>0?"pending":"unpaid";return {...p,status,paidAmount:a.approved,pendingAmount:a.pending,remainingAmount:remaining}});
  const historyMap=new Map();for(const r of rows){if(!historyMap.has(r.id))historyMap.set(r.id,{id:r.id,amount:r.amount,paidAt:r.paid_at,bankTrace:r.bank_trace,status:r.status,rejectionNote:r.rejection_note,createdAt:r.created_at,periods:[]});if(r.period_key)historyMap.get(r.id).periods.push(r.period_key)}
  const history=[...historyMap.values()];
@@ -783,7 +784,7 @@ async function submitChargePayment(data,request,env){
  const hasResident=!!(await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND unit_id=? AND relation_type='resident' AND (end_date IS NULL OR end_date='') LIMIT 1").bind(user.buildingId,unit.id).first());
  const vacantOwner=role==="owner"&&!hasResident;
  let periods=chargePeriods(settings,role==="owner",role==="resident"||vacantOwner);
- if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??0)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
+ if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??100)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
  const keys=[...new Set(Array.isArray(data.periodKeys)?data.periodKeys.map(String):[])];
  if(!keys.length||keys.length>240)return json({error:"INVALID_PERIODS"},400);
  const selected=periods.filter(p=>keys.includes(p.key));if(selected.length!==keys.length||selected.some(p=>p.type==="owner"&&role!=="owner"))return json({error:"INVALID_PERIODS"},400);
