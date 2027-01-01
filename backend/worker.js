@@ -512,7 +512,8 @@ async function saveUser(data, manager, env, editId = null) {
       await env.DB.prepare("UPDATE building_users SET gender=?,full_name=?,birth_date=?,national_id=?,phone=?,emergency_phone=?,is_board_member=? WHERE id=? AND building_id=?").bind(gender,fullName,birthDate,nationalId,phone,emergencyPhone,isBoardMember,editId,building.id).run();
     }
   } else {
-    const firstUnit = normalizedRelations.length ? await env.DB.prepare("SELECT unit_number FROM building_units WHERE id=? AND building_id=?").bind(normalizedRelations[0].unitId,building.id).first() : null;
+    const requestedUnitId=clean(data.initialPasswordUnitId,80),basisRelation=normalizedRelations.find(r=>r.unitId===requestedUnitId)||normalizedRelations[0];
+    const firstUnit = basisRelation ? await env.DB.prepare("SELECT unit_number FROM building_units WHERE id=? AND building_id=?").bind(basisRelation.unitId,building.id).first() : null;
     const initialPassword = firstUnit ? normalizeDigits(String(firstUnit.unit_number)) : String(data.password || "").trim();
     if (!initialPassword || (!firstUnit && initialPassword.length < 6) || initialPassword.length > 128) return json({error:"USER_PASSWORD_REQUIRED"},400);
     const hashedPassword = await passwordHash(initialPassword);
