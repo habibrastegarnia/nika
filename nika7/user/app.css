@@ -493,3 +493,45 @@ html[data-theme=dark] .issue-report-item:nth-child(1) .issue-item-icon{backgroun
 html[data-theme=dark] .issue-report-item:nth-child(2) .issue-item-icon{background:#263b49!important;color:#9bc8e3!important}
 html[data-theme=dark] .issue-report-item:nth-child(3) .issue-item-icon{background:#392f49!important;color:#c1afe8!important}
 html[data-theme=dark] .issue-report-item:nth-child(4) .issue-item-icon{background:#403525!important;color:#e4b779!important}
+
+
+/* Public board */
+.public-composer,.public-post-detail,.public-comments{display:grid;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:var(--shadow)}
+.public-composer textarea,.public-comment-compose textarea,.public-edit-box textarea{width:100%;min-height:120px;resize:vertical;border:1px solid var(--line);border-radius:13px;background:var(--canvas);color:var(--ink);padding:13px;font:inherit;font-size:12px;line-height:2;outline:none}
+.public-composer textarea:focus,.public-comment-compose textarea:focus,.public-edit-box textarea:focus{border-color:var(--brand)}
+.public-image-pending{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px dashed var(--line);border-radius:12px;padding:12px;color:var(--muted);font-size:11px}
+.public-image-pending input{display:none}
+.public-image-pending span{font-weight:800;color:var(--ink)}
+.public-image-pending small{font-size:10px}
+.public-form-actions{display:flex;align-items:center;gap:12px}
+.public-form-actions .action{flex:1}
+.public-new-post{margin-bottom:12px}
+.public-post-list{display:grid;gap:11px}
+.public-post-card{display:grid;gap:11px;width:100%;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-align:right;box-shadow:var(--shadow)}
+.public-post-meta,.public-post-foot,.public-comment-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.public-post-meta strong,.public-comment-head strong{font-size:11px;font-weight:850}
+.public-post-meta time,.public-comment-head time,.public-history-row time{font-size:9px;color:var(--muted);white-space:nowrap}
+.public-post-text{font-size:12px;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere}
+.public-post-foot{padding-top:9px;border-top:1px solid var(--line);font-size:9px;color:var(--muted)}
+.public-post-foot span:last-child{color:var(--brand);font-weight:800}
+.public-back{justify-self:start;border:0;background:transparent;color:var(--brand);font:inherit;font-size:11px;font-weight:800;padding:5px 0}
+.public-post-detail>p,.public-comment>p{font-size:12px;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--ink)}
+.public-reactions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-top:9px;border-top:1px solid var(--line)}
+.public-reaction{min-width:0;display:grid;justify-items:center;gap:3px;padding:8px 2px;border:1px solid var(--line);border-radius:11px;background:var(--canvas);color:var(--muted)}
+.public-reaction span{font-size:17px}.public-reaction small{font-size:8px;white-space:nowrap}.public-reaction b{font-size:10px}
+.public-reaction.selected{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.public-comments h3{font-size:13px;margin:0;color:var(--ink)}
+.public-comment{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.public-comment:last-of-type{border-bottom:0}
+.public-comment-actions{display:flex;gap:14px}
+.public-comment-actions button{border:0;background:transparent;padding:3px 0;color:var(--brand);font:inherit;font-size:10px;font-weight:800}
+.public-edited{font-size:9px;color:var(--muted)}
+.public-comment-compose,.public-edit-box{display:grid;gap:9px;padding-top:10px}
+.public-comment-compose textarea,.public-edit-box textarea{min-height:76px}
+.public-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:11px;line-height:2}
+.public-history{border-top:1px solid var(--line);padding-top:10px}
+.public-history summary{font-size:10px;color:var(--muted);cursor:pointer}
+.public-history-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-size:10px;color:var(--ink)}
+html[data-theme="dark"] .public-composer,html[data-theme="dark"] .public-post-detail,html[data-theme="dark"] .public-comments,html[data-theme="dark"] .public-post-card{background:var(--surface);border-color:var(--line)}
+html[data-theme="dark"] .public-composer textarea,html[data-theme="dark"] .public-comment-compose textarea,html[data-theme="dark"] .public-edit-box textarea,html[data-theme="dark"] .public-reaction{background:#263448;border-color:#3a4a60;color:#edf1f7}
+@media(max-width:370px){.public-reactions{gap:3px}.public-reaction small{font-size:7px}.public-post-foot{font-size:8px}}
