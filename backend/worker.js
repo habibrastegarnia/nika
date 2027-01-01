@@ -788,7 +788,7 @@ async function submitChargePayment(data,request,env){
  if(!relation)return json({error:"UNIT_ACCESS_DENIED"},403);
  const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();if(!settingsRow)return json({error:"FINANCE_NOT_CONFIGURED"},404);
  const settings=JSON.parse(settingsRow.settings_json);
- const hasResident=!!(await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND unit_id=? AND relation_type='resident' AND (end_date IS NULL OR end_date='') LIMIT 1").bind(user.buildingId,unit.id).first());
+ const hasResident=!!(await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND unit_id=? AND relation_type='resident' AND (end_date IS NULL OR end_date='' OR end_date>=?) LIMIT 1").bind(user.buildingId,unit.id,today).first());
  const vacantOwner=role==="owner"&&!hasResident;
  let periods=chargePeriods(settings,role==="owner",role==="resident"||vacantOwner);
  if(vacantOwner){const percent=Math.max(0,Math.min(100,Number(settings.emptyUnitPercent??100)));periods=periods.map(p=>p.type==="monthly"?{...p,amount:Math.round(p.amount*percent/100)}:p).filter(p=>p.amount>0)}
