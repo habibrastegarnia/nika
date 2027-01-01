@@ -6,35 +6,41 @@ async function api(path,method='GET',data){const token=localStorage.getItem('nik
 async function loadUserData(){
  currentUser=null;hasManagementAccess=false;
  if(!localStorage.getItem('nika7-api-token')){render();return;}
- const requests=await Promise.allSettled([
-  api('/auth/user-me'),api('/building'),api('/auth/user-manager-access'),api('/user-suggestions'),api('/emergency-contacts'),api('/building-issues'),api('/manager/building-issues'),api('/private-messages?box=received'),api('/private-messages?box=sent'),api('/private-message-recipients'),api('/manager/user-suggestions'),api('/user/profile-requests'),api('/user/preferences'),api('/manager/profile-requests'),api('/building/rules'),api('/building-events'),api('/polls'),api('/building/finance-summary'),api('/user/official-documents'),api('/manager/overview')
+ const base=await Promise.allSettled([
+  api('/auth/user-me'),api('/building'),api('/auth/user-manager-access'),api('/user-suggestions'),api('/emergency-contacts'),api('/building-issues'),api('/private-messages?box=received'),api('/private-messages?box=sent'),api('/user/profile-requests'),api('/user/preferences'),api('/building/rules'),api('/building-events'),api('/polls'),api('/building/finance-summary')
  ]);
- const [identity,building,access,suggestionData,contactData,issueData,managedIssueData,receivedMessages,sentMessages,recipientData,managedSuggestionData,userProfileRequestData,preferenceData,managedProfileRequestData,rulesData,eventData,pollData,financeData,archiveData,overviewData]=requests;
- if(identity.status==='fulfilled'&&identity.value.user){currentUser=identity.value.user;}
- else {currentUser=null;toast('دریافت اطلاعات حساب از سرور ناموفق بود.');}
- if(building.status==='fulfilled'){buildingData=building.value.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name);}
+ const [identity,building,access,suggestionData,contactData,issueData,receivedMessages,sentMessages,userProfileRequestData,preferenceData,rulesData,eventData,pollData,financeData]=base;
+ if(identity.status==='fulfilled'&&identity.value.user)currentUser=identity.value.user;else{currentUser=null;toast('دریافت اطلاعات حساب از سرور ناموفق بود.')}
+ if(building.status==='fulfilled'){buildingData=building.value.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name)}
  hasManagementAccess=access.status==='fulfilled'&&!!access.value.hasAccess;
+ managerPermissionKeys=access.status==='fulfilled'?(access.value.permissions||[]).map(p=>p.key):[];
  suggestions=suggestionData.status==='fulfilled'?(suggestionData.value.topics||[]).map(t=>({id:t.id,title:t.title,body:t.body,status:t.status==='closed'?'done':'pending',date:t.created_at||'',type:t.type})):[];
  emergencyContacts=contactData.status==='fulfilled'?(contactData.value.contacts||[]):[];
  issues=issueData.status==='fulfilled'?(issueData.value.issues||[]).map(x=>({...x,date:x.created_at||'',icon:(x.category||'').includes('آب')?'drop':(x.category||'').includes('برق')?'bolt':'tools'})):[];
- managedIssues=managedIssueData.status==='fulfilled'?(managedIssueData.value.issues||[]):[];
  privateMessages={received:receivedMessages.status==='fulfilled'?(receivedMessages.value.messages||[]):[],sent:sentMessages.status==='fulfilled'?(sentMessages.value.messages||[]):[]};
- messageRecipients=recipientData.status==='fulfilled'?(recipientData.value.recipients||[]):[];
- managedSuggestions=managedSuggestionData.status==='fulfilled'?(managedSuggestionData.value.topics||[]):[];
  profileRequests=userProfileRequestData.status==='fulfilled'?(userProfileRequestData.value.requests||[]):[];
  notificationMode=preferenceData.status==='fulfilled'?(preferenceData.value.notificationMode||'both'):'both';
- managedProfileRequests=managedProfileRequestData.status==='fulfilled'?(managedProfileRequestData.value.requests||[]):[];
- hasProfileRequestAccess=managedProfileRequestData.status==='fulfilled';
- managerPermissionKeys=access.status==='fulfilled'?(access.value.permissions||[]).map(p=>p.key):[];
  buildingRules=rulesData.status==='fulfilled'?(rulesData.value.rules||[]).concat((rulesData.value.documents||[]).map(d=>({...d,version:null}))):[];
  buildingEvents=eventData.status==='fulfilled'?(eventData.value.events||[]):[];
  buildingPolls=pollData.status==='fulfilled'?(pollData.value.polls||[]):[];
  financeSummary=financeData.status==='fulfilled'?financeData.value:null;
- officialDocuments=archiveData.status==='fulfilled'?(archiveData.value.documents||[]):[];
- canViewArchive=archiveData.status==='fulfilled';
+ hasProfileRequestAccess=managerPermissionKeys.includes('edit_users');
  canRegisterArchive=managerPermissionKeys.includes('register_archive_documents');
  canExportOfficialPdf=managerPermissionKeys.includes('export_official_pdf');
+ const managerJobs=await Promise.allSettled([
+  managerPermissionKeys.includes('manage_building_issues')?api('/manager/building-issues'):Promise.resolve({issues:[]}),
+  managerPermissionKeys.includes('manage_user_suggestions')?api('/manager/user-suggestions'):Promise.resolve({topics:[]}),
+  hasProfileRequestAccess?api('/manager/profile-requests'):Promise.resolve({requests:[]}),
+  hasManagementAccess?api('/manager/overview'):Promise.resolve({overview:null}),
+  managerPermissionKeys.includes('view_official_archive')?api('/user/official-documents'):Promise.resolve({documents:null})
+ ]);
+ const [managedIssueData,managedSuggestionData,managedProfileRequestData,overviewData,archiveData]=managerJobs;
+ managedIssues=managedIssueData.status==='fulfilled'?(managedIssueData.value.issues||[]):[];
+ managedSuggestions=managedSuggestionData.status==='fulfilled'?(managedSuggestionData.value.topics||[]):[];
+ managedProfileRequests=managedProfileRequestData.status==='fulfilled'?(managedProfileRequestData.value.requests||[]):[];
  managementOverview=overviewData.status==='fulfilled'?(overviewData.value.overview||null):null;
+ officialDocuments=archiveData.status==='fulfilled'?(archiveData.value.documents||[]):[];
+ canViewArchive=archiveData.status==='fulfilled'&&archiveData.value.documents!==null;
  const activeRelations=(currentUser?.relations||[]).filter(r=>r.unitNumber!==undefined&&r.unitNumber!==null);
  const accountRequests=await Promise.allSettled(activeRelations.map(r=>api('/user/charges?unitNumber='+encodeURIComponent(r.unitNumber)+'&role='+encodeURIComponent(r.relationType==='owner'?'مالک':'ساکن'))));
  chargeAccounts=accountRequests.map((result,index)=>result.status==='fulfilled'?{...result.value,relation:activeRelations[index]}:null).filter(Boolean);
