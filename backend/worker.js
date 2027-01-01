@@ -992,6 +992,58 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function createPendingBuildingUserRegistration(data,env){
+ const fullName=String(data.fullName||"").trim(),gender=String(data.gender||"").trim(),birthDate=normalizeDigits(String(data.birthDate||"").trim()),nationalId=normalizeDigits(String(data.nationalId||"").trim()),phone=normalizeDigits(String(data.phone||"").trim()),emergencyPhone=normalizeDigits(String(data.emergencyPhone||"").trim());
+ const raw=Array.isArray(data.relations)?data.relations:[];
+ if(fullName.length<3||fullName.length>160||!validPhone(phone)||!["مرد","زن"].includes(gender)||!Array.isArray(raw)||raw.length<1||raw.length>20)return json({error:"INVALID_REGISTRATION_DATA"},400);
+ if(nationalId&&!/^\d{5,20}$/.test(nationalId))return json({error:"INVALID_NATIONAL_ID"},400);
+ if(emergencyPhone&&!/^\+?\d{7,15}$/.test(emergencyPhone))return json({error:"INVALID_EMERGENCY_PHONE"},400);
+ const relations=[];let buildingId=null;
+ for(const r of raw){
+  const unitNumber=normalizeDigits(String(r.unitNumber||"").trim()),type=String(r.relationType||"");
+  if(!unitNumber||!["owner","resident","both"].includes(type))return json({error:"INVALID_REGISTRATION_RELATIONS"},400);
+  const unit=await env.DB.prepare("SELECT id,building_id FROM building_units WHERE CAST(unit_number AS TEXT)=?").bind(unitNumber).first();
+  if(!unit)return json({error:"UNIT_NOT_FOUND",unitNumber},404);
+  if(buildingId&&buildingId!==unit.building_id)return json({error:"CROSS_BUILDING_RELATIONS"},400);
+  buildingId=unit.building_id;
+  const os=normalizeDigits(String(r.ownerStart||"").trim()),oe=normalizeDigits(String(r.ownerEnd||"").trim()),rs=normalizeDigits(String(r.residentStart||"").trim()),re=normalizeDigits(String(r.residentEnd||"").trim());
+  const validDate=v=>!v||!!parseJalaliDate(v);
+  if(!validDate(os)||!validDate(oe)||!validDate(rs)||!validDate(re))return json({error:"INVALID_RELATION_DATES"},400);
+  if(type==="owner"||type==="both")relations.push({unitNumber,relationType:"owner",startDate:os,endDate:oe});
+  if(type==="resident"||type==="both")relations.push({unitNumber,relationType:"resident",startDate:rs,endDate:re});
+ }
+ const existing=await env.DB.prepare("SELECT id FROM building_users WHERE building_id=? AND phone=? LIMIT 1").bind(buildingId,phone).first();
+ if(existing)return json({error:"USER_ALREADY_REGISTERED"},409);
+ const id=crypto.randomUUID();
+ try{await env.DB.prepare("INSERT INTO pending_building_user_registrations (id,building_id,full_name,gender,birth_date,national_id,phone,emergency_phone,relations_json) VALUES (?,?,?,?,?,?,?,?,?)").bind(id,buildingId,fullName,gender,birthDate||null,nationalId||null,phone,emergencyPhone||null,JSON.stringify(relations)).run();}
+ catch(error){if(/UNIQUE constraint failed/.test(String(error?.message||error)))return json({error:"REGISTRATION_ALREADY_PENDING"},409);throw error;}
+ return json({ok:true,id,status:"pending"},201);
+}
+async function getPendingBuildingUserRegistrations(manager,env){
+ const building=await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();if(!building)return json({error:"BUILDING_NOT_FOUND"},404);
+ const rows=await env.DB.prepare("SELECT id,full_name,gender,birth_date,national_id,phone,emergency_phone,relations_json,created_at FROM pending_building_user_registrations WHERE building_id=? AND status='pending' ORDER BY created_at").bind(building.id).all();
+ return json({registrations:(rows.results||[]).map(x=>({...x,relations:JSON.parse(x.relations_json||"[]")}))});
+}
+async function reviewPendingBuildingUserRegistration(id,data,manager,env){
+ const building=await env.DB.prepare("SELECT id FROM buildings WHERE manager_id=?").bind(manager.id).first();if(!building)return json({error:"BUILDING_NOT_FOUND"},404);
+ const req=await env.DB.prepare("SELECT * FROM pending_building_user_registrations WHERE id=? AND building_id=? AND status='pending'").bind(id,building.id).first();
+ if(!req)return json({error:"REGISTRATION_NOT_FOUND_OR_REVIEWED"},404);
+ const action=String(data.action||"");
+ if(action==="reject"){
+  const note=String(data.note||"").trim();if(note.length>1000)return json({error:"INVALID_REVIEW_NOTE"},400);
+  await env.DB.prepare("UPDATE pending_building_user_registrations SET status='rejected',review_note=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?").bind(note||null,manager.id,id).run();
+  return json({ok:true,status:"rejected"});
+ }
+ if(action!=="approve")return json({error:"INVALID_REVIEW_ACTION"},400);
+ const existing=await env.DB.prepare("SELECT id FROM building_users WHERE building_id=? AND phone=? LIMIT 1").bind(building.id,req.phone).first();
+ if(existing)return json({error:"USER_ALREADY_REGISTERED"},409);
+ const rels=JSON.parse(req.relations_json||"[]"),normalized=[];
+ for(const r of rels){const unit=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(building.id,normalizeDigits(r.unitNumber)).first();if(!unit)return json({error:"UNIT_NOT_FOUND",unitNumber:r.unitNumber},404);normalized.push({unitId:unit.id,relationType:r.relationType,startDate:r.startDate||"",endDate:r.endDate||""});}
+ const created=await saveUser({fullName:req.full_name,gender:req.gender,birthDate:req.birth_date,nationalId:req.national_id,phone:req.phone,emergencyPhone:req.emergency_phone,relations:normalized},manager,env);
+ const result=await created.json();if(!created.ok)return json(result,created.status);
+ await env.DB.prepare("UPDATE pending_building_user_registrations SET status='approved',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?").bind(manager.id,id).run();
+ return json({ok:true,status:"approved",userId:result.id});
+}
 async function getManagementOverview(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const role=await env.DB.prepare("SELECT 1 AS ok FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.is_active=1 LIMIT 1").bind(user.buildingId,user.id).first();
@@ -1365,6 +1417,14 @@ export default {
         // A pending mandatory rules acceptance blocks all authenticated user API routes.
       } else if (url.pathname === "/health" && request.method === "GET") {
         response = json({ ok: true, service: "building-app-api", database: !!env.DB, emailBinding: !!env.EMAIL, emailSenderConfigured: !!env.MAIL_FROM, tokenSecretConfigured: !!env.JWT_SECRET });
+      } else if (url.pathname === "/auth/user-register" && request.method === "POST") {
+        response = await createPendingBuildingUserRegistration(await bodyJson(request),env);
+      } else if (url.pathname === "/pending-building-user-registrations" && request.method === "GET") {
+        const manager=await getManager(request,env);
+        response=manager?await getPendingBuildingUserRegistrations(manager,env):json({error:"UNAUTHORIZED"},401);
+      } else if (/^\/pending-building-user-registrations\/[^/]+\/review$/.test(url.pathname) && request.method === "POST") {
+        const manager=await getManager(request,env);
+        response=manager?await reviewPendingBuildingUserRegistration(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),manager,env):json({error:"UNAUTHORIZED"},401);
       } else if (url.pathname === "/auth/register" && request.method === "POST") {
         response = await registerManager(await bodyJson(request), env);
       } else if (url.pathname === "/auth/register/request-otp" && request.method === "POST") {
