@@ -993,6 +993,60 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getBuildingRulesForUser(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT id,version,title,body,is_enforced,created_at FROM building_rules WHERE building_id=? AND is_active=1 ORDER BY version DESC").bind(user.buildingId).all();
+ const docs=await env.DB.prepare("SELECT id,title,doc_type,body,published_at,created_at FROM building_rule_documents WHERE building_id=? AND status='published' ORDER BY published_at DESC,created_at DESC").bind(user.buildingId).all();
+ return json({rules:rows.results||[],documents:docs.results||[]});
+}
+async function getBuildingEvents(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT id,title,description,location,event_date,created_at FROM building_events WHERE building_id=? ORDER BY event_date DESC LIMIT 100").bind(user.buildingId).all();
+ return json({events:rows.results||[]});
+}
+async function createBuildingEvent(data,request,env){
+ const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
+ const title=String(data.title||"").trim(),description=String(data.description||"").trim(),location=String(data.location||"").trim(),eventDate=String(data.eventDate||"").trim();
+ if(title.length<2||title.length>160||description.length>3000||location.length>160||eventDate.length<8||eventDate.length>30)return json({error:"INVALID_EVENT"},400);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO building_events (id,building_id,title,description,location,event_date,created_by) VALUES (?,?,?,?,?,?,?)").bind(id,access.user.buildingId,title,description||null,location||null,eventDate,access.user.id).run();
+ return json({ok:true,id},201);
+}
+async function getBuildingPolls(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const polls=await env.DB.prepare("SELECT p.id,p.title,p.description,p.status,p.ends_at,p.created_at,(SELECT COUNT(*) FROM building_poll_votes v WHERE v.poll_id=p.id) AS total_votes,(SELECT option_id FROM building_poll_votes v WHERE v.poll_id=p.id AND v.user_id=?) AS my_vote FROM building_polls p WHERE p.building_id=? ORDER BY p.created_at DESC").bind(user.id,user.buildingId).all();
+ const out=[];
+ for(const p of polls.results||[]){
+  const options=await env.DB.prepare("SELECT o.id,o.label,o.sort_order,(SELECT COUNT(*) FROM building_poll_votes v WHERE v.option_id=o.id) AS votes FROM building_poll_options o WHERE o.poll_id=? ORDER BY o.sort_order,o.id").bind(p.id).all();
+  out.push({...p,options:options.results||[]});
+ }
+ return json({polls:out});
+}
+async function voteBuildingPoll(id,data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const poll=await env.DB.prepare("SELECT id,status,ends_at FROM building_polls WHERE id=? AND building_id=?").bind(id,user.buildingId).first();
+ if(!poll)return json({error:"POLL_NOT_FOUND"},404);
+ if(poll.status!=="open")return json({error:"POLL_CLOSED"},409);
+ const optionId=String(data.optionId||"");
+ const option=await env.DB.prepare("SELECT id FROM building_poll_options WHERE id=? AND poll_id=?").bind(optionId,id).first();
+ if(!option)return json({error:"INVALID_POLL_OPTION"},400);
+ await env.DB.prepare("INSERT INTO building_poll_votes (id,poll_id,option_id,user_id) VALUES (?,?,?,?) ON CONFLICT(poll_id,user_id) DO UPDATE SET option_id=excluded.option_id,created_at=CURRENT_TIMESTAMP").bind(crypto.randomUUID(),id,optionId,user.id).run();
+ return json({ok:true});
+}
+async function createBuildingPoll(data,request,env){
+ const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
+ const title=String(data.title||"").trim(),description=String(data.description||"").trim(),options=Array.isArray(data.options)?data.options.map(x=>String(x||"").trim()).filter(Boolean):[];
+ if(title.length<2||title.length>160||description.length>2000||options.length<2||options.length>10||options.some(x=>x.length>160))return json({error:"INVALID_POLL"},400);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO building_polls (id,building_id,title,description,ends_at,created_by) VALUES (?,?,?,?,?,?)").bind(id,access.user.buildingId,title,description||null,String(data.endsAt||"")||null,access.user.id).run();
+ await env.DB.batch(options.map((label,i)=>env.DB.prepare("INSERT INTO building_poll_options (id,poll_id,label,sort_order) VALUES (?,?,?,?)").bind(crypto.randomUUID(),id,label,i+1)));
+ return json({ok:true,id},201);
+}
+async function closeBuildingPoll(id,request,env){
+ const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
+ const result=await env.DB.prepare("UPDATE building_polls SET status='closed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=? AND status='open'").bind(id,access.user.buildingId).run();
+ return result.meta?.changes?json({ok:true}):json({error:"POLL_NOT_FOUND_OR_CLOSED"},404);
+}
 async function getUserProfileRequests(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT id,field_key,old_value,new_value,relation_type,reason,status,manager_note,reviewed_at,created_at FROM user_profile_requests WHERE building_id=? AND user_id=? ORDER BY created_at DESC").bind(user.buildingId,user.id).all();
@@ -1381,6 +1435,20 @@ export default {
         response = await getManagedBuildingIssues(request,env);
       } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/building/rules" && request.method === "GET") {
+        response = await getBuildingRulesForUser(request,env);
+      } else if (url.pathname === "/building-events" && request.method === "GET") {
+        response = await getBuildingEvents(request,env);
+      } else if (url.pathname === "/building-events" && request.method === "POST") {
+        response = await createBuildingEvent(await bodyJson(request),request,env);
+      } else if (url.pathname === "/polls" && request.method === "GET") {
+        response = await getBuildingPolls(request,env);
+      } else if (url.pathname === "/polls" && request.method === "POST") {
+        response = await createBuildingPoll(await bodyJson(request),request,env);
+      } else if (/^\/polls\/[^/]+\/vote$/.test(url.pathname) && request.method === "POST") {
+        response = await voteBuildingPoll(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
+      } else if (/^\/polls\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
+        response = await closeBuildingPoll(decodeURIComponent(url.pathname.split("/")[2]),request,env);
       } else if (url.pathname === "/user/profile-requests" && request.method === "GET") {
         response = await getUserProfileRequests(request,env);
       } else if (url.pathname === "/user/profile-requests" && request.method === "POST") {
