@@ -79,7 +79,7 @@ async function getBuildingUserProfile(request, env) {
   ).bind(session.id,session.buildingId).first();
   if (!user) return null;
   const relationRows = await env.DB.prepare(
-    "SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? ORDER BY u.floor_number,u.unit_number,r.created_at"
+    "SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id undefined"
   ).bind(user.id,user.building_id).all();
   const relations = (relationRows.results || []).map(r => ({
     unitNumber:r.unit_number,
@@ -255,7 +255,7 @@ async function loginBuildingUser(data, env) {
   const phone = normalizeDigits(String(data.phone || "").trim());
   const password = String(data.password || "");
   if (!validPhone(phone) || !password || password.length > 128 || !env.JWT_SECRET) return json({ error: "INVALID_CREDENTIALS" }, 401);
-  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(phone).all();
+  const rows = await env.DB.prepare("SELECT u.id,u.full_name,u.phone,u.password_hash,b.id AS building_id,b.name AS building_name,(SELECT bu.unit_number FROM building_user_unit_relations r JOIN building_units bu ON bu.id=r.unit_id WHERE r.user_id=u.id AND r.building_id=u.building_id AND (r.end_date IS NULL OR r.end_date='') ORDER BY r.created_at,r.id LIMIT 1) AS default_unit_number FROM building_users u JOIN buildings b ON b.id=u.building_id WHERE u.phone=? ORDER BY u.created_at,u.id").bind(phone).all();
   const matches = [];
   for (const row of rows.results || []) {
     let verified = false;
@@ -274,7 +274,7 @@ async function loginBuildingUser(data, env) {
     return json({ error: matches.length > 1 ? "AMBIGUOUS_USER_LOGIN" : "INVALID_CREDENTIALS" }, 401);
   }
   const user = matches[0];
-  const relationRows = await env.DB.prepare("SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? ORDER BY u.floor_number,u.unit_number,r.created_at").bind(user.id,user.building_id).all();
+  const relationRows = await env.DB.prepare("SELECT r.relation_type,u.unit_number,u.floor_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.user_id=? AND r.building_id=? AND (r.end_date IS NULL OR r.end_date='') ORDER BY u.floor_number,u.unit_number,r.created_at").bind(user.id,user.building_id).all();
   const relations = (relationRows.results || []).map(r => ({
     unitNumber: r.unit_number,
     floorNumber: r.floor_number,
