@@ -1219,6 +1219,8 @@ async function registerUserOfficialDocument(data,request,env){
 }
 async function getBuildingFinancialReports(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const role=await env.DB.prepare("SELECT 1 AS ok FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id WHERE a.building_id=? AND a.user_id=? AND r.is_active=1 LIMIT 1").bind(user.buildingId,user.id).first();
+ if(!role)return json({error:"FORBIDDEN"},403);
  const income=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,a.period_key,a.period_label,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status='approved' GROUP BY fund,a.period_key,a.period_label ORDER BY a.period_key DESC LIMIT 48").bind(user.buildingId).all();
  const expenses=await env.DB.prepare("SELECT CASE WHEN e.fund='capital' THEN 'owner' ELSE 'current' END AS fund,e.category_id,COALESCE(c.name,'بدون سرفصل') AS category_name,SUM(e.amount) AS amount,COUNT(*) AS records FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? GROUP BY CASE WHEN e.fund='capital' THEN 'owner' ELSE 'current' END,e.category_id,c.name ORDER BY fund,c.name").bind(user.buildingId).all();
  return json({income:income.results||[],expenses:expenses.results||[]});
