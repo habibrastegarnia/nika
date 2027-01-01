@@ -1210,9 +1210,9 @@ export default {
         response = await getLostFoundItems(request,env);
       } else if (url.pathname === "/lost-found" && request.method === "POST") {
         response = await createLostFoundItem(await bodyJson(request),request,env);
-      } else if (/^\\/lost-found\\/[^/]+\\/link$/.test(url.pathname) && request.method === "POST") {
+      } else if (/^\/lost-found\/[^/]+\/link$/.test(url.pathname) && request.method === "POST") {
         response = await linkLostFoundItems(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
-      } else if (/^\\/lost-found\\/[^/]+\\/deliver$/.test(url.pathname) && request.method === "POST") {
+      } else if (/^\/lost-found\/[^/]+\/deliver$/.test(url.pathname) && request.method === "POST") {
         response = await completeLostFoundDelivery(decodeURIComponent(url.pathname.split("/")[2]),await bodyJson(request),request,env);
       } else if (url.pathname === "/public-posts" && request.method === "GET") {
         response = await getPublicPosts(request,env);
