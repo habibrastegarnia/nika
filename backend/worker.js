@@ -993,6 +993,74 @@ async function hasUserSuggestionManagement(user,env){
  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='manage_user_suggestions' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
  return !!row;
 }
+async function getUserProfileRequests(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const rows=await env.DB.prepare("SELECT id,field_key,old_value,new_value,relation_type,reason,status,manager_note,reviewed_at,created_at FROM user_profile_requests WHERE building_id=? AND user_id=? ORDER BY created_at DESC").bind(user.buildingId,user.id).all();
+ return json({requests:rows.results||[]});
+}
+async function createUserProfileRequest(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const field=String(data.field||""),newValue=String(data.newValue||"").trim(),reason=String(data.reason||"").trim();
+ if(!["phone","unit"].includes(field)||newValue.length<2||newValue.length>80||reason.length<3||reason.length>1000)return json({error:"INVALID_PROFILE_REQUEST"},400);
+ let oldValue=null,relationType=null;
+ if(field==="phone"){
+  const current=await env.DB.prepare("SELECT phone FROM building_users WHERE id=? AND building_id=?").bind(user.id,user.buildingId).first();oldValue=current?.phone||"";
+  if(!/^09\d{9}$/.test(normalizeDigits(newValue)))return json({error:"INVALID_PHONE"},400);
+  if(normalizeDigits(newValue)===normalizeDigits(oldValue))return json({error:"UNCHANGED_VALUE"},400);
+ }else{
+  relationType=data.relationType==="owner"?"owner":"resident";
+  const current=await env.DB.prepare("SELECT u.unit_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND (r.end_date IS NULL OR r.end_date='') ORDER BY r.created_at LIMIT 1").bind(user.buildingId,user.id,relationType).first();
+  oldValue=current?String(current.unit_number):"";
+  const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(user.buildingId,normalizeDigits(newValue)).first();
+  if(!target)return json({error:"UNIT_NOT_FOUND"},404);
+  if(normalizeDigits(newValue)===normalizeDigits(oldValue))return json({error:"UNCHANGED_VALUE"},400);
+ }
+ const pending=await env.DB.prepare("SELECT id FROM user_profile_requests WHERE building_id=? AND user_id=? AND field_key=? AND status='pending' LIMIT 1").bind(user.buildingId,user.id,field).first();
+ if(pending)return json({error:"REQUEST_ALREADY_PENDING"},409);
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO user_profile_requests (id,building_id,user_id,field_key,old_value,new_value,relation_type,reason) VALUES (?,?,?,?,?,?,?,?)").bind(id,user.buildingId,user.id,field,oldValue,newValue,relationType,reason).run();
+ return json({ok:true,id},201);
+}
+async function getManagedProfileRequests(request,env){
+ const access=await requireBuildingPermission(request,env,"edit_users");if(access.error)return access.error;
+ const rows=await env.DB.prepare("SELECT r.*,u.full_name AS user_name,u.phone AS user_phone FROM user_profile_requests r JOIN building_users u ON u.id=r.user_id WHERE r.building_id=? ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC").bind(access.user.buildingId).all();
+ return json({requests:rows.results||[]});
+}
+async function reviewUserProfileRequest(id,data,request,env){
+ const access=await requireBuildingPermission(request,env,"edit_users");if(access.error)return access.error;
+ const status=String(data.status||""),note=String(data.managerNote||"").trim();
+ if(!["approved","rejected"].includes(status)||note.length>1000)return json({error:"INVALID_REVIEW"},400);
+ const req=await env.DB.prepare("SELECT * FROM user_profile_requests WHERE id=? AND building_id=? AND status='pending'").bind(id,access.user.buildingId).first();
+ if(!req)return json({error:"REQUEST_NOT_FOUND_OR_REVIEWED"},404);
+ if(status==="approved"){
+  if(req.field_key==="phone"){
+   const exists=await env.DB.prepare("SELECT id FROM building_users WHERE building_id=? AND phone=? AND id<>? LIMIT 1").bind(access.user.buildingId,req.new_value,req.user_id).first();
+   if(exists)return json({error:"PHONE_ALREADY_USED"},409);
+   await env.DB.prepare("UPDATE building_users SET phone=? WHERE id=? AND building_id=?").bind(req.new_value,req.user_id,access.user.buildingId).run();
+  }else{
+   const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND CAST(unit_number AS TEXT)=?").bind(access.user.buildingId,normalizeDigits(req.new_value)).first();
+   if(!target)return json({error:"UNIT_NOT_FOUND"},404);
+   const old=await env.DB.prepare("SELECT r.id FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND r.relation_type=? AND CAST(u.unit_number AS TEXT)=? AND (r.end_date IS NULL OR r.end_date='') LIMIT 1").bind(access.user.buildingId,req.user_id,req.relation_type,normalizeDigits(req.old_value||"")).first();
+   if(old)await env.DB.prepare("UPDATE building_user_unit_relations SET end_date=date('now'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(old.id).run();
+   const duplicate=await env.DB.prepare("SELECT id FROM building_user_unit_relations WHERE building_id=? AND user_id=? AND unit_id=? AND relation_type=? AND (end_date IS NULL OR end_date='')").bind(access.user.buildingId,req.user_id,target.id,req.relation_type).first();
+   if(!duplicate)await env.DB.prepare("INSERT INTO building_user_unit_relations (id,building_id,user_id,unit_id,relation_type,start_date) VALUES (?,?,?,?,?,date('now'))").bind(crypto.randomUUID(),access.user.buildingId,req.user_id,target.id,req.relation_type).run();
+  }
+ }
+ await env.DB.prepare("UPDATE user_profile_requests SET status=?,manager_note=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(status,note||null,access.user.id,id,access.user.buildingId).run();
+ return json({ok:true,status});
+}
+async function getUserPreferences(request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const row=await env.DB.prepare("SELECT notification_mode FROM user_preferences WHERE user_id=? AND building_id=?").bind(user.id,user.buildingId).first();
+ return json({notificationMode:row?.notification_mode||"both"});
+}
+async function saveUserPreferences(data,request,env){
+ const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
+ const mode=data.notificationMode==="in_app"?"in_app":data.notificationMode==="both"?"both":null;
+ if(!mode)return json({error:"INVALID_NOTIFICATION_MODE"},400);
+ await env.DB.prepare("INSERT INTO user_preferences (user_id,building_id,notification_mode,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET notification_mode=excluded.notification_mode,updated_at=CURRENT_TIMESTAMP").bind(user.id,user.buildingId,mode).run();
+ return json({ok:true,notificationMode:mode});
+}
 async function getPrivateMessageRecipients(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT DISTINCT u.id,u.full_name,u.phone FROM building_users u JOIN manager_role_assignments a ON a.user_id=u.id AND a.building_id=u.building_id JOIN manager_roles r ON r.id=a.role_id AND r.building_id=u.building_id AND r.is_active=1 JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id AND p.permission_key='manage_private_messages' WHERE u.building_id=? AND u.id<>? ORDER BY u.full_name").bind(user.buildingId,user.id).all();
@@ -1313,6 +1381,18 @@ export default {
         response = await getManagedBuildingIssues(request,env);
       } else if (/^\/manager\/building-issues\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
         response = await updateManagedBuildingIssue(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/user/profile-requests" && request.method === "GET") {
+        response = await getUserProfileRequests(request,env);
+      } else if (url.pathname === "/user/profile-requests" && request.method === "POST") {
+        response = await createUserProfileRequest(await bodyJson(request),request,env);
+      } else if (url.pathname === "/manager/profile-requests" && request.method === "GET") {
+        response = await getManagedProfileRequests(request,env);
+      } else if (/^\/manager\/profile-requests\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        response = await reviewUserProfileRequest(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/user/preferences" && request.method === "GET") {
+        response = await getUserPreferences(request,env);
+      } else if (url.pathname === "/user/preferences" && request.method === "PUT") {
+        response = await saveUserPreferences(await bodyJson(request),request,env);
       } else if (url.pathname === "/private-message-recipients" && request.method === "GET") {
         response = await getPrivateMessageRecipients(request,env);
       } else if (url.pathname === "/private-messages" && request.method === "GET") {
