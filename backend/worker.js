@@ -111,6 +111,81 @@ async function hasRequiredRuleAcceptance(user, env) {
   return !accepted;
 }
 
+async function getUserChangeRequests(request, env) {
+  const user = await getBuildingUserSession(request, env);
+  if (!user) return json({ error:"UNAUTHORIZED" },401);
+  const rows = await env.DB.prepare("SELECT id,change_type,old_value,new_value,reason,status,created_at,reviewed_at FROM user_change_requests WHERE building_id=? AND user_id=? ORDER BY created_at DESC").bind(user.buildingId,user.id).all();
+  return json({ requests:rows.results||[] });
+}
+async function createUserChangeRequest(data, request, env) {
+  const user = await getBuildingUserSession(request, env);
+  if (!user) return json({ error:"UNAUTHORIZED" },401);
+  const type=String(data.changeType||"").trim(), value=String(data.newValue??"").trim(), reason=String(data.reason??"").trim();
+  if (!["phone","unit_number","relation_type"].includes(type) || !value || value.length>120 || reason.length<3 || reason.length>1000) return json({error:"INVALID_CHANGE_REQUEST"},400);
+  const pending=await env.DB.prepare("SELECT id FROM user_change_requests WHERE building_id=? AND user_id=? AND change_type=? AND status='pending' LIMIT 1").bind(user.buildingId,user.id,type).first();
+  if(pending)return json({error:"CHANGE_REQUEST_ALREADY_PENDING"},409);
+  let oldValue="",entityId=null;
+  if(type==="phone"){
+    oldValue=String(user.phone||"");
+    const phone=normalizeDigits(value);
+    if(!/^\\+?[0-9]{7,15}$/.test(phone))return json({error:"INVALID_CHANGE_VALUE"},400);
+    const duplicate=await env.DB.prepare("SELECT id FROM building_users WHERE building_id=? AND phone=? AND id<>? LIMIT 1").bind(user.buildingId,phone,user.id).first();
+    if(duplicate)return json({error:"PHONE_ALREADY_USED"},409);
+  } else {
+    const unitNumber=String(data.unitNumber??"").trim();
+    const relation=await env.DB.prepare("SELECT r.id,r.relation_type,u.unit_number FROM building_user_unit_relations r JOIN building_units u ON u.id=r.unit_id WHERE r.building_id=? AND r.user_id=? AND u.unit_number=? ORDER BY r.created_at LIMIT 1").bind(user.buildingId,user.id,unitNumber||String(user.relations?.[0]?.unitNumber??"")).first();
+    if(!relation)return json({error:"USER_RELATION_NOT_FOUND"},404);
+    entityId=relation.id;
+    if(type==="unit_number"){
+      const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND unit_number=? LIMIT 1").bind(user.buildingId,normalizeDigits(value)).first();
+      if(!target)return json({error:"UNIT_NOT_FOUND"},404);
+      oldValue=String(relation.unit_number);
+    } else {
+      if(!["owner","resident"].includes(value))return json({error:"INVALID_CHANGE_VALUE"},400);
+      oldValue=String(relation.relation_type);
+    }
+  }
+  const id=crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO user_change_requests (id,building_id,user_id,change_type,entity_id,old_value,new_value,reason) VALUES (?,?,?,?,?,?,?,?)").bind(id,user.buildingId,user.id,type,entityId,oldValue,type==="phone"?normalizeDigits(value):value,reason).run();
+  return json({ok:true,id},201);
+}
+async function hasUserChangeReviewPermission(user, env) {
+  const row=await env.DB.prepare("SELECT 1 AS allowed FROM manager_role_assignments a JOIN manager_roles r ON r.id=a.role_id JOIN manager_role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id WHERE a.building_id=? AND a.user_id=? AND r.building_id=? AND r.is_active=1 AND p.permission_key='review_user_requests' LIMIT 1").bind(user.buildingId,user.id,user.buildingId).first();
+  return !!row;
+}
+async function getManagedUserChangeRequests(request, env) {
+  const user=await getBuildingUserSession(request,env);
+  if(!user)return json({error:"UNAUTHORIZED"},401);
+  if(!await hasUserChangeReviewPermission(user,env))return json({error:"FORBIDDEN"},403);
+  const rows=await env.DB.prepare("SELECT q.id,q.user_id,q.change_type,q.entity_id,q.old_value,q.new_value,q.reason,q.status,q.created_at,u.full_name AS user_name,u.phone AS current_phone FROM user_change_requests q JOIN building_users u ON u.id=q.user_id WHERE q.building_id=? ORDER BY CASE q.status WHEN 'pending' THEN 0 ELSE 1 END,q.created_at DESC").bind(user.buildingId).all();
+  return json({requests:rows.results||[]});
+}
+async function reviewUserChangeRequest(id,data,request,env) {
+  const manager=await getBuildingUserSession(request,env);
+  if(!manager)return json({error:"UNAUTHORIZED"},401);
+  if(!await hasUserChangeReviewPermission(manager,env))return json({error:"FORBIDDEN"},403);
+  const status=String(data.status||"");
+  if(!["approved","rejected"].includes(status))return json({error:"INVALID_REQUEST_STATUS"},400);
+  const item=await env.DB.prepare("SELECT * FROM user_change_requests WHERE id=? AND building_id=?").bind(id,manager.buildingId).first();
+  if(!item)return json({error:"CHANGE_REQUEST_NOT_FOUND"},404);
+  if(item.status!=="pending")return json({error:"CHANGE_REQUEST_ALREADY_REVIEWED"},409);
+  if(status==="approved"){
+    if(item.change_type==="phone"){
+      const duplicate=await env.DB.prepare("SELECT id FROM building_users WHERE building_id=? AND phone=? AND id<>? LIMIT 1").bind(manager.buildingId,item.new_value,item.user_id).first();
+      if(duplicate)return json({error:"PHONE_ALREADY_USED"},409);
+      await env.DB.prepare("UPDATE building_users SET phone=? WHERE id=? AND building_id=?").bind(item.new_value,item.user_id,manager.buildingId).run();
+    } else if(item.change_type==="unit_number"){
+      const target=await env.DB.prepare("SELECT id FROM building_units WHERE building_id=? AND unit_number=? LIMIT 1").bind(manager.buildingId,item.new_value).first();
+      if(!target)return json({error:"UNIT_NOT_FOUND"},404);
+      await env.DB.prepare("UPDATE building_user_unit_relations SET unit_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=? AND user_id=?").bind(target.id,item.entity_id,manager.buildingId,item.user_id).run();
+    } else if(item.change_type==="relation_type"){
+      await env.DB.prepare("UPDATE building_user_unit_relations SET relation_type=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=? AND user_id=?").bind(item.new_value,item.entity_id,manager.buildingId,item.user_id).run();
+    }
+  }
+  await env.DB.prepare("UPDATE user_change_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,manager.id,id).run();
+  return json({ok:true,status});
+}
+
 async function getBuildingUserManagerAccess(request, env) {
   const user = await getBuildingUserSession(request, env);
   if (!user) return json({ error: "UNAUTHORIZED" }, 401);
@@ -1087,6 +1162,14 @@ export default {
       } else if (url.pathname === "/finance-settings" && request.method === "POST") {
         const manager = await getManager(request, env);
         response = manager ? await saveFinanceSettings(await bodyJson(request), manager, env) : json({ error: "UNAUTHORIZED" }, 401);
+      } else if (url.pathname === "/user/change-requests" && request.method === "GET") {
+        response = await getUserChangeRequests(request,env);
+      } else if (url.pathname === "/user/change-requests" && request.method === "POST") {
+        response = await createUserChangeRequest(await bodyJson(request),request,env);
+      } else if (url.pathname === "/user-change-requests" && request.method === "GET") {
+        response = await getManagedUserChangeRequests(request,env);
+      } else if (url.pathname.startsWith("/user-change-requests/") && request.method === "PUT") {
+        response = await reviewUserChangeRequest(decodeURIComponent(url.pathname.slice(21)),await bodyJson(request),request,env);
       } else if (url.pathname === "/user/charges" && request.method === "GET") {
         response = await getUserCharges(request, env);
       } else if (url.pathname === "/user/charge-payments" && request.method === "POST") {
