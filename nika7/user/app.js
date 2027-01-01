@@ -55,7 +55,7 @@ let hasManagementAccess=false,currentUser=null,buildingData=null,emergencyContac
 let issues=[],managedIssues=[],chargeAccounts=[],chargeAccountIndex=0,profileRequests=[],managedProfileRequests=[],notificationMode='both',hasProfileRequestAccess=false,managerPermissionKeys=[],buildingRules=[],buildingEvents=[],buildingPolls=[],financeSummary=null,officialDocuments=[],canViewArchive=false,canRegisterArchive=false,canExportOfficialPdf=false,managementOverview=null;
 let messages=[],privateMessages={received:[],sent:[]},messageRecipients=[];
 let suggestions=[],managedSuggestions=[];
-let lost=[{title:'کلید با جاکلیدی مشکی',type:'found',place:'لابی',date:'امروز'},{title:'کارت بانکی',type:'lost',place:'پارکینگ',date:'دیروز'}];
+
 const head=k=>'<div class="page-head"><span class="eyebrow">'+names[k]+'</span><h1>'+names[k]+'</h1></div>',body=x=>'<div class="page-body">'+x+'</div>',card=(t,x)=>'<section class="card"><h3 class="card-title">'+t+'</h3>'+x+'</section>',row=(a,b)=>'<div class="row"><span>'+a+'</span><strong>'+b+'</strong></div>',empty=t=>'<div class="empty">'+t+'</div>';
 const status={new:['جدید','new'],reviewing:['در حال بررسی','reviewing'],referred:['ارجاع به تعمیرکار','referred'],resolved:['رفع‌شده','resolved']};
 const item=(t,sub,tag='',kind='file')=>'<article class="list-card"><span class="copy"><strong>'+t+'</strong><small>'+sub+'</small></span>'+(tag?'<span class="status '+tag[1]+'">'+tag[0]+'</span>':'')+ic(kind)+'</article>';
