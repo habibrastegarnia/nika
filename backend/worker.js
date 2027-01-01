@@ -801,8 +801,32 @@ async function reviewChargePayment(id,data,manager,env){
 
 
 async function getEmergencyContactsForUser(user,env){
- const rows=await env.DB.prepare("SELECT id,title,full_name,phone,sort_order FROM emergency_contacts WHERE building_id=? ORDER BY sort_order,title,full_name").bind(user.buildingId).all();
+ const rows=await env.DB.prepare("SELECT id,title,full_name,phone,sort_order FROM emergency_contacts WHERE building_id=? UNION ALL SELECT id,title,full_name,phone,sort_order FROM manager_emergency_contacts WHERE building_id=? ORDER BY sort_order,title,full_name").bind(user.buildingId,user.buildingId).all();
  return json({contacts:rows.results||[]});
+}
+async function getManagerEmergencyContacts(manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const rows=await env.DB.prepare("SELECT id,title,full_name,phone,sort_order FROM manager_emergency_contacts WHERE building_id=? ORDER BY sort_order,title,full_name").bind(b.id).all();
+ return json({contacts:rows.results||[]});
+}
+async function saveManagerEmergencyContact(data,manager,env,id=null){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const title=String(data.title||"").trim(),fullName=String(data.fullName||"").trim(),phone=String(data.phone||"").trim();
+ if(title.length<2||title.length>100||fullName.length<2||fullName.length>120||phone.length<5||phone.length>30)return json({error:"INVALID_CONTACT_DATA"},400);
+ if(id){
+  const existing=await env.DB.prepare("SELECT id FROM manager_emergency_contacts WHERE id=? AND building_id=?").bind(id,b.id).first();
+  if(!existing)return json({error:"CONTACT_NOT_FOUND"},404);
+  await env.DB.prepare("UPDATE manager_emergency_contacts SET title=?,full_name=?,phone=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND building_id=?").bind(title,fullName,phone,id,b.id).run();
+  return json({ok:true,id,updated:true});
+ }
+ const order=await env.DB.prepare("SELECT COALESCE(MAX(sort_order),0)+1 AS next_order FROM manager_emergency_contacts WHERE building_id=?").bind(b.id).first(),newId=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO manager_emergency_contacts (id,building_id,title,full_name,phone,sort_order,created_by) VALUES (?,?,?,?,?,?,?)").bind(newId,b.id,title,fullName,phone,Number(order?.next_order)||1,manager.id).run();
+ return json({ok:true,id:newId},201);
+}
+async function deleteManagerEmergencyContact(id,manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const result=await env.DB.prepare("DELETE FROM manager_emergency_contacts WHERE id=? AND building_id=?").bind(id,b.id).run();
+ return result.meta?.changes?json({ok:true}):json({error:"CONTACT_NOT_FOUND"},404);
 }
 async function requireBuildingPermission(request,env,permissionKey){
  const user=await getBuildingUserSession(request,env);
@@ -1619,6 +1643,18 @@ export default {
         response = await getManagedUserSuggestions(request,env);
       } else if (/^\/manager\/user-suggestions\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
         response = await closeUserSuggestion(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/building-emergency-contacts" && request.method === "GET") {
+        const manager=await getManager(request,env);
+        response=manager?await getManagerEmergencyContacts(manager,env):json({error:"UNAUTHORIZED"},401);
+      } else if (url.pathname === "/building-emergency-contacts" && request.method === "POST") {
+        const manager=await getManager(request,env);
+        response=manager?await saveManagerEmergencyContact(await bodyJson(request),manager,env):json({error:"UNAUTHORIZED"},401);
+      } else if (/^\/building-emergency-contacts\/[^/]+$/.test(url.pathname) && request.method === "PUT") {
+        const manager=await getManager(request,env);
+        response=manager?await saveManagerEmergencyContact(await bodyJson(request),manager,env,decodeURIComponent(url.pathname.split("/")[2])):json({error:"UNAUTHORIZED"},401);
+      } else if (/^\/building-emergency-contacts\/[^/]+$/.test(url.pathname) && request.method === "DELETE") {
+        const manager=await getManager(request,env);
+        response=manager?await deleteManagerEmergencyContact(decodeURIComponent(url.pathname.split("/")[2]),manager,env):json({error:"UNAUTHORIZED"},401);
       } else if (url.pathname === "/building-expenses" && request.method === "GET") {
         const manager=await getManager(request,env);
         response=manager?await getBuildingExpenses(manager,env):json({error:"UNAUTHORIZED"},401);
