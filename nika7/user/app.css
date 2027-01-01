@@ -579,3 +579,6 @@ html[data-theme="dark"] .public-composer textarea,html[data-theme="dark"] .publi
 .message-response{display:grid;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}.message-response strong{font-size:12px}.message-response textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;resize:vertical}.message-response p{margin:0;white-space:pre-wrap;line-height:1.8;font-size:12px}.message-response small{color:var(--muted);font-size:10px}
 
 .manager-user-rel{display:grid;gap:9px;padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.managed-permission-group{display:grid;gap:7px;padding:10px;border:1px solid var(--line);border-radius:10px}.role-perm{display:flex;align-items:center;gap:8px;padding:7px 4px;font-size:12px}.role-perm input{width:17px;height:17px;accent-color:var(--primary)}#managed-user-form,#managed-role-form{display:grid;gap:10px}
+
+.public-image-preview{display:block;max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:var(--canvas)}
+.public-post-image{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:14px;background:var(--canvas)}
