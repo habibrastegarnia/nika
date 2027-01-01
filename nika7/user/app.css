@@ -566,3 +566,10 @@ html[data-theme="dark"] .public-composer textarea,html[data-theme="dark"] .publi
 .lost-candidate>span{display:grid;gap:5px;min-width:0}
 .lost-candidate b{font-size:13px}
 .lost-delivered{margin-top:12px;color:#327a55;font-size:12px}
+
+/* Header shortcut positions: swap management and menu controls */
+.manager-header-toggle{order:3}
+.user-menu-trigger{order:2}
+.user-drawer-account{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.user-drawer-logout{color:#9c1738}
+.user-drawer-logout svg{color:#9c1738}
