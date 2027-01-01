@@ -223,6 +223,20 @@ document.addEventListener('change',e=>{
  if(e.target.id==='charge-account'){chargeAccountIndex=Number(e.target.value)||0;render()}
  if(e.target.id==='profile-field'){const w=$('#profile-relation-wrap');if(w)w.hidden=e.target.value!=='unit'}
 });
+document.addEventListener('submit',async e=>{
+ if(e.target.id==='managed-user-form'){
+  e.preventDefault();
+  const form=e.target,x=Object.fromEntries(new FormData(form)),relations=[...form.querySelectorAll('[data-user-rel-row]')].map(row=>({id:row.querySelector('[name=relationId]')?.value||undefined,unitId:row.querySelector('[name=unitId]')?.value||'',relationType:row.querySelector('[name=relationType]')?.value||'resident',startDate:row.querySelector('[name=startDate]')?.value.trim()||'',endDate:row.querySelector('[name=endDate]')?.value.trim()||''})).filter(r=>r.unitId);
+  const payload={fullName:x.fullName,phone:x.phone,gender:x.gender,birthDate:x.birthDate,nationalId:x.nationalId,emergencyPhone:x.emergencyPhone,password:x.password,isBoardMember:form.querySelector('[name=isBoardMember]')?.checked||false,relations};
+  const editId=managedUserEditId&&managedUserEditId!=='new'?managedUserEditId:null;
+  try{await api(editId?'/manager/building-users/'+encodeURIComponent(editId):'/manager/building-users',editId?'PUT':'POST',payload);managedUserEditId=null;await loadUserData();toast(editId?'اطلاعات کاربر ویرایش شد.':'کاربر ایجاد شد.')}catch(error){toast(error.message)}
+ }
+ if(e.target.id==='managed-role-form'){
+  e.preventDefault();
+  const form=e.target,x=Object.fromEntries(new FormData(form)),userIds=[...form.querySelectorAll('[name=userId]:checked')].map(v=>v.value),permissionKeys=[...form.querySelectorAll('[name=permissionKey]:checked')].map(v=>v.value),editId=managedRoleEditId&&managedRoleEditId!=='new'?managedRoleEditId:null;
+  try{const result=await api(editId?'/manager/roles/'+encodeURIComponent(editId):'/manager/roles',editId?'PUT':'POST',{title:x.title,description:x.description,userIds,isActive:true});const roleId=editId||result.id;await api('/manager/roles/'+encodeURIComponent(roleId)+'/permissions','PUT',{permissionKeys});managedRoleEditId=null;await loadUserData();toast('نقش و دسترسی‌ها ذخیره شد.')}catch(error){toast(error.message)}
+ }
+});
 $('#menu-toggle').onclick=()=>{if(page==='issues'&&issueView!=='list'){issueView='list';render();return}$('#drawer').hidden=false;requestAnimationFrame(()=>$('#drawer').classList.add('open'))};
 $('#drawer').onclick=e=>{if(e.target===$('#drawer')){$('#drawer').classList.remove('open');setTimeout(()=>$('#drawer').hidden=true,250)}};
 $('#theme-toggle').onclick=()=>{localStorage.setItem('nika-front-theme',document.documentElement.dataset.theme==='dark'?'light':'dark');render()};
