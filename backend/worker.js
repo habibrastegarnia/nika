@@ -842,7 +842,7 @@ async function reviewChargeCreditRefundRequest(id,data,manager,env){
 }
 async function getChargePayments(manager,env){
  const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
- const rows=await env.DB.prepare("SELECT p.id,p.unit_id,p.user_id,p.role,p.amount,p.paid_at,p.bank_trace,p.image_mime,p.image_base64,p.status,p.rejection_note,p.created_at,u.unit_number,bu.full_name,bu.phone FROM charge_payments p JOIN building_units u ON u.id=p.unit_id JOIN building_users bu ON bu.id=p.user_id WHERE p.building_id=? ORDER BY CASE p.status WHEN 'pending' THEN 0 ELSE 1 END,p.created_at DESC LIMIT 200").bind(b.id).all();
+ const rows=await env.DB.prepare("SELECT p.id,p.unit_id,p.user_id,p.role,p.amount,p.paid_at,p.bank_trace,p.image_mime,p.image_base64,p.status,p.rejection_note,p.created_at,(SELECT amount FROM charge_credits cr WHERE cr.source_payment_id=p.id) AS credit_amount,u.unit_number,bu.full_name,bu.phone FROM charge_payments p JOIN building_units u ON u.id=p.unit_id JOIN building_users bu ON bu.id=p.user_id WHERE p.building_id=? ORDER BY CASE p.status WHEN 'pending' THEN 0 ELSE 1 END,p.created_at DESC LIMIT 200").bind(b.id).all();
  const allocations=await env.DB.prepare("SELECT a.payment_id,a.period_key,a.period_label,a.amount FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? ORDER BY a.created_at").bind(b.id).all();
  const by=new Map();for(const a of allocations.results||[]){if(!by.has(a.payment_id))by.set(a.payment_id,[]);by.get(a.payment_id).push({key:a.period_key,label:a.period_label,amount:a.amount})}
  return json({payments:(rows.results||[]).map(p=>({...p,periods:by.get(p.id)||[]}))});
