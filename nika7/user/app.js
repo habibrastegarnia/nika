@@ -2,32 +2,51 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const paths={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',alert:'<path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',drop:'<path d="M12 2s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13Z"/>',bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',tools:'<path d="m4 20 8-8M14 4l6 6M3 21l4-1 12-12-3-3L4 17z"/>',worker:'<path d="M3 13h18M5 13a7 7 0 0 1 14 0M8 13v2a4 4 0 0 0 8 0v-2M7 18h10M4 8l2-2m12 2-2-2M18.5 16.5l2 2-2 2"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.8-4.2A8 8 0 1 1 21 11.5Z"/>',chevron:'<path d="m9 18 6-6-6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',building:'<path d="M4 21V4l8-2 8 2v17M2 21h20M8 7h2m4 0h2M8 11h2m4 0h2"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v5h5M9 13h6"/>',heart:'<path d="M20.8 8.8c0 5.2-8.8 10-8.8 10s-8.8-4.8-8.8-10A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 8.8 2.3Z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h2"/>',phone:'<path d="M7 3h10v18H7zM10 6h4M11 18h2"/>',archive:'<path d="M3 5h18v4H3zM5 9v11h14V9M9 13h6"/>',worker:'<path d="M3 19h18M5 19l2-7h10l2 7M8 12V8a4 4 0 0 1 8 0v4M4 8h16"/>',chevron:'<path d="m9 18 6-6-6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',shield:'<path d="M12 3 20 7v5c0 4.8-3.2 8-8 9-4.8-1-8-4.2-8-9V7z"/><path d="m9 12 2 2 4-4"/>',chart:'<path d="M4 20V4M4 20h17M8 16l4-5 3 2 5-7"/>',package:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>'};
 const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[n]||paths.file)+'</svg>';
 const API='/api';
-async function api(path,method='GET',data){const token=localStorage.getItem('nika7-api-token');const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(data?{body:JSON.stringify(data)}:{})});const out=await r.json().catch(()=>({}));if(!r.ok){const messages={INVALID_PROFILE_REQUEST:'نوع تغییر، مقدار جدید یا دلیل درخواست معتبر نیست.',INVALID_PHONE:'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.',UNCHANGED_VALUE:'مقدار جدید با مقدار فعلی یکسان است.',REQUEST_ALREADY_PENDING:'برای این مورد، یک درخواست در انتظار بررسی دارید.',UNIT_NOT_FOUND:'واحد انتخاب‌شده در ساختمان وجود ندارد.',REQUEST_NOT_FOUND_OR_REVIEWED:'این درخواست قبلاً بررسی شده یا وجود ندارد.',FORBIDDEN:'دسترسی لازم برای بررسی درخواست‌ها را ندارید.',INVALID_USER_DATA:'نام، شماره موبایل یا اطلاعات کاربر را بررسی کنید.',PHONE_ALREADY_EXISTS:'این شماره موبایل قبلاً ثبت شده است.',PHONE_ALREADY_USED:'این شماره موبایل قبلاً ثبت شده است.',USER_ALREADY_REGISTERED:'این کاربر قبلاً ثبت شده است.',INVALID_ROLE_TITLE:'عنوان نقش را بررسی کنید.',ROLE_TITLE_EXISTS:'این عنوان نقش قبلاً ثبت شده است.',INVALID_ROLE_USERS:'کاربران انتخاب‌شده معتبر نیستند.',INVALID_PERMISSION_KEYS:'دسترسی‌های انتخاب‌شده معتبر نیستند.',UNKNOWN_PERMISSION_KEY:'یکی از دسترسی‌ها معتبر نیست.',USER_PASSWORD_REQUIRED:'برای کاربر بدون واحد، رمز عبور تعیین کنید.',INVALID_USER_RELATIONS:'واحدهای مرتبط را بررسی کنید.',ROLE_PERMISSION_SCOPE_FORBIDDEN:'شما مجاز به ویرایش دسترسی‌های این نقش نیستید.',PERMISSION_SCOPE_FORBIDDEN:'نمی‌توانید دسترسی خارج از اختیارات خود واگذار کنید.',MANAGER_DELIVERY_PENDING:'این تحویل در انتظار تأیید مدیریت است.',MANAGER_DELIVERY_NOT_SELECTED:'روش تحویل با واسطه مدیریت انتخاب نشده است.'};throw new Error(out.message||messages[out.error]||out.error||'خطا در ارتباط با سرور')}return out}
+async function api(path,method='GET',data){
+ const token=localStorage.getItem('nika7-api-token');
+ const controller=typeof AbortController!=='undefined'?new AbortController():null;
+ const timeout=setTimeout(()=>controller?.abort(),20000);
+ let r;
+ try{
+  r=await fetch(API+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(data?{body:JSON.stringify(data)}:{}),...(controller?{signal:controller.signal}:{})});
+ }catch(error){
+  if(error?.name==='AbortError')throw new Error('پاسخ سرور بیش از ۲۰ ثانیه طول کشید. اتصال را بررسی و دوباره تلاش کنید.');
+  throw new Error('ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.');
+ }finally{clearTimeout(timeout)}
+ const out=await r.json().catch(()=>({}));
+ if(!r.ok){const messages={INVALID_PROFILE_REQUEST:'نوع تغییر، مقدار جدید یا دلیل درخواست معتبر نیست.',INVALID_PHONE:'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.',UNCHANGED_VALUE:'مقدار جدید با مقدار فعلی یکسان است.',REQUEST_ALREADY_PENDING:'برای این مورد، یک درخواست در انتظار بررسی دارید.',UNIT_NOT_FOUND:'واحد انتخاب‌شده در ساختمان وجود ندارد.',REQUEST_NOT_FOUND_OR_REVIEWED:'این درخواست قبلاً بررسی شده یا وجود ندارد.',FORBIDDEN:'دسترسی لازم برای بررسی درخواست‌ها را ندارید.',INVALID_USER_DATA:'نام، شماره موبایل یا اطلاعات کاربر را بررسی کنید.',PHONE_ALREADY_EXISTS:'این شماره موبایل قبلاً ثبت شده است.',PHONE_ALREADY_USED:'این شماره موبایل قبلاً ثبت شده است.',USER_ALREADY_REGISTERED:'این کاربر قبلاً ثبت شده است.',INVALID_ROLE_TITLE:'عنوان نقش را بررسی کنید.',ROLE_TITLE_EXISTS:'این عنوان نقش قبلاً ثبت شده است.',INVALID_ROLE_USERS:'کاربران انتخاب‌شده معتبر نیستند.',INVALID_PERMISSION_KEYS:'دسترسی‌های انتخاب‌شده معتبر نیستند.',UNKNOWN_PERMISSION_KEY:'یکی از دسترسی‌ها معتبر نیست.',USER_PASSWORD_REQUIRED:'برای کاربر بدون واحد، رمز عبور تعیین کنید.',INVALID_USER_RELATIONS:'واحدهای مرتبط را بررسی کنید.',ROLE_PERMISSION_SCOPE_FORBIDDEN:'شما مجاز به ویرایش دسترسی‌های این نقش نیستید.',PERMISSION_SCOPE_FORBIDDEN:'نمی‌توانید دسترسی خارج از اختیارات خود واگذار کنید.',MANAGER_DELIVERY_PENDING:'این تحویل در انتظار تأیید مدیریت است.',MANAGER_DELIVERY_NOT_SELECTED:'روش تحویل با واسطه مدیریت انتخاب نشده است.'};throw new Error(out.message||messages[out.error]||out.error||'خطا در ارتباط با سرور')}
+ return out
+}
+let userDataLoadId=0;
 async function loadUserData(){
- currentUser=null;hasManagementAccess=false;
- if(!localStorage.getItem('nika7-api-token')){render();return;}
- const base=await Promise.allSettled([
-  api('/auth/user-me'),api('/building'),api('/auth/user-manager-access'),api('/user-suggestions'),api('/emergency-contacts'),api('/building-issues'),api('/private-messages?box=received'),api('/private-messages?box=sent'),api('/user/profile-requests'),api('/user/preferences'),api('/building/rules'),api('/building-events'),api('/polls'),api('/building/finance-summary')
- ]);
- const [identity,building,access,suggestionData,contactData,issueData,receivedMessages,sentMessages,userProfileRequestData,preferenceData,rulesData,eventData,pollData,financeData]=base;
- if(identity.status==='fulfilled'&&identity.value.user)currentUser=identity.value.user;else{currentUser=null;toast('دریافت اطلاعات حساب از سرور ناموفق بود.')}
- if(building.status==='fulfilled'){buildingData=building.value.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name)}
+ const loadId=++userDataLoadId;
+ if(!localStorage.getItem('nika7-api-token')){currentUser=null;hasManagementAccess=false;render();return;}
+ // Load only the identity first: the dashboard must not wait for optional panels.
+ let identity;
+ try{identity=await api('/auth/user-me');}
+ catch(error){if(loadId!==userDataLoadId)return;if(!currentUser)render();toast(error.message||'دریافت اطلاعات حساب ناموفق بود.');return;}
+ if(loadId!==userDataLoadId)return;
+ if(!identity?.user){currentUser=null;hasManagementAccess=false;render();toast('نشست کاربری معتبر نیست؛ دوباره وارد شوید.');return;}
+ currentUser=identity.user;
+ render();
+ // Building identity and access determine the shell and manager navigation.
+ const [building,access]=await Promise.allSettled([api('/building'),api('/auth/user-manager-access')]);
+ if(loadId!==userDataLoadId)return;
+ if(building.status==='fulfilled'){buildingData=building.value.building||null;if(buildingData?.name)localStorage.setItem('nika7-buildingName',buildingData.name);}
  hasManagementAccess=access.status==='fulfilled'&&!!access.value.hasAccess;
  managerPermissionKeys=access.status==='fulfilled'?(access.value.permissions||[]).map(p=>p.key):[];
- suggestions=suggestionData.status==='fulfilled'?(suggestionData.value.topics||[]).map(t=>({id:t.id,title:t.title,body:t.body,status:t.status==='closed'?'done':'pending',date:t.created_at||'',type:t.type})):[];
- emergencyContacts=contactData.status==='fulfilled'?(contactData.value.contacts||[]):[];
- issues=issueData.status==='fulfilled'?(issueData.value.issues||[]).map(x=>({...x,date:x.created_at||'',icon:(x.category||'').includes('آب')?'drop':(x.category||'').includes('برق')?'bolt':'tools'})):[];
- privateMessages={received:receivedMessages.status==='fulfilled'?(receivedMessages.value.messages||[]):[],sent:sentMessages.status==='fulfilled'?(sentMessages.value.messages||[]):[]};
- profileRequests=userProfileRequestData.status==='fulfilled'?(userProfileRequestData.value.requests||[]):[];
- notificationMode=preferenceData.status==='fulfilled'?(preferenceData.value.notificationMode||'both'):'both';
- buildingRules=rulesData.status==='fulfilled'?(rulesData.value.rules||[]).concat((rulesData.value.documents||[]).map(d=>({...d,version:null}))):[];
- buildingEvents=eventData.status==='fulfilled'?(eventData.value.events||[]):[];
- buildingPolls=pollData.status==='fulfilled'?(pollData.value.polls||[]):[];
- financeSummary=financeData.status==='fulfilled'?financeData.value:null;
  hasProfileRequestAccess=managerPermissionKeys.includes('edit_users')||managerPermissionKeys.includes('review_user_requests');
  canRegisterArchive=managerPermissionKeys.includes('register_archive_documents');
  canExportOfficialPdf=managerPermissionKeys.includes('export_official_pdf');
- const managerJobs=await Promise.allSettled([
+ render();
+ // Secondary content, manager panels and unit charges load independently of the first paint.
+ const basePromise=Promise.allSettled([
+  api('/user-suggestions'),api('/emergency-contacts'),api('/building-issues'),
+  api('/private-messages?box=received'),api('/private-messages?box=sent'),
+  api('/user/profile-requests'),api('/user/preferences'),api('/building/rules'),
+  api('/building-events'),api('/polls'),api('/building/finance-summary')
+ ]);
+ const managerPromise=Promise.allSettled([
   managerPermissionKeys.includes('manage_building_issues')?api('/manager/building-issues'):Promise.resolve({issues:[]}),
   managerPermissionKeys.includes('manage_user_suggestions')?api('/manager/user-suggestions'):Promise.resolve({topics:[]}),
   hasProfileRequestAccess?api('/manager/profile-requests'):Promise.resolve({requests:[]}),
@@ -37,9 +56,28 @@ async function loadUserData(){
   (managerPermissionKeys.includes('edit_users')||managerPermissionKeys.includes('manage_user_roles'))?api('/manager/building-users'):Promise.resolve({users:[]}),
   (managerPermissionKeys.includes('create_user')||managerPermissionKeys.includes('edit_users')||managerPermissionKeys.includes('manage_user_roles'))?api('/manager/building-units'):Promise.resolve({units:[]}),
   managerPermissionKeys.includes('manage_user_roles')?api('/manager/roles'):Promise.resolve({roles:[]}),
-  managerPermissionKeys.includes('manage_user_roles')?api('/manager/permissions'):Promise.resolve({permissions:[]})
+  managerPermissionKeys.includes('manage_user_roles')?api('/manager/permissions'):Promise.resolve({permissions:[]}),
+  managerPermissionKeys.includes('manage_lost_found')?loadLostItems():Promise.resolve(null)
  ]);
- const [managedIssueData,managedSuggestionData,managedProfileRequestData,overviewData,financialReportData,archiveData,managedUserData,managedUnitData,managedRoleData,managedPermissionData]=managerJobs;
+ const activeRelations=(currentUser?.relations||[]).filter(r=>r.unitNumber!==undefined&&r.unitNumber!==null);
+ const chargePromise=Promise.allSettled(activeRelations.map(r=>api('/user/charges?unitNumber='+encodeURIComponent(r.unitNumber)+'&role='+encodeURIComponent(r.relationType==='owner'?'مالک':'ساکن'))));
+ const base=await basePromise;
+ if(loadId!==userDataLoadId)return;
+ const [suggestionData,contactData,issueData,receivedMessages,sentMessages,userProfileRequestData,preferenceData,rulesData,eventData,pollData,financeData]=base;
+ suggestions=suggestionData.status==='fulfilled'?(suggestionData.value.topics||[]).map(t=>({id:t.id,title:t.title,body:t.body,status:t.status==='closed'?'done':'pending',date:t.created_at||'',type:t.type})):[];
+ emergencyContacts=contactData.status==='fulfilled'?(contactData.value.contacts||[]):[];
+ issues=issueData.status==='fulfilled'?(issueData.value.issues||[]).map(x=>({...x,date:x.created_at||'',icon:(x.category||'').includes('آب')?'drop':(x.category||'').includes('برق')?'bolt':'tools'})):[];
+ privateMessages={received:receivedMessages.status==='fulfilled'?(receivedMessages.value.messages||[]):[],sent:sentMessages.status==='fulfilled'?(sentMessages.value.messages||[]):[]};
+ profileRequests=userProfileRequestData.status==='fulfilled'?(userProfileRequestData.value.requests||[]):[];
+ notificationMode=preferenceData.status==='fulfilled'?(preferenceData.value.notificationMode||'both'):notificationMode;
+ buildingRules=rulesData.status==='fulfilled'?(rulesData.value.rules||[]).concat((rulesData.value.documents||[]).map(d=>({...d,version:null}))):[];
+ buildingEvents=eventData.status==='fulfilled'?(eventData.value.events||[]):[];
+ buildingPolls=pollData.status==='fulfilled'?(pollData.value.polls||[]):[];
+ financeSummary=financeData.status==='fulfilled'?financeData.value:financeSummary;
+ render();
+ const [managerJobs,accountRequests]=await Promise.all([managerPromise,chargePromise]);
+ if(loadId!==userDataLoadId)return;
+ const [managedIssueData,managedSuggestionData,managedProfileRequestData,overviewData,financialReportData,archiveData,managedUserData,managedUnitData,managedRoleData,managedPermissionData]=managerJobs.slice(0,10);
  managedIssues=managedIssueData.status==='fulfilled'?(managedIssueData.value.issues||[]):[];
  managedSuggestions=managedSuggestionData.status==='fulfilled'?(managedSuggestionData.value.topics||[]):[];
  managedProfileRequests=managedProfileRequestData.status==='fulfilled'?(managedProfileRequestData.value.requests||[]):[];
@@ -50,10 +88,7 @@ async function loadUserData(){
  managedUnits=managedUnitData.status==='fulfilled'?(managedUnitData.value.units||[]):[];
  managedRoles=managedRoleData.status==='fulfilled'?(managedRoleData.value.roles||[]):[];
  managedPermissions=managedPermissionData.status==='fulfilled'?(managedPermissionData.value.permissions||[]):[];
- if(managerPermissionKeys.includes('manage_lost_found')){try{await loadLostItems()}catch{lostItems=[]}}
  canViewArchive=archiveData.status==='fulfilled'&&archiveData.value.documents!==null;
- const activeRelations=(currentUser?.relations||[]).filter(r=>r.unitNumber!==undefined&&r.unitNumber!==null);
- const accountRequests=await Promise.allSettled(activeRelations.map(r=>api('/user/charges?unitNumber='+encodeURIComponent(r.unitNumber)+'&role='+encodeURIComponent(r.relationType==='owner'?'مالک':'ساکن'))));
  chargeAccounts=accountRequests.map((result,index)=>result.status==='fulfilled'?{...result.value,relation:activeRelations[index]}:null).filter(Boolean);
  if(chargeAccountIndex>=chargeAccounts.length)chargeAccountIndex=0;
  render();
