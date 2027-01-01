@@ -1086,22 +1086,29 @@ async function registerUserOfficialDocument(data,request,env){
 async function getBuildingFinanceSummary(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,p.status,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status IN ('approved','pending') GROUP BY fund,p.status").bind(user.buildingId).all();
- const summary={current:{approved:0,pending:0,payments:0},owner:{approved:0,pending:0,payments:0}};
+ const summary={current:{approved:0,pending:0,payments:0,expenses:0,balance:0},owner:{approved:0,pending:0,payments:0,expenses:0,balance:0}};
  for(const row of rows.results||[]){const target=summary[row.fund];if(target){target[row.status]=Number(row.amount)||0;target.payments+=Number(row.payments)||0;}}
- return json({funds:summary,asOf:new Date().toISOString(),includesExpenses:false});
+ const expenseRows=await env.DB.prepare("SELECT fund,SUM(amount) AS amount FROM building_expenses WHERE building_id=? GROUP BY fund").bind(user.buildingId).all();
+ for(const row of expenseRows.results||[]){if(summary[row.fund])summary[row.fund].expenses=Number(row.amount)||0;}
+ for(const fund of Object.values(summary))fund.balance=fund.approved-fund.expenses;
+ const latest=await env.DB.prepare("SELECT e.id,e.fund,e.title,e.amount,e.paid_at,e.description,c.name AS category_name FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? ORDER BY e.paid_at DESC,e.created_at DESC LIMIT 50").bind(user.buildingId).all();
+ return json({funds:summary,expenses:latest.results||[],asOf:new Date().toISOString(),includesOpeningBalance:false});
 }
-async function createBuildingRule(data,request,env){
- const access=await requireBuildingPermission(request,env,"send_public_announcements");if(access.error)return access.error;
- const title=String(data.title||"").trim(),body=String(data.body||"").trim(),enforced=data.enforced===true;
- if(title.length<2||title.length>200||body.length<10||body.length>12000)return json({error:"INVALID_RULE"},400);
- const row=await env.DB.prepare("SELECT COALESCE(MAX(version),0)+1 AS next_version FROM building_rules WHERE building_id=?").bind(access.user.buildingId).first();
- const version=Number(row?.next_version)||1,id=crypto.randomUUID();
- await env.DB.batch([
-  env.DB.prepare("UPDATE building_rules SET is_active=0 WHERE building_id=? AND is_active=1").bind(access.user.buildingId),
-  env.DB.prepare("INSERT INTO building_rules (id,building_id,version,title,body,is_active,is_enforced) VALUES (?,?,?,?,?,1,?)").bind(id,access.user.buildingId,version,title,body,enforced?1:0)
- ]);
- return json({ok:true,id,version},201);
+async function getBuildingExpenses(manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const rows=await env.DB.prepare("SELECT e.id,e.fund,e.category_id,e.title,e.amount,e.paid_at,e.description,e.created_at,c.name AS category_name FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? ORDER BY e.paid_at DESC,e.created_at DESC LIMIT 500").bind(b.id).all();
+ return json({expenses:rows.results||[]});
 }
+async function createBuildingExpense(data,manager,env){
+ const b=await managerBuilding(manager,env);if(!b)return json({error:"BUILDING_NOT_FOUND"},404);
+ const fund=data.fund==="capital"?"capital":data.fund==="current"?"current":"",title=String(data.title||"").trim(),amount=Number(normalizeDigits(String(data.amount||"").replace(/[^0-9۰-۹٠-٩]/g,""))),paidAt=normalizeDigits(String(data.paidAt||"").trim().replace(/-/g,"/")),description=String(data.description||"").trim().slice(0,2000)||null,categoryId=String(data.categoryId||"").trim()||null;
+ if(!fund||title.length<2||title.length>160||!Number.isSafeInteger(amount)||amount<=0||!parseJalaliDate(paidAt))return json({error:"INVALID_EXPENSE"},400);
+ if(categoryId){const category=await env.DB.prepare("SELECT id FROM expense_categories WHERE id=? AND building_id=?").bind(categoryId,b.id).first();if(!category)return json({error:"INVALID_EXPENSE_CATEGORY"},400);}
+ const id=crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO building_expenses (id,building_id,fund,category_id,title,amount,paid_at,description,created_by) VALUES (?,?,?,?,?,?,?,?,?)").bind(id,b.id,fund,categoryId,title,amount,paidAt,description,manager.id).run();
+ return json({ok:true,id},201);
+}
+
 async function getBuildingRulesForUser(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const rows=await env.DB.prepare("SELECT id,version,title,body,is_enforced,created_at FROM building_rules WHERE building_id=? AND is_active=1 ORDER BY version DESC").bind(user.buildingId).all();
@@ -1612,6 +1619,12 @@ export default {
         response = await getManagedUserSuggestions(request,env);
       } else if (/^\/manager\/user-suggestions\/[^/]+\/close$/.test(url.pathname) && request.method === "POST") {
         response = await closeUserSuggestion(decodeURIComponent(url.pathname.split("/")[3]),await bodyJson(request),request,env);
+      } else if (url.pathname === "/building-expenses" && request.method === "GET") {
+        const manager=await getManager(request,env);
+        response=manager?await getBuildingExpenses(manager,env):json({error:"UNAUTHORIZED"},401);
+      } else if (url.pathname === "/building-expenses" && request.method === "POST") {
+        const manager=await getManager(request,env);
+        response=manager?await createBuildingExpense(await bodyJson(request),manager,env):json({error:"UNAUTHORIZED"},401);
       } else if (url.pathname === "/expense-categories" && request.method === "GET") {
         const manager = await getManager(request, env);
         response = manager ? await getExpenseCategories(manager, env) : json({ error: "UNAUTHORIZED" }, 401);
