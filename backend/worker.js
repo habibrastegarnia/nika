@@ -1186,7 +1186,7 @@ async function registerUserOfficialDocument(data,request,env){
 async function getBuildingFinancialReports(request,env){
  const user=await getBuildingUserSession(request,env);if(!user)return json({error:"UNAUTHORIZED"},401);
  const income=await env.DB.prepare("SELECT CASE WHEN a.period_key LIKE 'owner:%' THEN 'owner' ELSE 'current' END AS fund,a.period_key,a.period_label,SUM(a.amount) AS amount,COUNT(DISTINCT p.id) AS payments FROM charge_payment_allocations a JOIN charge_payments p ON p.id=a.payment_id WHERE p.building_id=? AND p.status='approved' GROUP BY fund,a.period_key,a.period_label ORDER BY a.period_key DESC LIMIT 48").bind(user.buildingId).all();
- const expenses=await env.DB.prepare("SELECT e.fund,e.category_id,COALESCE(c.name,'بدون سرفصل') AS category_name,SUM(e.amount) AS amount,COUNT(*) AS records FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? GROUP BY e.fund,e.category_id,c.name ORDER BY e.fund,c.name").bind(user.buildingId).all();
+ const expenses=await env.DB.prepare("SELECT CASE WHEN e.fund='capital' THEN 'owner' ELSE 'current' END AS fund,e.category_id,COALESCE(c.name,'بدون سرفصل') AS category_name,SUM(e.amount) AS amount,COUNT(*) AS records FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? GROUP BY CASE WHEN e.fund='capital' THEN 'owner' ELSE 'current' END,e.category_id,c.name ORDER BY fund,c.name").bind(user.buildingId).all();
  return json({income:income.results||[],expenses:expenses.results||[]});
 }
 async function getBuildingFinanceSummary(request,env){
@@ -1197,7 +1197,7 @@ async function getBuildingFinanceSummary(request,env){
  const settingsRow=await env.DB.prepare("SELECT settings_json FROM finance_settings WHERE building_id=?").bind(user.buildingId).first();const settings=settingsRow?JSON.parse(settingsRow.settings_json):{};
  summary.current.openingBalance=Number(settings.currentOpeningBalance)||0;summary.owner.openingBalance=Number(settings.ownerOpeningBalance)||0;
  const expenseRows=await env.DB.prepare("SELECT fund,SUM(amount) AS amount FROM building_expenses WHERE building_id=? GROUP BY fund").bind(user.buildingId).all();
- for(const row of expenseRows.results||[]){if(summary[row.fund])summary[row.fund].expenses=Number(row.amount)||0;}
+ for(const row of expenseRows.results||[]){const target=summary[row.fund==='capital'?'owner':row.fund];if(target)target.expenses=Number(row.amount)||0;}
  for(const fund of Object.values(summary))fund.balance=fund.openingBalance+fund.approved-fund.expenses;
  const latest=await env.DB.prepare("SELECT e.id,e.fund,e.title,e.amount,e.paid_at,e.description,c.name AS category_name FROM building_expenses e LEFT JOIN expense_categories c ON c.id=e.category_id WHERE e.building_id=? ORDER BY e.paid_at DESC,e.created_at DESC LIMIT 50").bind(user.buildingId).all();
  return json({funds:summary,expenses:latest.results||[],asOf:new Date().toISOString(),includesOpeningBalance:true});
